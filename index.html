@@ -1,45 +1,2996 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>BOAT GYMKHANA 試作</title>
+<title>BOAT GYMKHANA</title>
+<meta name="description" content="ブイを回って、ヘアピン、8の字、ジャンプ。最後は枠の中でピタッと止めるボートジムカーナ。">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#063a5e">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
-#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
-.hud{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;z-index:5;pointer-events:none}
-.pill{background:rgba(3,32,54,.72);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 16px;font-weight:900;font-size:clamp(18px,4.5vh,28px);letter-spacing:.04em;white-space:nowrap}
-.pill small{font-size:.55em;opacity:.8;font-weight:700}
-#pen{color:#ffd166}
-#goal{position:fixed;top:calc(8px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));z-index:5;background:rgba(3,32,54,.72);border:2px solid rgba(255,255,255,.35);border-radius:16px;padding:7px 14px;font-weight:900;font-size:clamp(16px,4vh,24px);pointer-events:none}
-#goal small{display:block;font-size:.62em;opacity:.85;font-weight:700}
-.btn{position:fixed;z-index:6;border:3px solid rgba(255,255,255,.55);background:rgba(4,44,74,.55);color:#fff;font-weight:900;border-radius:24px;display:flex;align-items:center;justify-content:center;touch-action:none}
-.btn.on{background:rgba(255,209,102,.85);color:#07304f}
-#bl{left:calc(14px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:92px;height:92px;font-size:44px}
-#br{left:calc(118px + env(safe-area-inset-left));bottom:calc(18px + env(safe-area-inset-bottom));width:92px;height:92px;font-size:44px}
-#bt{right:calc(14px + env(safe-area-inset-right));bottom:calc(118px + env(safe-area-inset-bottom));width:104px;height:92px;font-size:30px;background:rgba(214,69,65,.55)}
-#bb{right:calc(14px + env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));width:104px;height:88px;font-size:26px}
-#reset{top:calc(8px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:56px;height:56px;border-radius:18px;font-size:28px}
-#sound{top:calc(72px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:56px;height:56px;border-radius:18px;font-size:26px}
-#msg{position:fixed;left:50%;top:22%;transform:translate(-50%,-50%);z-index:7;font-size:clamp(34px,10vh,64px);font-weight:1000;text-shadow:0 4px 0 rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity .18s;white-space:nowrap}
-#start{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,rgba(6,58,94,.55),rgba(3,32,54,.88));text-align:center;padding:20px}
-#start h1{margin:0;font-size:clamp(36px,11vh,72px);letter-spacing:.03em;text-shadow:0 5px 0 rgba(0,0,0,.3)}
-#start p{margin:0;font-size:clamp(16px,4.2vh,24px);font-weight:800;line-height:1.5}
-#start button{font-size:clamp(22px,6vh,34px);font-weight:1000;padding:14px 44px;border-radius:999px;border:0;background:#ffd166;color:#07304f;box-shadow:0 6px 0 #c98f1b}
-#credit{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(4px + env(safe-area-inset-bottom));z-index:4;font-size:11px;opacity:.75;pointer-events:none}
-@media (orientation:portrait){#start p::after{content:"\A📱 横向きがおすすめ";white-space:pre}}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#bg-ui{pointer-events:none}
+#bg-ui .bg-seg button[aria-checked="true"]{background:var(--gold);border-color:var(--gold);color:#17324a}
+#bg-ui[data-screen="title"] .bg-screen--title,#bg-ui[data-screen="select"] .bg-screen--select,#bg-ui[data-screen="result"] .bg-screen--result{pointer-events:auto}
 </style></head><body>
 <canvas id="cv"></canvas>
-<div id="goal">🚩 スラローム<small>光るブイの横を通ろう</small></div>
-<div class="hud"><div class="pill" id="time">0.00</div><div class="pill" id="pen">+0秒</div><div class="pill"><small>BEST </small><span id="best">--</span></div><div class="pill" id="spd">⚓0</div></div>
-<button class="btn" id="reset" aria-label="最初から">↺</button>
-<button class="btn" id="sound" aria-label="音">🔊</button>
-<button class="btn" id="bl">◀</button><button class="btn" id="br">▶</button>
-<button class="btn" id="bt">加速▲</button><button class="btn" id="bb">減速▼</button>
-<div id="msg"></div>
-<div id="start"><h1>🚤 BOAT<br>GYMKHANA</h1>
-<p>ブイを回って、8の字、ジャンプ！<br>最後は枠の中でピタッと止める</p>
-<button id="go">スタート</button></div>
-<div id="credit">試作 / ryuichi umeda</div>
+<!--
+  BOAT GYMKHANA UI断片（844x390横向き・セーフエリア対応）
+  組み込み: このファイル全体を canvas の後ろ（body内）に貼る。root は #bg-ui（position:fixed）。
+  画面遷移: BoatUI.show('title'|'select'|'hud'|'result')
+  設定取得: BoatUI.getSettings() -> {stage, view, origin, lever, leanOrigin, leverSide}
+            stage: normal|emerald|sunset（描画班と同名）/ view: topdown|firstperson
+            origin=leanOrigin: center|floating / lever=leverSide: left|right
+            （localStorage: boat-gymkhana-ui と操作班の boat-gymkhana-controls 両方へ保存）
+  イベント（#bg-uiから bubbles。preventDefault()で既定の画面遷移を止められる）:
+    boat-ui:title-tap / boat-ui:start / boat-ui:retry / boat-ui:stage
+    boat-ui:restart / boat-ui:sound {on} / boat-ui:settings {settings}
+  レバー／起点リングは表示専用（pointer-events:none）。入力は操作班が canvas で受け、
+  BoatUI.setLever(cs.lever) / setSwipe({x:cs.originX, y:cs.originY, active}) で反映する。
+  レバー位置・寸法は操作班 leverRect（64幅×画面高46%・下端12%）にセーフエリア分だけ内側。
+  表示更新: BoatUI.setTime(秒) / setBest(秒|null) / setPenalty(秒)（0で消える）
+            BoatUI.setProgress(0..4)（現在区間。4で全完了）
+            BoatUI.setBests({normal, emerald, sunset})（カード下BEST。視点別に呼び直す）
+            BoatUI.setResult({time, base, penalty, best, isBest, stageLabel, viewLabel})
+            BoatUI.setLever(-1..1) / setSwipe({x, y, active})（起点リング位置px・省略で船中心）
+            BoatUI.setPlayCount(人数)（遊んだ人数カウンタ側から入れる）
+-->
+<style>
+#bg-ui,#bg-ui *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#bg-ui{
+  --sal:max(16px,env(safe-area-inset-left)); --sar:max(16px,env(safe-area-inset-right));
+  --sat:max(10px,env(safe-area-inset-top));   --sab:max(10px,env(safe-area-inset-bottom));
+  --ink:#fff; --navy:rgba(6,38,66,.92); --navy2:rgba(10,58,96,.88);
+  --gold:#ffd23e; --green:#37d67a; --red:#e8382f; --brass:#c9a24b;
+  position:fixed;inset:0;z-index:20;overflow:hidden;color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  user-select:none;-webkit-user-select:none;touch-action:manipulation;
+}
+#bg-ui button{font:inherit;color:inherit;cursor:pointer}
+#bg-ui button:focus-visible,#bg-ui a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.bg-screen{position:absolute;inset:0;display:none}
+#bg-ui[data-screen="title"] .bg-screen--title,
+#bg-ui[data-screen="select"] .bg-screen--select,
+#bg-ui[data-screen="hud"] .bg-screen--hud,
+#bg-ui[data-screen="result"] .bg-screen--result{display:flex}
+.bg-sea{
+  background:
+    radial-gradient(ellipse 60% 45% at 78% 8%,rgba(255,210,62,.20),transparent 60%),
+    radial-gradient(ellipse 90% 70% at 50% 115%,rgba(38,150,190,.55),transparent 65%),
+    linear-gradient(180deg,#0a4d7e 0%,#073c68 55%,#052c4e 100%);
+}
+.bg-sea::before{content:"";position:absolute;inset:0;opacity:.16;pointer-events:none;
+  background-image:radial-gradient(ellipse 34px 7px at 20px 10px,transparent 62%,#bfe6ff 64%,transparent 72%);
+  background-size:118px 54px;background-position:0 0,59px 27px}
+
+/* ---------- タイトル ---------- */
+.bg-screen--title{flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  padding:var(--sat) var(--sar) calc(var(--sab) + 52px) var(--sal);text-align:center}
+.bg-title-art{position:absolute;right:calc(var(--sar) + 6px);bottom:64px;width:230px;opacity:.9;pointer-events:none}
+.bg-title-art2{position:absolute;left:calc(var(--sal) + 2px);top:26px;width:150px;opacity:.55;pointer-events:none;transform:scaleX(-1)}
+.bg-logo{position:relative;line-height:.98;font-weight:900;letter-spacing:.04em;
+  font-size:clamp(44px,9.5vw,76px);text-shadow:0 4px 0 rgba(3,32,56,.55),0 10px 26px rgba(0,0,0,.35)}
+.bg-logo .bg-logo-a{color:#fff}.bg-logo .bg-logo-b{color:var(--gold)}
+.bg-logo-sub{position:relative;font-size:clamp(15px,2.4vw,20px);font-weight:700;letter-spacing:.14em;color:#d8f1ff}
+.bg-logo-sub b{color:var(--gold);font-weight:900}
+.bg-tap{position:relative;margin-top:8px;padding:13px 42px;border-radius:999px;background:var(--gold);color:#17324a;
+  font-size:21px;font-weight:900;letter-spacing:.1em;box-shadow:0 5px 0 #c79a12,0 12px 24px rgba(0,0,0,.35);
+  animation:bg-pulse 1.6s ease-in-out infinite}
+@keyframes bg-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+
+/* ---------- ステージ選択＋設定 ---------- */
+.bg-screen--select{flex-direction:column;gap:10px;padding:var(--sat) var(--sar) calc(var(--sab) + 52px) var(--sal)}
+.bg-select-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:8px}
+.bg-select-head{font-size:19px;font-weight:900;letter-spacing:.22em;padding-left:6px;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+.bg-cards{flex:1;min-height:0;display:flex;gap:12px}
+.bg-card{position:relative;flex:1;min-width:0;border-radius:20px;overflow:hidden;text-align:center;
+  border:4px solid rgba(255,255,255,.28);display:flex;flex-direction:column;
+  box-shadow:0 10px 24px rgba(0,0,0,.35);transition:border-color .15s,transform .15s}
+.bg-card:active{transform:scale(.985)}
+.bg-card[aria-checked="true"]{border-color:var(--gold);border-width:5px}
+.bg-card .bg-check{position:absolute;top:8px;right:8px;width:34px;height:34px;border-radius:50%;
+  background:var(--gold);color:#17324a;font-size:20px;font-weight:900;line-height:34px;
+  opacity:0;transform:scale(.5);transition:opacity .15s,transform .15s;z-index:3}
+.bg-card[aria-checked="true"] .bg-check{opacity:1;transform:scale(1)}
+.bg-card-art{position:relative;flex:1;min-height:0}
+.bg-card-art svg{position:absolute;inset:0;width:100%;height:100%}
+.bg-card--normal .bg-card-art{background:linear-gradient(165deg,#15719f,#0a4a78 70%)}
+.bg-card--emerald .bg-card-art{background:linear-gradient(165deg,#25c2b2,#0d8fa8 75%)}
+.bg-card--emerald .bg-card-art::before{content:"";position:absolute;left:-46px;top:-46px;width:128px;height:128px;
+  border-radius:50%;background:radial-gradient(circle,#ffe9a8 0 58%,#f7d774 60% 72%,transparent 74%)}
+.bg-card--emerald .bg-card-art::after{content:"";position:absolute;right:-8px;top:-6px;width:104px;height:88px;opacity:.4;
+  background:repeating-linear-gradient(112deg,transparent 0 13px,#065f46 13px 19px,transparent 19px 30px);
+  -webkit-mask-image:radial-gradient(ellipse at 100% 0,#000 30%,transparent 72%);mask-image:radial-gradient(ellipse at 100% 0,#000 30%,transparent 72%)}
+.bg-card--sunset .bg-card-art{background:linear-gradient(180deg,#7b3fa0 0%,#93386e 46%,#3c2a72 100%)}
+.bg-card--sunset .bg-card-art::before{content:"";position:absolute;left:50%;top:12px;width:74px;height:74px;margin-left:-37px;
+  border-radius:50%;background:radial-gradient(circle,#ffb347 0 62%,#ff8a3c 66% 78%,rgba(255,138,60,.25) 82%,transparent 88%)}
+.bg-card--sunset .bg-card-art::after{content:"";position:absolute;left:50%;top:88px;bottom:0;width:64px;margin-left:-32px;opacity:.55;
+  background:repeating-linear-gradient(180deg,rgba(255,176,71,.85) 0 4px,transparent 4px 15px);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 30% 70%,transparent);mask-image:linear-gradient(90deg,transparent,#000 30% 70%,transparent)}
+.bg-card-name{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;
+  min-width:104px;padding:5px 18px 7px;border-radius:999px;background:rgba(5,34,60,.88);
+  font-size:27px;font-weight:900;letter-spacing:.18em;line-height:1.15;white-space:nowrap}
+.bg-card-best{padding:7px 4px 9px;background:rgba(5,34,60,.92);font-size:14px;font-weight:700;
+  letter-spacing:.08em;color:#cfe9f7;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bg-card-best b{color:#fff;font-size:16px}
+
+.bg-settings{flex:0 0 auto;display:flex;flex-direction:row;align-items:stretch;gap:12px;padding:10px 12px;
+  border-radius:20px;background:var(--navy);border:2px solid rgba(201,162,75,.65);
+  box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.bg-set-group{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.bg-set-label{font-size:13px;font-weight:900;letter-spacing:.24em;color:#a9d6ee;padding-left:4px}
+.bg-seg{display:flex;gap:6px}
+.bg-seg button{flex:1;min-width:0;height:42px;border-radius:12px;background:rgba(255,255,255,.10);
+  border:2px solid rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;gap:5px;
+  font-size:16px;font-weight:900;letter-spacing:.04em;white-space:nowrap;transition:background .13s,color .13s,border-color .13s}
+.bg-seg button svg{flex:0 0 auto}
+.bg-seg button[aria-checked="true"]{background:var(--gold);border-color:var(--gold);color:#17324a}
+.bg-start{flex:0 0 190px;align-self:center;height:60px;border-radius:999px;background:var(--gold);color:#17324a;
+  font-size:23px;font-weight:900;letter-spacing:.14em;box-shadow:0 5px 0 #c79a12,0 12px 22px rgba(0,0,0,.35)}
+.bg-start:active{transform:translateY(3px);box-shadow:0 2px 0 #c79a12}
+
+/* 音ボタン（タイトル／選択） */
+.bg-sound{position:absolute;top:var(--sat);right:var(--sar);z-index:5;width:42px;height:42px;border-radius:50%;
+  background:var(--navy);border:2px solid var(--brass);font-size:20px;line-height:1;color:#fff}
+.bg-sound.is-off{opacity:.55}
+.bg-sound.is-off::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:3px;border-radius:2px;
+  background:var(--red);transform:rotate(-38deg)}
+
+/* ---------- HUD ---------- */
+.bg-screen--hud{pointer-events:none}
+.bg-progress{position:absolute;top:var(--sat);left:var(--sal);display:flex;gap:6px;padding:6px;
+  border-radius:999px;background:var(--navy);border:2px solid rgba(201,162,75,.55)}
+.bg-progress span{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.14);color:rgba(255,255,255,.55);font-size:17px;font-weight:900}
+.bg-progress span.is-current{background:var(--gold);color:#17324a;box-shadow:0 0 0 3px rgba(255,210,62,.35)}
+.bg-progress span.is-done{background:var(--green);color:#06351a}
+.bg-meter{position:absolute;top:var(--sat);left:50%;transform:translateX(-50%);
+  width:258px;height:52px;border-radius:999px;background:var(--navy);
+  border:2px solid rgba(201,162,75,.7);display:flex;align-items:center;justify-content:center;gap:14px;
+  box-shadow:0 8px 20px rgba(0,0,0,.35)}
+.bg-meter-time{font-size:34px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.bg-meter-div{width:2px;height:32px;background:rgba(255,255,255,.3);border-radius:1px}
+.bg-meter-best{display:flex;flex-direction:column;align-items:flex-start;line-height:1.12}
+.bg-meter-best small{font-size:10px;font-weight:900;letter-spacing:.18em;color:#a9d6ee}
+.bg-meter-best b{font-size:17px;font-variant-numeric:tabular-nums}
+.bg-penalty{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);
+  padding:6px 13px;border-radius:999px;background:var(--red);color:#fff;
+  font-size:17px;font-weight:900;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35);display:none}
+.bg-penalty.is-on{display:block}
+.bg-penalty.is-pop{animation:bg-pop .25s ease-out}
+@keyframes bg-pop{0%{transform:translateY(-50%) scale(.4)}70%{transform:translateY(-50%) scale(1.18)}100%{transform:translateY(-50%) scale(1)}}
+.bg-hud-btns{position:absolute;top:var(--sat);right:var(--sar);display:flex;gap:8px;pointer-events:auto}
+.bg-hud-btns button{position:relative;width:42px;height:42px;border-radius:50%;background:var(--navy);
+  border:2px solid var(--brass);font-size:20px;line-height:1;color:#fff}
+.bg-hud-btns button.is-off{opacity:.55}
+.bg-hud-btns button.is-off::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:3px;border-radius:2px;
+  background:var(--red);transform:rotate(-38deg)}
+
+/* スワイプ起点リング（船中心＝下中央固定／浮動＝setSwipeで移動） */
+.bg-swipe{position:absolute;left:50%;bottom:calc(var(--sab) + 30px);width:46px;height:46px;margin:-23px 0 0 -23px;
+  border:3px dashed rgba(255,255,255,.75);border-radius:50%;opacity:0;transition:opacity .15s}
+.bg-swipe.is-active{opacity:.95}
+.bg-swipe::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;
+  border-radius:50%;background:rgba(255,255,255,.9)}
+.bg-swipe i{position:absolute;top:50%;transform:translateY(-50%);font-style:normal;font-size:15px;
+  color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.bg-swipe i:first-child{right:calc(100% + 7px)}
+.bg-swipe i:last-child{left:calc(100% + 7px)}
+#bg-ui[data-origin="floating"] .bg-swipe{border-style:solid;opacity:.45}
+#bg-ui[data-origin="floating"] .bg-swipe.is-active{opacity:.95}
+
+/* スロットルレバー（左右切替） */
+.bg-lever{position:absolute;bottom:max(12dvh,var(--sab));width:64px;height:min(190px,46dvh);border-radius:20px;
+  background:rgba(8,34,58,.72);border:2px solid rgba(255,255,255,.4);pointer-events:none;
+  box-shadow:0 10px 24px rgba(0,0,0,.35)}
+#bg-ui[data-lever="right"] .bg-lever{right:var(--sar)}
+#bg-ui[data-lever="left"] .bg-lever{left:var(--sal)}
+.bg-lever-track{position:absolute;left:50%;top:26px;bottom:26px;width:8px;margin-left:-4px;border-radius:4px;
+  background:linear-gradient(180deg,var(--green) 0 42%,rgba(255,255,255,.45) 42% 58%,var(--red) 58% 100%)}
+.bg-lever-knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ff8a7a,var(--red) 62%,#a81c14);
+  border:3px solid #fff;box-shadow:0 5px 14px rgba(0,0,0,.45);
+  transform:translateY(calc(var(--bg-lever-v,0) * (34px - min(95px,23dvh))))}
+.bg-lever .bg-lv-up,.bg-lever .bg-lv-down,.bg-lever .bg-lv-n{position:absolute;left:0;right:0;text-align:center;
+  font-size:14px;font-weight:900;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+.bg-lever .bg-lv-up{top:5px;color:#7dffb0}
+.bg-lever .bg-lv-down{bottom:5px;color:#ff9a8f}
+.bg-lever .bg-lv-n{top:50%;transform:translateY(-50%);text-align:left;padding-left:9px;color:rgba(255,255,255,.85);font-size:12px}
+
+/* ---------- 結果 ---------- */
+.bg-screen--result{align-items:center;justify-content:center;gap:26px;
+  padding:var(--sat) var(--sar) var(--sab) var(--sal);
+  background:radial-gradient(ellipse 80% 90% at 50% 50%,rgba(4,34,58,.18),rgba(4,34,58,.55))}
+.bg-result-frame{position:relative;flex:0 0 238px;height:218px;border-radius:18px;overflow:hidden;
+  background:linear-gradient(165deg,#128a7d,#0a5f6e);border:5px solid var(--green);
+  box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.bg-result-frame svg{position:absolute;inset:0;width:100%;height:100%}
+.bg-flag{position:absolute;left:14px;top:12px;width:86px;height:56px;border:2px solid rgba(0,0,0,.35);
+  background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0);background-size:22px 22px}
+.bg-flag::before{content:"";position:absolute;left:-5px;top:-4px;bottom:-46px;width:4px;background:#e8eef2;border-radius:2px}
+.bg-result-p{position:absolute;right:14px;bottom:6px;font-size:34px;font-weight:900;color:rgba(255,255,255,.9)}
+.bg-result-col{display:flex;flex-direction:column;gap:12px;width:min(430px,52vw)}
+.bg-result-panel{position:relative;border-radius:22px;background:var(--navy);
+  border:2px solid rgba(201,162,75,.65);padding:16px 22px 14px;text-align:center;
+  box-shadow:0 14px 30px rgba(0,0,0,.4)}
+.bg-result-goal{font-size:27px;font-weight:900;letter-spacing:.12em;color:var(--gold);line-height:1.15}
+.bg-result-time{font-size:64px;font-weight:900;line-height:1.05;font-variant-numeric:tabular-nums}
+.bg-result-break{font-size:21px;font-weight:700;color:#cfe9f7;font-variant-numeric:tabular-nums}
+.bg-result-meta{margin-top:5px;font-size:14px;font-weight:700;letter-spacing:.08em;color:#a9d6ee;font-variant-numeric:tabular-nums}
+.bg-stamp{position:absolute;top:22px;right:14px;padding:3px 14px;border:4px solid var(--gold);border-radius:10px;
+  color:var(--gold);font-size:24px;font-weight:900;letter-spacing:.06em;transform:rotate(-9deg);display:none}
+.bg-result-panel.is-best .bg-stamp{display:block}
+.bg-result-btns{display:flex;gap:12px}
+.bg-result-btns button{flex:1;height:54px;border-radius:999px;font-size:21px;font-weight:900;letter-spacing:.08em;
+  box-shadow:0 5px 0 rgba(0,0,0,.35),0 12px 22px rgba(0,0,0,.3)}
+.bg-result-btns button:active{transform:translateY(3px)}
+.bg-btn-retry{background:var(--gold);color:#17324a}
+.bg-btn-stage{background:#eef6fb;color:#17324a}
+
+/* ---------- 標準フッター ---------- */
+.bg-footer{pointer-events:auto;position:absolute;left:var(--sal);right:var(--sar);bottom:var(--sab);z-index:6;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap;
+  font-size:11.5px;line-height:1.45;color:#d8f1ff;text-shadow:0 1px 6px rgba(0,0,0,.65)}
+#bg-ui[data-screen="hud"] .bg-footer,#bg-ui[data-screen="result"] .bg-footer{display:none}
+.bg-footer-row{display:flex;align-items:center;justify-content:center;gap:8px}
+.bg-footer a{color:inherit;text-underline-offset:2px}
+.bg-footer .bg-sep{opacity:.55}
+.bg-footer b{font-variant-numeric:tabular-nums}
+.bg-copy{padding:2px 10px;border-radius:999px;border:1.5px solid rgba(255,255,255,.65);
+  font-size:11px;font-weight:700;color:#fff;background:rgba(6,38,66,.55)}
+.bg-copy:active{background:var(--gold);color:#17324a}
+
+@media (orientation:portrait){
+ #bg-ui::after{content:"📱 横向きにしてね";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  z-index:50;padding:16px 30px;border-radius:999px;background:rgba(6,38,66,.94);border:2px solid var(--gold);
+  font-size:24px;font-weight:900;white-space:nowrap;pointer-events:none}
+ .bg-settings{flex-wrap:wrap}.bg-start{flex:1 1 100%}
+ .bg-meter{width:210px}.bg-progress span{width:28px;height:28px}
+}
+@media (max-height:340px){.bg-seg button{font-size:14px}.bg-card-name{font-size:21px}}
+@media (prefers-reduced-motion:reduce){
+  .bg-tap,.bg-penalty.is-pop{animation:none}
+}
+</style>
+
+<div id="bg-ui" data-screen="title" data-stage="normal" data-view="topdown" data-origin="center" data-lever="right">
+  <!-- 共通アート（ミニコース：3ステージ同一配置） -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <clipPath id="bg-buoy-clip"><circle cx="0" cy="0" r="17"/></clipPath>
+      <g id="bg-buoy">
+        <ellipse cx="0" cy="15" rx="19" ry="5" fill="rgba(0,0,0,.22)"/>
+        <circle cx="0" cy="0" r="17" style="fill:var(--buoy,#e8382f)"/>
+        <g clip-path="url(#bg-buoy-clip)"><rect x="-17" y="-6" width="34" height="12" fill="#fff"/></g>
+        <circle cx="-6" cy="-10" r="3.4" fill="rgba(0,0,0,.35)"/>
+      </g>
+      <g id="bg-boat">
+        <ellipse cx="0" cy="4" rx="42" ry="17" fill="rgba(0,0,0,.20)"/>
+        <path d="M-40 0 L-30 -15 L14 -15 L42 0 L14 15 L-30 15 Z" fill="#f4f8fa" stroke="#c62b21" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M-24 -9 L8 -9 L24 0 L8 9 L-24 9 Z" fill="#0e5a63"/>
+        <path d="M6 -8 L20 0 L6 8 Z" fill="#bfe6f2"/>
+        <circle cx="-9" cy="0" r="7" fill="#f2b63c"/>
+        <rect x="-44" y="-6" width="8" height="12" rx="2" fill="#26343e"/>
+      </g>
+      <g id="bg-course-art">
+        <path d="M28 104 C66 104 62 58 96 58 C124 58 128 84 156 76" fill="none"
+              stroke="rgba(255,255,255,.75)" stroke-width="4" stroke-linecap="round" stroke-dasharray="0.1 13"/>
+        <use href="#bg-buoy" transform="translate(102 44)"/>
+        <use href="#bg-buoy" transform="translate(152 92) scale(.88)"/>
+        <use href="#bg-boat" transform="translate(46 96) rotate(-24) scale(.82)"/>
+      </g>
+    </defs>
+  </svg>
+
+  <!-- タイトル -->
+  <section class="bg-screen bg-screen--title bg-sea" aria-label="タイトル">
+    <svg class="bg-title-art2" viewBox="0 0 180 130" style="--buoy:#e8382f" aria-hidden="true"><use href="#bg-course-art"/></svg>
+    <svg class="bg-title-art" viewBox="0 0 180 130" style="--buoy:#e8382f" aria-hidden="true"><use href="#bg-course-art"/></svg>
+    <h1 class="bg-logo"><span class="bg-logo-a">BOAT</span> <span class="bg-logo-b">GYMKHANA</span></h1>
+    <p class="bg-logo-sub">スラローム <b>→</b> 8の字 <b>→</b> ジャンプ <b>→</b> 停止</p>
+    <button type="button" class="bg-tap" data-bg-action="title">タップでスタート</button>
+    <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+  </section>
+
+  <!-- ステージ選択＋視点＋操作設定 -->
+  <section class="bg-screen bg-screen--select bg-sea" aria-label="ステージ選択">
+    <div class="bg-select-main">
+      <div class="bg-select-head">ステージ</div>
+      <div class="bg-cards" role="radiogroup" aria-label="ステージ">
+        <button type="button" class="bg-card bg-card--normal" role="radio" aria-checked="true"
+                data-setting="stage" data-value="normal" style="--buoy:#e8382f">
+          <span class="bg-check">✓</span>
+          <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
+            <span class="bg-card-name">通常</span></span>
+          <span class="bg-card-best">BEST <b data-best="normal">--</b></span>
+        </button>
+        <button type="button" class="bg-card bg-card--emerald" role="radio" aria-checked="false"
+                data-setting="stage" data-value="emerald" style="--buoy:#e8382f">
+          <span class="bg-check">✓</span>
+          <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
+            <span class="bg-card-name">南国</span></span>
+          <span class="bg-card-best">BEST <b data-best="emerald">--</b></span>
+        </button>
+        <button type="button" class="bg-card bg-card--sunset" role="radio" aria-checked="false"
+                data-setting="stage" data-value="sunset" style="--buoy:#ffd23e">
+          <span class="bg-check">✓</span>
+          <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
+            <span class="bg-card-name">夕焼</span></span>
+          <span class="bg-card-best">BEST <b data-best="sunset">--</b></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-settings">
+      <div class="bg-set-group">
+        <div class="bg-set-label">視点</div>
+        <div class="bg-seg" role="radiogroup" aria-label="視点">
+          <button type="button" role="radio" aria-checked="true" data-setting="view" data-value="topdown">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L17 12 L14 21 L10 21 L7 12 Z" fill="currentColor" opacity=".9"/><circle cx="4" cy="6" r="2.2" fill="currentColor"/><circle cx="20" cy="15" r="2.2" fill="currentColor"/></svg>真上</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="view" data-value="firstperson">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10 H22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7 22 L12 11 L17 22 Z" fill="currentColor" opacity=".9"/></svg>一人称</button>
+        </div>
+      </div>
+      <div class="bg-set-group">
+        <div class="bg-set-label">起点</div>
+        <div class="bg-seg" role="radiogroup" aria-label="スワイプ起点">
+          <button type="button" role="radio" aria-checked="true" data-setting="origin" data-value="center">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>船中心</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="origin" data-value="floating">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="15" r="2" fill="currentColor"/><path d="M14 9 L21 3 M17.5 3 H21 V6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>浮動</button>
+        </div>
+      </div>
+      <div class="bg-set-group">
+        <div class="bg-set-label">レバー</div>
+        <div class="bg-seg" role="radiogroup" aria-label="レバー位置">
+          <button type="button" role="radio" aria-checked="false" data-setting="lever" data-value="left">
+            <svg width="16" height="22" viewBox="0 0 16 24" aria-hidden="true"><rect x="6" y="2" width="4" height="20" rx="2" fill="currentColor" opacity=".45"/><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>左</button>
+          <button type="button" role="radio" aria-checked="true" data-setting="lever" data-value="right">
+            <svg width="16" height="22" viewBox="0 0 16 24" aria-hidden="true"><rect x="6" y="2" width="4" height="20" rx="2" fill="currentColor" opacity=".45"/><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>右</button>
+        </div>
+      </div>
+      <button type="button" class="bg-start" data-bg-action="start">スタート ▶</button>
+    </div>
+    <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+  </section>
+
+  <!-- HUD：計器1個＋進行アイコン -->
+  <section class="bg-screen bg-screen--hud" aria-label="プレイ中">
+    <div class="bg-progress" aria-label="進行">
+      <span data-progress="0" class="is-current" title="スラローム">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 C8 18 8 7 13 7 C17 7 17 13 21 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.6"/><circle cx="8" cy="6" r="2.6" fill="currentColor"/><circle cx="17" cy="17" r="2.6" fill="currentColor"/></svg></span>
+      <span data-progress="1" title="8の字">8</span>
+      <span data-progress="2" title="ジャンプ">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 L14 20 L14 9 Z" fill="currentColor"/><path d="M14 6 C18 3 20 5 21 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
+      <span data-progress="3" title="停止">P</span>
+    </div>
+    <div class="bg-meter">
+      <span class="bg-meter-time" data-bg-time>0.00</span>
+      <span class="bg-meter-div"></span>
+      <span class="bg-meter-best"><small>BEST</small><b data-bg-best>--</b></span>
+      <span class="bg-penalty" data-bg-penalty>+3秒</span>
+    </div>
+    <div class="bg-hud-btns">
+      <button type="button" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+      <button type="button" data-bg-action="restart" aria-label="リスタート">↺</button>
+    </div>
+    <div class="bg-swipe" data-bg-swipe aria-hidden="true"><i>◀</i><i>▶</i></div>
+    <div class="bg-lever" data-bg-lever role="slider" aria-label="スロットル" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
+      <span class="bg-lv-up">▲</span><span class="bg-lv-n">N</span><span class="bg-lv-down">▼</span>
+      <span class="bg-lever-track"></span><span class="bg-lever-knob"></span>
+    </div>
+  </section>
+
+  <!-- 結果 -->
+  <section class="bg-screen bg-screen--result" aria-label="結果">
+    <div class="bg-result-frame">
+      <svg viewBox="0 0 238 218" style="--buoy:#e8382f" aria-hidden="true">
+        <use href="#bg-boat" transform="translate(122 128) rotate(-14) scale(1.25)"/>
+      </svg>
+      <span class="bg-flag"></span><span class="bg-result-p">P</span>
+    </div>
+    <div class="bg-result-col">
+      <div class="bg-result-panel" data-bg-result-panel>
+        <span class="bg-stamp">BEST!</span>
+        <div class="bg-result-goal">ゴール！</div>
+        <div class="bg-result-time" data-bg-result-time>24.10</div>
+        <div class="bg-result-break" data-bg-result-break>21.10 ＋ 3</div>
+        <div class="bg-result-meta"><span data-bg-result-meta>通常・真上</span>　BEST <span data-bg-result-best>24.10</span></div>
+      </div>
+      <div class="bg-result-btns">
+        <button type="button" class="bg-btn-retry" data-bg-action="retry">↺ もう一度</button>
+        <button type="button" class="bg-btn-stage" data-bg-action="stage">ステージ</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 標準フッター（タイトル／選択のみ表示） -->
+  <footer class="bg-footer">
+    <div class="bg-footer-row">
+      <span>👥 遊んだ人数 <b id="bg-play-count" data-counter-key="boat-gymkhana">…</b></span>
+      <span class="bg-sep">・</span>
+      <a href="mailto:november11@muse.ai">✉️ お問い合わせ</a>
+      <span class="bg-sep">・</span>
+      <span>made with <a href="https://muse.ai" target="_blank" rel="noopener">Muse</a></span>
+      <span>招待コード <b>QAKRNR</b></span>
+      <button type="button" class="bg-copy" data-bg-action="copy-invite">コピー</button>
+    </div>
+    <div class="bg-footer-row">
+      <span>Settings &gt; Redeem tokenで48時間以内</span>
+      <span class="bg-sep">・</span>
+      <span>制作：ryuichi umeda</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var root=document.getElementById('bg-ui');
+  if(!root||root.dataset.bgReady)return;
+  root.dataset.bgReady='1';
+  var $=function(s){return root.querySelector(s)};
+  var $$=function(s){return Array.prototype.slice.call(root.querySelectorAll(s))};
+  var settings={stage:'normal',view:'topdown',origin:'center',lever:'right'};
+  try{
+    var saved=JSON.parse(localStorage.getItem('boat-gymkhana-ui')||'{}');
+    var VALID={stage:['normal','emerald','sunset'],view:['topdown','firstperson'],origin:['center','floating'],lever:['left','right']};
+    Object.keys(settings).forEach(function(k){if(VALID[k].indexOf(saved[k])>=0)settings[k]=saved[k]});
+    var ctl=JSON.parse(localStorage.getItem('boat-gymkhana-controls')||'{}');
+    if(!saved.origin&&VALID.origin.indexOf(ctl.leanOrigin)>=0)settings.origin=ctl.leanOrigin;
+    if(!saved.lever&&VALID.lever.indexOf(ctl.leverSide)>=0)settings.lever=ctl.leverSide;
+  }catch(e){}
+  function snapshot(){
+    return {stage:settings.stage,view:settings.view,origin:settings.origin,lever:settings.lever,
+            leanOrigin:settings.origin,leverSide:settings.lever};
+  }
+  function fmt(v){
+    if(v==null||v===''||!isFinite(+v))return'--';
+    v=+v;var m=Math.floor(v/60),s=v-m*60;
+    return m>0?m+':'+(s<10?'0':'')+s.toFixed(2):s.toFixed(2);
+  }
+  function emit(name,detail){
+    return root.dispatchEvent(new CustomEvent(name,{bubbles:true,cancelable:true,detail:detail||{}}));
+  }
+  function applySettings(){
+    root.dataset.stage=settings.stage;root.dataset.view=settings.view;
+    root.dataset.origin=settings.origin;root.dataset.lever=settings.lever;
+    $$('[data-setting]').forEach(function(b){
+      b.setAttribute('aria-checked',String(settings[b.dataset.setting]===b.dataset.value));
+    });
+    try{
+      localStorage.setItem('boat-gymkhana-ui',JSON.stringify(settings));
+      localStorage.setItem('boat-gymkhana-controls',
+        JSON.stringify({leanOrigin:settings.origin,leverSide:settings.lever}));
+    }catch(e){}
+  }
+  $$('[data-setting]').forEach(function(b){
+    b.addEventListener('click',function(){
+      settings[b.dataset.setting]=b.dataset.value;applySettings();
+      emit('boat-ui:settings',{settings:snapshot()});
+    });
+  });
+
+  var soundOn=true;try{soundOn=localStorage.getItem('boat-gymkhana-sound')!=='0'}catch(e){}
+  function setSound(on){
+    soundOn=!!on;try{localStorage.setItem('boat-gymkhana-sound',soundOn?'1':'0')}catch(e){}
+    $$('[data-bg-action="sound"]').forEach(function(b){
+      b.classList.toggle('is-off',!soundOn);b.setAttribute('aria-pressed',String(soundOn));
+    });
+  }
+  function show(name){root.dataset.screen=name}
+
+  root.addEventListener('click',function(ev){
+    var btn=ev.target.closest('[data-bg-action]');
+    if(!btn){
+      if(root.dataset.screen==='title'&&!ev.target.closest('a,button')){
+        if(emit('boat-ui:title-tap'))show('select');
+      }
+      return;
+    }
+    var a=btn.dataset.bgAction;
+    if(a==='title'){if(emit('boat-ui:title-tap'))show('select')}
+    else if(a==='start'){if(emit('boat-ui:start',{settings:snapshot()}))show('hud')}
+    else if(a==='retry'){if(emit('boat-ui:retry',{settings:snapshot()}))show('hud')}
+    else if(a==='stage'){if(emit('boat-ui:stage'))show('select')}
+    else if(a==='restart'){emit('boat-ui:restart',{settings:snapshot()})}
+    else if(a==='sound'){setSound(!soundOn);emit('boat-ui:sound',{on:soundOn})}
+    else if(a==='copy-invite'){copyInvite(btn)}
+  });
+
+  function copyInvite(btn){
+    var done=function(){
+      var old=btn.textContent;btn.textContent='コピー済み';
+      setTimeout(function(){btn.textContent=old},1600);
+    };
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText('QAKRNR').then(done).catch(function(){fallback()});
+    }else fallback();
+    function fallback(){
+      var ta=document.createElement('textarea');ta.value='QAKRNR';
+      ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);
+      ta.select();try{document.execCommand('copy')}catch(e){}
+      ta.remove();done();
+    }
+  }
+
+  /* レバーは表示専用。入力は操作班が受け、setLever(cs.lever) でノブを動かす */
+  var leverEl=$('[data-bg-lever]');
+  function setLever(v){
+    v=Math.max(-1,Math.min(1,+v||0));
+    root.style.setProperty('--bg-lever-v',v);
+    leverEl.setAttribute('aria-valuenow',v.toFixed(2));
+    return v;
+  }
+
+  var swipeEl=$('[data-bg-swipe]');
+  window.BoatUI={
+    show:show,
+    getSettings:snapshot,
+    setSettings:function(s){
+      s=s||{};Object.assign(settings,s);
+      if(s.leanOrigin)settings.origin=s.leanOrigin;
+      if(s.leverSide)settings.lever=s.leverSide;
+      applySettings();
+    },
+    setSound:setSound,
+    setTime:function(v){$('[data-bg-time]').textContent=fmt(v)},
+    setBest:function(v){$('[data-bg-best]').textContent=fmt(v)},
+    setBests:function(map){
+      Object.keys(map||{}).forEach(function(k){
+        var el=root.querySelector('[data-best="'+k+'"]');
+        if(el)el.textContent=fmt(map[k]);
+      });
+    },
+    setPenalty:function(sec){
+      var el=$('[data-bg-penalty]'),on=+sec>0;
+      el.textContent='+'+(+sec)+'秒';
+      el.classList.toggle('is-on',on);
+      if(on){el.classList.remove('is-pop');void el.offsetWidth;el.classList.add('is-pop')}
+    },
+    setProgress:function(i){
+      $$('[data-progress]').forEach(function(el){
+        var n=+el.dataset.progress;
+        el.classList.toggle('is-done',n<i);
+        el.classList.toggle('is-current',n===i);
+      });
+    },
+    setLever:setLever,
+    setSwipe:function(o){
+      o=o||{};
+      if(o.x!=null&&o.y!=null){swipeEl.style.left=o.x+'px';swipeEl.style.top=o.y+'px';swipeEl.style.bottom='auto'}
+      else{swipeEl.style.left='50%';swipeEl.style.top='auto';swipeEl.style.bottom=''}
+      swipeEl.classList.toggle('is-active',!!o.active);
+    },
+    setPlayCount:function(n){
+      $('#bg-play-count').textContent=(n==null||!isFinite(+n))?'—':(+n).toLocaleString('ja-JP');
+    },
+    setResult:function(r){
+      r=r||{};
+      $('[data-bg-result-time]').textContent=fmt(r.time);
+      $('[data-bg-result-break]').textContent=
+        (+r.penalty>0)?fmt(r.base)+' ＋ '+(+r.penalty):fmt(r.base!=null?r.base:r.time);
+      $('[data-bg-result-best]').textContent=fmt(r.best);
+      if(r.stageLabel||r.viewLabel){
+        $('[data-bg-result-meta]').textContent=[r.stageLabel,r.viewLabel].filter(Boolean).join('・');
+      }
+      $('[data-bg-result-panel]').classList.toggle('is-best',!!r.isBest);
+      show('result');
+    }
+  };
+  applySettings();setSound(soundOn);
+})();
+</script>
+
+<script>
+// BOAT GYMKHANA 物理/操作班 実装仕様＋コード断片 (2026-12-18)
+// 対象: ~/workspace/boat-gymkhana/index.html (本ファイルは未統合。index.htmlは変更しない)
+// 参照: proposal-controls-2026-12-18/README.md (A船中心起点+右レバー推奨/B左レバー/C浮動起点/D真上でも同操作)
+//       proposal-monkey-turn.md (標準案の数値) ※ただし2026-12-18指示により
+//       「モンキー！」文字表示なし・航跡の色変更なし。報酬は出口速度そのもの(タイムボーナスなし)。
+//
+// 統合手順(概要):
+//  1. index.html の <script> 内に本ファイルの BGPhysics を貼る(または将来モジュール化)。
+//  2. step(dt) の throttle/rudder 算出と物理部を BGPhysics.stepBoat(boat, input, phys, dt) に置換。
+//     air(ジャンプ中)・ブイ接触・CP判定・音は既存のまま。ブイ接触時に phys.invalid=true を立てる。
+//  3. ボタン bl/br/bt/bb を廃し、BGPhysics.bindControlsDOM() のアナログ入力に置換。
+//     キーボードは lean/throttle 目標値への変換として残す(下記 keyInput)。
+//  4. コースは BGPhysics.COURSE に置換。cp番号ハードコード(cp===10/11/4/9)は
+//     c.jump / c.stop / c.label 判定に置換すること(ヘアピン追加で番号がずれる)。
+//  5. 描画側は phys.trim(舳先上下)/input.lean(船体ロール・ドライバー寄り)/
+//     phys.driftDeg(水しぶき量)だけ受け取る。文字・色の成功表示は出さない。
+"use strict";
+const BGPhysics = (() => {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const wrapPi = a => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+  const DEG = 180 / Math.PI;
+
+  // ============================================================
+  // 1. 設定: 体重移動の起点 / レバーの左右配置 (スタート画面でのみ変更可・走行中変更不可)
+  //    leanOrigin: 'center' 船中心起点(推奨A) / 'floating' 浮動起点(C)
+  //    leverSide : 'right' 右レバー(推奨A) / 'left' 左レバー(B)。物理は左右で完全同一(鏡像のみ)。
+  // ============================================================
+  const DEFAULT_SETTINGS = { leanOrigin: "center", leverSide: "right" };
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem("boat-gymkhana-controls") || "{}");
+      return {
+        leanOrigin: s.leanOrigin === "floating" ? "floating" : "center",
+        leverSide: s.leverSide === "left" ? "left" : "right",
+      };
+    } catch (e) { return { ...DEFAULT_SETTINGS }; }
+  }
+  function saveSettings(s) {
+    try { localStorage.setItem("boat-gymkhana-controls", JSON.stringify(s)); } catch (e) {}
+  }
+  // レバー配置ジオメトリ(844x390基準、他解像度は比例)。safe-areaはCSS側で加算。
+  // トラック高さ=画面高の46%(約180px)、幅64px、端から14px、下端は画面高の12%上。
+  // 体重移動スワイプはレバー矩形の外側全面で受ける(親指の置き場所を固定しない)。
+  function leverRect(W, H, side) {
+    const w = 64, h = Math.min(190, Math.round(H * 0.46)), m = 14;
+    return { x: side === "left" ? m : W - m - w, y: H - Math.round(H * 0.12) - h, w, h };
+  }
+
+  // ============================================================
+  // 2. アナログ体重移動(lean: -1左倒し 〜 +1右倒し)
+  //    - center  : pointerdown時の船の画面座標を起点に固定(船が動いても起点は追従しない。
+  //                追従すると船の移動分が入力に混ざるため)。一人称では船は画面中央固定で同義。
+  //    - floating: 触れた場所が起点。|dx|がフルスケールx1.3を超えたら起点が指に引きずられ、
+  //                切り返しが即効く(浮動ジョイスティック方式)。centerでも同じ引きずりを適用。
+  //    - フルスケール: clamp(W*0.11, 64, 110)px (844幅で約93px)。デッドゾーン0.08を除いて再正規化。
+  //    - カーブ: sign*|v|^1.15 (中央付近は細かく、端はしっかり倒れる)。
+  //    - 指を離すと lean はバネで中立へ戻る(時定数 10/s、約0.25秒でほぼ0)。体重が戻る感触。
+  //    - マルチタッチ: lean用pointerIdは1本だけ保持。レバーとは別pointerIdで同時操作可。
+  //    - leanの物理的意味: 舵トルク(下記)＋低mk時の横グリップ増＋船体ロール表示。
+  //      |lean|>=0.55 が「倒し込んだ」判定(モンキー発動条件)。
+  // ============================================================
+  const LEAN = { dead: 0.08, expo: 1.15, commit: 0.55, spring: 10, attack: 16 };
+  function leanFullScale(W) { return clamp(W * 0.11, 64, 110); }
+  function leanFromDx(dx, fullScale) {
+    const v = clamp(dx / fullScale, -1, 1), a = Math.abs(v);
+    if (a < LEAN.dead) return 0;
+    const n = (a - LEAN.dead) / (1 - LEAN.dead);
+    return Math.sign(v) * Math.pow(n, LEAN.expo);
+  }
+
+  // ============================================================
+  // 3. 上下レバー(スロットル): 位置 p in [-1,1]、上=加速、下=減速/後進、中立=放る
+  //    - throttle = p>0 ? p : p*0.55 (現行 減速▼ の -0.55 と一致。逆推力は throttle*170)。
+  //    - 中立デテント: |p|<0.07 は throttle 0。
+  //    - 離すと中立バネ: p *= exp(-9*dt)。約0.3秒で |p|<0.07。行き過ぎ(逆側への
+  //      オーバーシュート)はさせない=離した瞬間に後進が入る事故を防ぐ。
+  //      このバネが「放る」を自然に作る: 握る=上に保持 / 放る=指を離す / 握り直す=再び上へ。
+  //    - ドラッグは相対方式(触れた位置から上下移動量で p が変わる)。タップで急に全開にならない。
+  //      移動量フルスケール = トラック高さの半分。
+  // ============================================================
+  const LEVER = { detent: 0.07, spring: 9, reverse: 0.55 };
+  function throttleFromLever(p) {
+    if (Math.abs(p) < LEVER.detent) return 0;
+    return p > 0 ? p : p * LEVER.reverse;
+  }
+  function leverSpringStep(p, dt) {
+    const q = p * Math.exp(-LEVER.spring * dt);
+    return Math.abs(q) < 0.02 ? 0 : q;
+  }
+
+  // 入力状態機械(DOM非依存。テストはここを直接叩く)
+  function createControlState(settings) {
+    return {
+      settings: settings || { ...DEFAULT_SETTINGS },
+      lean: 0, leanTarget: 0, leanPtr: null, originX: 0, originY: 0,
+      lever: 0, leverPtr: null, leverStartY: 0, leverStartP: 0,
+      keyLean: 0, keyThrottle: null, // キーボード併用時: keyThrottle!=nullなら優先
+    };
+  }
+  function leanPointerDown(cs, id, x, y, boatScreenX, boatScreenY) {
+    if (cs.leanPtr !== null) return false;
+    cs.leanPtr = id;
+    if (cs.settings.leanOrigin === "center") { cs.originX = boatScreenX; cs.originY = boatScreenY; }
+    else { cs.originX = x; cs.originY = y; }
+    cs.leanTarget = leanFromDx(x - cs.originX, cs.fullScale || 93);
+    return true;
+  }
+  function leanPointerMove(cs, id, x, y) {
+    if (cs.leanPtr !== id) return;
+    const fs = cs.fullScale || 93;
+    const dx = x - cs.originX, lim = fs * 1.3;
+    if (dx > lim) cs.originX = x - lim; else if (dx < -lim) cs.originX = x + lim; // 起点の引きずり
+    cs.leanTarget = leanFromDx(x - cs.originX, fs);
+  }
+  function leanPointerUp(cs, id) {
+    if (cs.leanPtr !== id) return;
+    cs.leanPtr = null; cs.leanTarget = 0; // バネで中立へ
+  }
+  function leverPointerDown(cs, id, y) {
+    if (cs.leverPtr !== null) return false;
+    cs.leverPtr = id; cs.leverStartY = y; cs.leverStartP = cs.lever;
+    return true;
+  }
+  function leverPointerMove(cs, id, y, trackH) {
+    if (cs.leverPtr !== id) return;
+    cs.lever = clamp(cs.leverStartP + (cs.leverStartY - y) / (trackH / 2), -1, 1);
+  }
+  function leverPointerUp(cs, id) {
+    if (cs.leverPtr !== id) return;
+    cs.leverPtr = null; // 以後 updateControls のバネで中立へ
+  }
+  // キーボード: ←→/AD = lean目標∓1(離すとバネ)、↑/W=握る(1)、↓/S=減速(-0.55)、無入力=放る(0)。
+  // 「↑を離す→←→→↑」でモンキー連携がそのまま成立する。
+  function keyInput(cs, keys) {
+    cs.keyLean = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
+    cs.keyThrottle = (keys.arrowup || keys.w) ? 1 : (keys.arrowdown || keys.s) ? -LEVER.reverse
+      : (cs.leverPtr === null && cs.keyLean !== 0) || cs.keyWasDown ? 0 : null;
+    cs.keyWasDown = !!(keys.arrowup || keys.w || keys.arrowdown || keys.s);
+    if (!cs.keyWasDown && cs.leverPtr !== null) cs.keyThrottle = null;
+  }
+  function updateControls(cs, dt) {
+    if (cs.leverPtr === null && cs.keyThrottle === null) cs.lever = leverSpringStep(cs.lever, dt);
+    const target = cs.leanPtr !== null ? cs.leanTarget : cs.keyLean;
+    const rate = target === 0 ? LEAN.spring : LEAN.attack;
+    cs.lean += (target - cs.lean) * (1 - Math.exp(-rate * dt));
+    if (Math.abs(cs.lean) < 0.005 && target === 0) cs.lean = 0;
+    return {
+      lean: clamp(cs.lean, -1, 1),
+      throttle: cs.keyThrottle !== null ? cs.keyThrottle : throttleFromLever(cs.lever),
+    };
+  }
+  // DOM結線断片(統合時に使用)。getBoatScreenPos: ()=>({x,y}) 真上=船の画面座標、一人称=画面中央。
+  // レバー要素は leverRect() の位置に置き、ノブを cs.lever で上下させる(描画班)。
+  function bindControlsDOM(cs, opts) {
+    const el = opts.surface, leverEl = opts.leverEl;
+    cs.fullScale = leanFullScale(innerWidth);
+    addEventListener("resize", () => { cs.fullScale = leanFullScale(innerWidth); });
+    const inLever = e => { const r = leverRect(innerWidth, innerHeight, cs.settings.leverSide);
+      return e.clientX >= r.x - 10 && e.clientX <= r.x + r.w + 10 && e.clientY >= r.y - 16 && e.clientY <= r.y + r.h + 16; };
+    el.addEventListener("pointerdown", e => {
+      e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      if (opts.onFirstTouch) opts.onFirstTouch();
+      if (inLever(e)) leverPointerDown(cs, e.pointerId, e.clientY);
+      else { const b = opts.getBoatScreenPos(); leanPointerDown(cs, e.pointerId, e.clientX, e.clientY, b.x, b.y); }
+    });
+    el.addEventListener("pointermove", e => {
+      leverPointerMove(cs, e.pointerId, e.clientY, leverRect(innerWidth, innerHeight, cs.settings.leverSide).h);
+      leanPointerMove(cs, e.pointerId, e.clientX, e.clientY);
+    });
+    const up = e => { leverPointerUp(cs, e.pointerId); leanPointerUp(cs, e.pointerId); };
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+    el.addEventListener("lostpointercapture", up);
+    return cs;
+  }
+
+  // ============================================================
+  // 4. モンキーターン判定: 放る → 倒す → 握り直す (専用ボタンなし)
+  //    状態: idle → armed(放った直後の窓) → sliding(mk>0) → 終了(内部グレード確定)
+  //    - 放る: throttle>=0.6 を0.25秒以上保持した状態から throttle<=0.25 へ落ちる。
+  //      速度>=185px/s(約12ノット)必須。低速域(発進・停止枠)は現行感触のまま。
+  //      レバーの中立バネで自然に発生。保持時間条件はレバー小刻み操作での連発稼ぎ防止。
+  //    - 倒す: armed窓0.45秒以内に |lean|>=0.55。先に倒してから放っても可(放る時点で
+  //      倒れていれば即sliding)。倒した向きが旋回方向。
+  //    - 握り直す: sliding開始から0.65秒以内に throttle>=0.55 → committed(本成立)。
+  //      遅い/放りっぱなしは mk が速く減衰し速度が削れる「落としマイ」として成立(失敗扱いしない)。
+  //    - 減速(throttle<=-0.15)は発動取消。「放る≠減速」の区別が腕の見せ所。
+  //    - 表示: 文字なし・色変更なし。伝えるのは舳先の沈み(trim)、水しぶき量(ドリフト角x速度)、
+  //      船体ロール、エンジン音の落ち/上がり、出口で速度が残る事実そのもの。
+  //    - 報酬: タイムボーナスなし。committed中かつドリフト角10〜70°の帯で
+  //      推力255→340・前後抵抗基礎0.45→0.28・カーブ力(速度ベクトルを船首へ最大0.70rad/s
+  //      回し速さはほぼ保存)が働き、出口速度が残る。これが唯一の報酬。
+  //    - 内部グレード(perfect/great/good/flowed/spin)は表示せず、テスト/調整用に保持のみ。
+  //      ブイ接触で無効(invalid)。コンボ表示もしない(文字なし方針)。
+  //    - 安全弁: ドリフト角>80°で横抵抗4.5(流れすぎ)。>70°が0.25秒継続でスピン:
+  //      速度x0.55・舵ロック0.5秒。転覆/リセットなし、回って止まって再開できる。
+  //      逆倒し(カウンターlean)はスピンタイマーを速く戻すが mk 減衰は1.5倍(ドリフト維持は第2段階)。
+  // ============================================================
+  // 数値はproposal標準案を起点に、アナログlean+グリップ増を入れた本実装で
+  // 机上シミュレーション検証して調整した初期値(286px/sから右反転):
+  // 握りっぱなし 膨らみ305px/90°速度維持76% に対し モンキー 膨らみ237px(-22%)/維持85%/
+  // ピークドリフト37°。実機の指の感触で±20%調整前提。
+  const MK = {
+    minSpeed: 185, gripHold: 0.25, releaseBelow: 0.25, gripAbove: 0.6,
+    armWindow: 0.45, regripWindow: 0.65, regripAbove: 0.55, cancelBelow: -0.15,
+    rudderGain: 6.0, rudderGainBase: 3.9, avDamp: 1.9, avDampBase: 3.0, avMax: 2.6,
+    dragLat: 1.8, dragLatBase: 3.2, dragLatOver: 4.5,
+    thrustBand: 340, thrustBase: 255, dragFBaseBand: 0.28, dragFBase: 0.45,
+    curveRate: 0.70, curveLoss: 0.10, bandLo: 10, bandHi: 70,
+    life: 1.8, endDrift: 12, spinDrift: 70, spinTime: 0.25, spinLock: 0.5,
+  };
+  function createPhysState() {
+    return { mk: 0, phase: "idle", armT: 0, slideT: 0, dir: 0, committed: false,
+      trim: 0, holdT: 0, prevThrottle: 0, spinT: 0, lockT: 0,
+      peakDriftDeg: 0, driftDeg: 0, startSpeed: 0, startVelAng: 0,
+      exitSpeed90: null, grade: null, invalid: false, spins: 0, monkeys: 0 };
+  }
+  function finishSlide(st, speed) {
+    const retention = st.exitSpeed90 !== null && st.startSpeed > 0
+      ? st.exitSpeed90 / st.startSpeed : speed / (st.startSpeed || 1);
+    st.grade = st.invalid ? "invalid"
+      : st.peakDriftDeg >= 30 && st.peakDriftDeg <= 55 && retention >= 0.80 ? "perfect"
+      : st.peakDriftDeg >= 22 && st.peakDriftDeg <= 65 && retention >= 0.65 ? "great"
+      : st.peakDriftDeg >= 15 && retention >= 0.5 ? "good" : "stall";
+    if (st.grade === "perfect" || st.grade === "great") st.monkeys++;
+    st.phase = "idle"; st.mk = 0; st.committed = false; st.invalid = false;
+  }
+  // boat:{x,y,vx,vy,a,av} を直接更新。air中は呼ばない(既存の空中処理を使う)。
+  // 戻り値: {speed, driftDeg} 描画/音用。dtは1/120推奨(既存の2サブステップで可)。
+  function stepBoat(boat, input, st, dt) {
+    const lean = clamp(input.lean || 0, -1, 1);
+    const throttle = clamp(input.throttle || 0, -LEVER.reverse, 1);
+    let speed = Math.hypot(boat.vx, boat.vy);
+    const velAng = speed > 1 ? Math.atan2(boat.vy, boat.vx) : boat.a;
+    const drift = wrapPi(velAng - boat.a); // 船首に対する進行方向の遅れ(符号付き)
+    st.driftDeg = Math.abs(drift) * DEG;
+
+    // --- 判定遷移 ---
+    st.holdT = throttle >= MK.gripAbove ? st.holdT + dt : st.holdT;
+    const released = st.prevThrottle >= MK.gripAbove && throttle <= MK.releaseBelow
+      || (st.holdT >= MK.gripHold && st.prevThrottle > MK.releaseBelow && throttle <= MK.releaseBelow);
+    if (throttle < MK.gripAbove && st.phase === "idle" && !released) st.holdT = 0;
+    if (throttle <= MK.cancelBelow && st.phase !== "idle") { // 減速で取消
+      if (st.phase === "sliding") finishSlide(st, speed);
+      st.phase = "idle"; st.mk = 0; st.armT = 0;
+    } else if (st.phase === "idle" && released && speed >= MK.minSpeed && st.lockT <= 0) {
+      st.holdT = 0;
+      if (Math.abs(lean) >= LEAN.commit) startSlide(st, lean, speed, velAng);
+      else { st.phase = "armed"; st.armT = MK.armWindow; }
+    } else if (st.phase === "armed") {
+      st.armT -= dt;
+      if (Math.abs(lean) >= LEAN.commit) startSlide(st, lean, speed, velAng);
+      else if (st.armT <= 0 || throttle >= MK.regripAbove) st.phase = "idle"; // 倒さず握り直し=通常走行
+    }
+    if (st.phase === "sliding") {
+      st.slideT += dt;
+      st.peakDriftDeg = Math.max(st.peakDriftDeg, st.driftDeg);
+      if (!st.committed && throttle >= MK.regripAbove && st.slideT <= MK.regripWindow)
+        st.committed = true;
+      const counter = lean * st.dir < -LEAN.commit;
+      const decay = !st.committed && st.slideT > MK.regripWindow ? 2.2 // 落としマイ:速く抜ける
+        : counter ? 1.5 / MK.life : 1 / MK.life;
+      st.mk = Math.max(0, st.mk - decay * dt);
+      if (st.exitSpeed90 === null && Math.abs(wrapPi(velAng - st.startVelAng)) >= Math.PI / 2)
+        st.exitSpeed90 = speed;
+      if ((st.mk <= 0) || (st.slideT > 0.4 && st.driftDeg < MK.endDrift)) finishSlide(st, speed);
+    }
+    st.prevThrottle = throttle;
+    st.lockT = Math.max(0, st.lockT - dt);
+
+    // スピン判定(モンキー中・通常時共通。逆倒しで回復が速い)
+    if (st.driftDeg > MK.spinDrift && speed > 80) {
+      st.spinT += dt * (lean * Math.sign(drift) > LEAN.commit ? 0.4 : 1);
+      if (st.spinT >= MK.spinTime) {
+        boat.vx *= 0.55; boat.vy *= 0.55; st.lockT = MK.spinLock; st.spinT = 0; st.spins++;
+        if (st.phase === "sliding") { st.grade = "spin"; st.phase = "idle"; st.mk = 0; st.committed = false; }
+        speed = Math.hypot(boat.vx, boat.vy);
+      }
+    } else st.spinT = Math.max(0, st.spinT - dt * 2);
+
+    // trim(舳先): 放る/滑走初期は沈み(-1)、握って速度が乗れば浮く(+1)。表示と音のみに使う。
+    const trimTarget = st.phase === "armed" || (st.phase === "sliding" && !st.committed) ? -1
+      : throttle >= MK.gripAbove && speed > 150 ? 1 : 0;
+    st.trim += (trimTarget - st.trim) * (1 - Math.exp(-6 * dt));
+
+    // --- 力 ---
+    const fx = Math.cos(boat.a), fy = Math.sin(boat.a);
+    const inBand = st.committed && st.driftDeg >= MK.bandLo && st.driftDeg <= MK.bandHi;
+    const thrust = throttle > 0 ? throttle * (inBand ? MK.thrustBand : MK.thrustBase)
+      : throttle * 170;
+    boat.vx += fx * thrust * dt; boat.vy += fy * thrust * dt;
+
+    // カーブ力: 船体側面の力で進行方向を船首へ寄せる(速さほぼ保存)。出口速度報酬の核。
+    if (st.mk > 0 && inBand) {
+      const sp = Math.hypot(boat.vx, boat.vy);
+      if (sp > 1) {
+        const va = Math.atan2(boat.vy, boat.vx);
+        const turn = clamp(wrapPi(boat.a - va), -MK.curveRate * st.mk * dt, MK.curveRate * st.mk * dt);
+        const na = va + turn, ns = sp * Math.exp(-MK.curveLoss * st.mk * dt);
+        boat.vx = Math.cos(na) * ns; boat.vy = Math.sin(na) * ns;
+      }
+    }
+    // 異方性抵抗(前後/横)。leanのグリップ増はmkが薄い時だけ(滑走を邪魔しない)。
+    const fwd = boat.vx * fx + boat.vy * fy, lat = -boat.vx * fy + boat.vy * fx;
+    const dragF = Math.exp(-(((inBand ? MK.dragFBaseBand : MK.dragFBase)) + Math.abs(fwd) / 650) * dt);
+    let dragLatC = lerp(MK.dragLatBase, MK.dragLat, st.mk) + 0.5 * Math.abs(lean) * (1 - st.mk);
+    if (st.driftDeg > 80) dragLatC = MK.dragLatOver;
+    const dragL = Math.exp(-dragLatC * dt);
+    const nf = fwd * dragF, nl = lat * dragL;
+    boat.vx = fx * nf - fy * nl; boat.vy = fy * nf + fx * nl;
+
+    // 舵=体重移動。flowは滑走中も速度の65%を下限にし、横滑りで舵が死なない。
+    const flowSrc = st.mk > 0 ? Math.max(fwd, speed * 0.65) : fwd;
+    const flow = clamp(flowSrc / 260, -1, 1) + throttle * 0.35;
+    const gain = lerp(MK.rudderGainBase, MK.rudderGain, st.mk);
+    if (st.lockT <= 0) boat.av += lean * gain * flow * dt;
+    boat.av *= Math.exp(-lerp(MK.avDampBase, MK.avDamp, st.mk) * dt);
+    boat.av = clamp(boat.av, -MK.avMax, MK.avMax);
+    boat.a += boat.av * dt;
+    boat.x += boat.vx * dt; boat.y += boat.vy * dt;
+    return { speed: Math.hypot(boat.vx, boat.vy), driftDeg: st.driftDeg };
+  }
+  function startSlide(st, lean, speed, velAng) {
+    st.phase = "sliding"; st.mk = 1; st.slideT = 0; st.dir = Math.sign(lean);
+    st.committed = false; st.peakDriftDeg = 0; st.startSpeed = speed;
+    st.startVelAng = velAng; st.exitSpeed90 = null; st.grade = null; st.invalid = false;
+  }
+
+  // ============================================================
+  // 5. ヘアピン2か所追加コース座標案 (WORLD 2600x1500 → 3700x1500 に東へ拡張)
+  //    配置の考え方:
+  //    - スラローム(既存4CP)はそのまま。東進レーン y=1030 の延長が練習ヘアピンの進入直線
+  //      (最終CPから約680px、速度185到達に十分)。
+  //    - 練習ヘアピン(左回り): ターンマーク(2050,880)を南→東→北と回り、西進レーン y=730 へ反転。
+  //      外壁ブイはマークから340pxの弧。握りっぱなし(膨らみ約305px)でも回れるが大回りで遅い。
+  //    - 本番ヘアピン(右回り): 西進レーンを約550px進み、マーク(1500,580)を南→西→北と回り、
+  //      東進レーン y=430 へ再反転。外壁は240px。握りっぱなしでは壁に当たる(+3秒)か
+  //      事前減速が要る。モンキー(膨らみ約237px)なら無減速で抜けられる山場。
+  //      (壁距離は机上シミュレーションで実軌道確認済み: マーク約150px手前で倒し始めると
+  //       モンキーは壁をかわし、握りっぱなしは壁ブイに当たる。レーン間隔300pxに対し
+  //       モンキーの出口レーンは内側に寄るため、出口CP半径90で拾える位置に置いた。)
+  //      左右両回りを1か所ずつ置く(指の感覚が左右で違うため)。
+  //    - 東進レーン y=430 は8の字の上CP(2650,430)にそのまま接続。8の字以降は既存配置を
+  //      +1030px東へ平行移動(相対配置・寸法は不変)。ジャンプ台(3010,750)、
+  //      バリアブイ列x=3190、停止枠(3410,750)。
+  //    - ヘアピンCP半径は90px(既存120より絞り、大回りで誤魔化せない)。
+  //      南/頂点/北の3CPを順に通す形にし、マーク横切りショートカットを防ぐ。
+  //    - 総延長は現行+約1100px。総タイム目安は現行+8〜12秒程度(要実測)。
+  //      長すぎる場合はスラロームを1組減らすか、東進レーンのゲートCPを削る。
+  // ============================================================
+  const COURSE = {
+    WORLD: { w: 3700, h: 1500 },
+    CPS: [
+      { x: 560, y: 470, label: "🚩 スラローム", sub: "光るブイの横を通ろう", buoy: [560, 620] },
+      { x: 830, y: 1030, buoy: [830, 880] },
+      { x: 1100, y: 470, buoy: [1100, 620] },
+      { x: 1370, y: 1030, buoy: [1370, 880] },
+      // 練習ヘアピン(左回り) マーク(2050,880) 外壁340px
+      { x: 2050, y: 1030, r: 90, label: "↩️ ヘアピン", sub: "放って・倒して・握る", buoy: [2050, 880], hairpin: "practice" },
+      { x: 2200, y: 880, r: 90, buoy: [2050, 880], hairpin: "practice" },
+      { x: 2050, y: 730, r: 90, buoy: [2050, 880], hairpin: "practice" },
+      // 本番ヘアピン(右回り) マーク(1500,580) 外壁240px
+      { x: 1500, y: 730, r: 90, label: "↪️ 本番ヘアピン", sub: "放って・倒して・握る", buoy: [1500, 580], hairpin: "main" },
+      { x: 1350, y: 580, r: 90, buoy: [1500, 580], hairpin: "main" },
+      { x: 1500, y: 430, r: 90, buoy: [1500, 580], hairpin: "main" },
+      // 東進ゲート(ガイド用。長すぎれば削除可)
+      { x: 2100, y: 430, r: 130 },
+      // 8の字(既存+1030px)
+      { x: 2650, y: 430, label: "♾️ 8の字", sub: "2つのブイを8の字に回ろう", buoy: [2650, 610] },
+      { x: 2820, y: 750, buoy: [2650, 610] },
+      { x: 2650, y: 1070, buoy: [2650, 890] },
+      { x: 2480, y: 750, buoy: [2650, 890] },
+      { x: 2650, y: 430, buoy: [2650, 610] },
+      { x: 2770, y: 750, r: 75, label: "🪽 ジャンプ！", sub: "台にまっすぐ・速く入ろう" },
+      { x: 3080, y: 750, jump: true },
+      { x: 3410, y: 750, label: "🅿️ 枠の中で停止", sub: "枠に入ってピタッと止まろう", stop: true },
+    ],
+    RAMP: { x: 3010, y: 750, w: 150, h: 230 },
+    BOX: { x: 3410, y: 750, w: 230, h: 210 },
+    // 外壁ブイ(接触+3秒は既存仕様)。弧の角度は進入/出口レーンを塞がない範囲。
+    WALL_BUOYS: [
+      // 練習: マーク(2050,880) 半径340、東側 -40°/0°/+40°
+      { x: 2310, y: 661, r: 26, wall: "practice" },
+      { x: 2390, y: 880, r: 26, wall: "practice" },
+      { x: 2310, y: 1099, r: 26, wall: "practice" },
+      // 本番: マーク(1500,580) 半径240、西側 150°/180°/210°(y下向き座標)
+      { x: 1292, y: 460, r: 26, wall: "main" },
+      { x: 1260, y: 580, r: 26, wall: "main" },
+      { x: 1292, y: 700, r: 26, wall: "main" },
+    ],
+    BARRIER_X: 3190, // ジャンプで飛び越えるブイ列(既存2160+1030)
+  };
+
+  // ============================================================
+  // 6. 自動操縦テスト方針 (tests/autopilot.test.js の流儀を拡張)
+  //    前提: dt=1/120固定、乱数なし(物理は決定的)。スクリプト入力は下記 MONKEY_SCRIPT を使う。
+  //    A. 入力ユニット:
+  //       - leanFromDx: デッドゾーン内0 / フルスケールで±1 / 超過でクランプ / 左右対称。
+  //       - 起点モード: centerは船座標起点(触れた場所によらずdxは船から)、
+  //         floatingは触点起点。引きずり後は切り返しでlean符号が即反転。
+  //       - レバー: 離すと0.35秒以内に|p|<0.07へバネ復帰し、逆符号に振れない。
+  //         throttleFromLever(-1)=-0.55、デテント内0。左右配置はleverRectが鏡像で物理同一。
+  //       - 同時操作: lean保持中にレバーを放す/握り直してもleanが途切れない(別pointerId)。
+  //    B. モンキー物理(直線286px/sから右180°反転、3条件比較):
+  //       - 握りっぱなし(lean=1,throttle=1): 膨らみ(進入方向の最大到達x)を基準値とする。
+  //       - モンキー(放る0.25秒+lean=1→握る): 膨らみ<=基準x0.80、
+  //         進行方向90°変化時点の速度維持>=75%(目標80%)、ピークドリフト30〜60°、
+  //         内部gradeがperfect/great。文字・色の表示フラグが存在しないことも確認。
+  //       - 逆ケース: 放りっぱなし(握り直しなし)=出口速度がモンキー比で明確に低い(落としマイ)。
+  //         握り直し早すぎ(0.05秒)=膨らみがモンキーより大きい。放るだけ(leanなし)=mk発動なし。
+  //         速度150で放る+倒す=発動なし(低速域不変)。減速入力=発動取消。
+  //         倒し過ぎ継続(ドリフト>70°維持)=スピン発生・0.5秒ロック後に再加速可能。
+  //    C. コース完走(既存autopilot拡張):
+  //       - ジャンプ復帰のハードコード座標(1850/1980/2020)を RAMP/CPS 参照に置換してから使う。
+  //       - 通常自動操縦(目標CPへの操舵+距離/角度でスロットル)で完走・ジャンプ滞空・停止枠。
+  //         ペナルティは調整目標0秒、回帰下限として<=+6秒をassert(悪化検知)。
+  //       - ヘアピン専用自動操縦: 進入CP手前(マークまで約350px)かつ速度>=200で
+  //         MONKEY_SCRIPT を実行し、ドリフト角35°で握り直す。両ヘアピンの3CP通過、
+  //         外壁ブイ無接触、少なくとも1回grade perfect/great をassert。
+  //         対照として握りっぱなし自動操縦では本番ヘアピンで外壁接触か大幅減速になることも確認
+  //         (テクニックに意味があることの担保)。
+  //    D. 回帰: 発進・後進・停止枠の低速操作が現行と同等(到達時間/停止距離を現行値±10%)。
+  //       lean=0.3の緩旋回半径 > lean=1の旋回半径(アナログが効いている)。
+  //    E. 実機確認(自動化不可): 844x390で両親指同時操作、レバー左右の持ち替え、
+  //       バネ復帰の速さ、舳先沈み/水しぶきで船が隠れないか、成功が文字なしで伝わるか。
+  // ============================================================
+  // スクリプト入力: t秒→{lean,throttle}。dir=+1右回り/-1左回り。
+  function monkeyScript(t, dir) {
+    if (t < 0.25) return { lean: dir, throttle: 0 };       // 放って倒す
+    return { lean: dir, throttle: 1 };                      // 握り直して出口へ
+  }
+  function gripScript(t, dir) { return { lean: dir, throttle: 1 }; } // 対照: 握りっぱなし
+
+  return { clamp, DEFAULT_SETTINGS, loadSettings, saveSettings, leverRect,
+    LEAN, LEVER, MK, leanFullScale, leanFromDx, throttleFromLever, leverSpringStep,
+    createControlState, leanPointerDown, leanPointerMove, leanPointerUp,
+    leverPointerDown, leverPointerMove, leverPointerUp, keyInput, updateControls,
+    bindControlsDOM, createPhysState, stepBoat, COURSE, monkeyScript, gripScript };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
+
+</script>
+<script>
+/*
+ * BOAT GYMKHANA — graphics.js (グラフィック班 / 実装用)
+ * 外部画像なし・Canvas 2Dのみ。844x390想定で軽量
+ * (海面タイルとグラデーションはキャッシュ、shadowBlur不使用、描画要素数は上限つき)。
+ *
+ * 読み込み:
+ *   graphics.js   // window.BoatGraphics が生える
+ *   // Node等では module.exports でも取得可
+ *
+ * 使い方(毎フレームどちらか1つを呼ぶ。HUD・操作盤・ミニマップは呼び出し側):
+ *   BoatGraphics.drawTopDown(ctx, W, H, state);      // 真上(北固定・船追従)
+ *   BoatGraphics.drawFirstPerson(ctx, W, H, state);  // 一人称(船上・疑似3D投影)
+ *
+ * state の形(現行index.htmlの変数をほぼそのまま渡せる):
+ *   {
+ *     stage: 'normal' | 'emerald' | 'sunset',   // 省略時 'normal'。0/1/2 や 'blue'/'tropical' も可
+ *     time:  simT,                              // 秒。波・ブイの揺れ・しぶき位相に使う
+ *     boat:  {x, y, vx, vy, a, av, z},          // a=船首角(rad, 0=東,+が時計回り) z=ジャンプ高度
+ *     buoys: [{x, y, r, wob, barrier, next}],   // r省略時26。next=trueで控えめに明滅(次ブイ)
+ *     ramp:  {x, y, w, h},                      // ジャンプ台(中心座標)。西→東へ高くなる
+ *     box:   {x, y, w, h},                      // 停止枠(中心座標)
+ *     wake:  [{x, y, l, s}],                    // 航跡粒子 l=残り寿命(最大1.4) s=半径
+ *     splash:[{x, y, l, z}],                    // しぶき粒子(任意)
+ *     target:{x, y, r},                         // 任意: 次目標の控えめなリング
+ *     stopHold: 0..1,                           // 任意: 停止ホールド進捗(枠の縁が満ちる)
+ *     throttle: -1..1,                          // 任意: 一人称の船首沈み/浮き
+ *     roll, pitch,                              // 任意: 一人称の傾き(rad)。省略時はboatから推定
+ *     world: {w, h},                            // 任意: 真上カメラの端クランプ用
+ *     camera:{x, y, scale}                      // 任意: 真上カメラ上書き(x,y=左上ワールド座標)
+ *   }
+ *
+ * 個別部品も公開: drawBoatTopDown / drawBuoyTopDown / drawRampTopDown /
+ *   drawWakeTopDown / drawSeaTopDown / drawBowFirstPerson / STAGES
+ *   (座標系は各関数のコメント参照)
+ *
+ * 方針: モンキーターンの成功文字なし・航跡の色変更なし(白のまま、太さとしぶき量で伝える)。
+ *       進行方向の矢印なし(ドリフトは船首と航跡のズレで読む)。誘導ドットなし。
+ */
+(function (root) {
+  'use strict';
+
+  /* ---------------- ステージ定義 ---------------- */
+  var STAGES = {
+    normal: {
+      name: '通常の海',
+      seaTop: '#0d6fae', seaMid: '#0a5a92', seaBot: '#063f6e',
+      deep: 'rgba(4,44,84,', shallow: 'rgba(64,170,220,',
+      crest: 'rgba(210,240,255,', foam: 'rgba(255,255,255,',
+      skyTop: '#7ec3ee', skyMid: '#c4e6f7', skyBot: '#eef7fb',
+      hillFar: '#8fb4c9', hillNear: '#5d8aa5', sun: '#fff6d8', sunGlow: 'rgba(255,244,200,',
+      sunBearing: -2.2, cloud: 'rgba(255,255,255,'
+    },
+    emerald: {
+      name: 'エメラルド南国',
+      seaTop: '#0da58f', seaMid: '#079183', seaBot: '#056e74',
+      deep: 'rgba(3,92,96,', shallow: 'rgba(120,240,205,',
+      crest: 'rgba(225,255,244,', foam: 'rgba(255,255,255,',
+      skyTop: '#6fd3f2', skyMid: '#b8f0ee', skyBot: '#f2fbf0',
+      hillFar: '#7fc7a8', hillNear: '#3f9a72', sun: '#fffbe0', sunGlow: 'rgba(255,250,205,',
+      sunBearing: -2.2, cloud: 'rgba(255,255,255,'
+    },
+    sunset: {
+      name: '夕焼けの海',
+      seaTop: '#454a8a', seaMid: '#2e3a76', seaBot: '#1a2656',
+      deep: 'rgba(10,16,52,', shallow: 'rgba(120,110,190,',
+      crest: 'rgba(255,205,170,', foam: 'rgba(255,240,230,',
+      skyTop: '#4a4a8c', skyMid: '#c65f7e', skyBot: '#ffb877',
+      hillFar: '#6a5a8c', hillNear: '#453a66', sun: '#ffd9a0', sunGlow: 'rgba(255,160,90,',
+      sunBearing: -2.45, cloud: 'rgba(255,190,170,'
+    }
+  };
+  var STAGE_ALIAS = { 0: 'normal', 1: 'emerald', 2: 'sunset', blue: 'normal', tropical: 'emerald', evening: 'sunset' };
+
+  function stageOf(state) {
+    var s = state && state.stage;
+    if (s == null) return STAGES.normal;
+    if (STAGES[s]) return STAGES[s];
+    return STAGES[STAGE_ALIAS[s]] || STAGES.normal;
+  }
+  function stageKey(state) {
+    var s = state && state.stage;
+    if (STAGES[s]) return s;
+    return STAGE_ALIAS[s] || 'normal';
+  }
+
+  /* ---------------- 小道具 ---------------- */
+  var TAU = Math.PI * 2;
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  // 決定的ハッシュ(同じ場所は毎フレーム同じ波形になる)
+  function hash(x, y) {
+    var n = (x * 374761393 + y * 668265263) | 0;
+    n = (n ^ (n >> 13)) | 0; n = Math.imul(n, 1274126177);
+    return ((n ^ (n >> 16)) >>> 0) / 4294967295;
+  }
+  function ellipse(ctx, x, y, rx, ry, rot) {
+    ctx.beginPath(); ctx.ellipse(x, y, Math.max(rx, 0.1), Math.max(ry, 0.1), rot || 0, 0, TAU);
+  }
+  function rrect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+    ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+  }
+
+  /* グラデーション/海面タイルのキャッシュ(毎フレーム生成しない) */
+  var gradCache = {}, tileCache = {};
+  function cachedGrad(ctx, key, make) {
+    var g = gradCache[key];
+    if (!g) { if (Object.keys(gradCache).length > 24) gradCache = {}; g = gradCache[key] = make(); }
+    return g;
+  }
+  // 海面の斑(深浅・きらめき)を焼いたタイル。ワールドに貼ってスクロールさせる
+  function seaTile(key, st) {
+    if (tileCache[key]) return tileCache[key];
+    if (typeof document === 'undefined' || !document.createElement) return null;
+    var S = 512, c = document.createElement('canvas'); c.width = c.height = S;
+    var g = c.getContext('2d'); if (!g) return null;
+    var i, x, y, r;
+    for (i = 0; i < 90; i++) {           // 深い斑・浅い斑(大きく柔らかく)
+      x = hash(i, 11) * S; y = hash(i, 23) * S; r = 40 + hash(i, 37) * 130;
+      var deep = hash(i, 41) > 0.45;
+      var rg = g.createRadialGradient(x, y, 0, x, y, r);
+      rg.addColorStop(0, (deep ? st.deep : st.shallow) + (deep ? '0.20)' : '0.16)'));
+      rg.addColorStop(1, (deep ? st.deep : st.shallow) + '0)');
+      g.fillStyle = rg;
+      // タイル境界で切れないよう9方向に描く
+      for (var ox = -S; ox <= S; ox += S) for (var oy = -S; oy <= S; oy += S) {
+        g.save(); g.translate(ox, oy); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.restore();
+      }
+    }
+    g.lineCap = 'round';
+    for (i = 0; i < 260; i++) {          // 細かい波頭の弧
+      x = hash(i, 53) * S; y = hash(i, 67) * S;
+      var len = 6 + hash(i, 71) * 17, a0 = hash(i, 83) * TAU;
+      g.strokeStyle = st.crest + (0.03 + hash(i, 89) * 0.07).toFixed(3) + ')';
+      g.lineWidth = 1.4 + hash(i, 97) * 1.8;
+      for (var ox2 = -S; ox2 <= S; ox2 += S) for (var oy2 = -S; oy2 <= S; oy2 += S) {
+        g.beginPath(); g.arc(x + ox2, y + oy2, len, a0, a0 + 0.7 + hash(i, 101) * 0.8); g.stroke();
+      }
+    }
+    for (i = 0; i < 420; i++) {          // 泡の点
+      x = hash(i, 103) * S; y = hash(i, 107) * S;
+      g.fillStyle = st.foam + (0.04 + hash(i, 109) * 0.12).toFixed(3) + ')';
+      g.beginPath(); g.arc(x, y, 0.8 + hash(i, 113) * 1.9, 0, TAU); g.fill();
+    }
+    tileCache[key] = c;
+    return c;
+  }
+
+  /* ================================================================
+   * 真上描画
+   * ================================================================ */
+
+  // 海(スクリーン座標で全面)。camX/camY=左上ワールド座標, scale=倍率
+  function drawSeaTopDown(ctx, W, H, state, camX, camY, scale) {
+    var st = stageOf(state), key = stageKey(state), t = state.time || 0;
+    var g = cachedGrad(ctx, 'seaTD' + key + H, function () {
+      var gr = ctx.createLinearGradient(0, 0, W * 0.35, H);
+      gr.addColorStop(0, st.seaTop); gr.addColorStop(0.55, st.seaMid); gr.addColorStop(1, st.seaBot);
+      return gr;
+    });
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // 斑タイル(2枚重ね: 大きい流れ+細部。ゆっくりドリフトして生きて見せる)
+    var tile = seaTile(key, st);
+    if (tile) {
+      // 1層だけ(全面2層はスマホで重い)。斑はタイル、動きは下の波頭格子で出す
+      var S = 512, TS = S;
+      var offx = -(((camX * scale + t * 6) % TS) + TS) % TS;
+      var offy = -(((camY * scale + t * 3) % TS) + TS) % TS;
+      ctx.save(); ctx.globalAlpha = 0.9;
+      for (var x = offx - TS; x < W; x += TS)
+        for (var y = offy - TS; y < H; y += TS)
+          ctx.drawImage(tile, x, y, TS, TS);
+      ctx.restore();
+    }
+
+    // ワールド固定の波頭(船が動くと流れて速度感になる)。格子+ハッシュで決定的に
+    ctx.save(); ctx.scale(scale, scale); ctx.translate(-camX, -camY);
+    ctx.lineCap = 'round';
+    var cell = 118;
+    var gx0 = Math.floor(camX / cell), gx1 = Math.floor((camX + W / scale) / cell);
+    var gy0 = Math.floor(camY / cell), gy1 = Math.floor((camY + H / scale) / cell);
+    for (var gx = gx0; gx <= gx1; gx++) for (var gy = gy0; gy <= gy1; gy++) {
+      var h1 = hash(gx, gy), h2 = hash(gy, gx * 3 + 1);
+      var px = gx * cell + h1 * cell, py = gy * cell + h2 * cell;
+      var ph = Math.sin(t * 1.5 + h1 * TAU + px * 0.004);
+      var a = 0.045 + 0.06 * (0.5 + 0.5 * ph);
+      ctx.strokeStyle = st.crest + a.toFixed(3) + ')';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(px + ph * 7, py, 20 + h2 * 22, Math.PI * (1.05 + h1 * 0.2), Math.PI * (1.5 + h1 * 0.2));
+      ctx.stroke();
+      if (h2 > 0.62) {  // きらめき
+        ctx.fillStyle = st.foam + (0.10 + 0.16 * Math.max(0, ph)).toFixed(3) + ')';
+        ellipse(ctx, px + 26, py + 14, 7 + h1 * 8, 2.2, -0.4); ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 夕焼: 画面右上からの暖色の光(提案画像の雰囲気)
+    if (key === 'sunset') {
+      var sg = cachedGrad(ctx, 'sunTD' + W + 'x' + H, function () {
+        var gr = ctx.createRadialGradient(W * 1.02, -H * 0.25, 0, W * 1.02, -H * 0.25, W * 0.95);
+        gr.addColorStop(0, 'rgba(255,150,80,0.42)'); gr.addColorStop(0.5, 'rgba(255,120,90,0.14)');
+        gr.addColorStop(1, 'rgba(255,120,90,0)');
+        return gr;
+      });
+      ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+    }
+    if (key === 'emerald') {  // 南国: 浅瀬の明るい縁光
+      var eg = cachedGrad(ctx, 'emeTD' + W + 'x' + H, function () {
+        var gr = ctx.createRadialGradient(W * 0.5, H * 0.42, H * 0.2, W * 0.5, H * 0.42, W * 0.75);
+        gr.addColorStop(0, 'rgba(190,255,230,0.13)'); gr.addColorStop(1, 'rgba(190,255,230,0)');
+        return gr;
+      });
+      ctx.fillStyle = eg; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  /* 航跡・水しぶき(ワールド座標。呼び出し側でカメラ変換済みの前提)
+   * wake粒子 + 船尾のV字航跡 + 船首波 + 横滑り側の扇しぶき。白のみ。 */
+  function drawWakeTopDown(ctx, state) {
+    var st = stageOf(state), t = state.time || 0, boat = state.boat || {};
+    var wake = state.wake || [], splash = state.splash || [];
+    var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
+    var i, p;
+
+    // 蓄積した航跡粒子(泡の塊として。中心ほど濃く)
+    var n = Math.min(wake.length, 120);
+    for (i = wake.length - n; i < wake.length; i++) {
+      p = wake[i]; if (!p) continue;
+      var life = clamp((p.l != null ? p.l : 1) / 1.4, 0, 1);
+      var r = p.s || 10;
+      ctx.fillStyle = st.foam + (0.10 * life).toFixed(3) + ')';
+      ellipse(ctx, p.x, p.y, r * 1.25, r * 0.8, p.a || 0); ctx.fill();
+      ctx.fillStyle = st.foam + (0.20 * life).toFixed(3) + ')';
+      ellipse(ctx, p.x, p.y, r * 0.62, r * 0.4, p.a || 0); ctx.fill();
+    }
+    if (sp < 26 || (boat.z || 0) > 6) { drawSplashTopDown(ctx, state); return; }
+
+    var a = boat.a || 0, fx = Math.cos(a), fy = Math.sin(a);
+    var rx = -fy, ry = fx;                       // 右舷方向
+    var fwd = (boat.vx || 0) * fx + (boat.vy || 0) * fy;
+    var lat = (boat.vx || 0) * rx + (boat.vy || 0) * ry;   // 横滑り(ドリフト)
+    var power = clamp(sp / 300, 0, 1.25);
+    var churn = clamp(Math.abs(lat) / 130, 0, 1);          // モンキー中は太く・多く
+
+    ctx.save(); ctx.lineCap = 'round';
+
+    // V字航跡(両舷から斜め後方へ。長さ・太さは速度と横滑りで増える)
+    var vLen = 86 + sp * 0.58, spread = 0.30 + churn * 0.16;
+    for (var side = -1; side <= 1; side += 2) {
+      var sx = boat.x - fx * 30 + rx * side * 17, sy = boat.y - fy * 30 + ry * side * 17;
+      var ex = sx - fx * vLen + rx * side * vLen * spread;
+      var ey = sy - fy * vLen + ry * side * vLen * spread;
+      for (var k = 0; k < 3; k++) {
+        ctx.strokeStyle = st.foam + ((0.20 - k * 0.06) * power).toFixed(3) + ')';
+        ctx.lineWidth = (6 + churn * 8) - k * 1.8;
+        ctx.setLineDash([30 - k * 6, 17 + k * 5]);
+        ctx.lineDashOffset = -t * (60 + sp * 0.35) + k * 13;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.quadraticCurveTo(
+          sx - fx * vLen * 0.45 + rx * side * (14 + churn * 26),
+          sy - fy * vLen * 0.45 + ry * side * (14 + churn * 26), ex, ey);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      // 航跡上の泡粒(決定的に散らす)
+      for (var j = 0; j < 14; j++) {
+        var u = (j + hash(j, side * 7 + Math.floor(t * 3))) / 14;
+        var bx = lerp(sx, ex, u) + (hash(j, 31) - 0.5) * (10 + u * 30);
+        var by = lerp(sy, ey, u) + (hash(j, 47) - 0.5) * (10 + u * 30);
+        ctx.fillStyle = st.foam + ((1 - u) * 0.5 * power).toFixed(3) + ')';
+        ellipse(ctx, bx, by, 2 + u * 6 + churn * 3, 1.6 + u * 3.4, a); ctx.fill();
+      }
+    }
+
+    // 船尾の白波(プロペラの泡立ち)
+    var tx = boat.x - fx * 52, ty = boat.y - fy * 52;
+    for (i = 0; i < 7; i++) {
+      var back = i * (13 + sp * 0.05);
+      var wob = Math.sin(t * 16 + i * 1.7) * (3 + i * 1.6);
+      ctx.fillStyle = st.foam + ((0.55 - i * 0.07) * power).toFixed(3) + ')';
+      ellipse(ctx, tx - fx * back + rx * wob, ty - fy * back + ry * wob,
+        15 + i * 6.5 + churn * 8, 10 + i * 4.2, a); ctx.fill();
+    }
+
+    // 船首波(両舷へ開く水の盛り上がり)
+    if (fwd > 60) {
+      for (var s2 = -1; s2 <= 1; s2 += 2) {
+        ctx.strokeStyle = st.foam + (0.5 * power).toFixed(3) + ')';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(boat.x + fx * 52, boat.y + fy * 52);
+        ctx.quadraticCurveTo(
+          boat.x + fx * 26 + rx * s2 * 34, boat.y + fy * 26 + ry * s2 * 34,
+          boat.x - fx * 6 + rx * s2 * (44 + churn * 18), boat.y - fy * 6 + ry * s2 * (44 + churn * 18));
+        ctx.stroke();
+      }
+    }
+
+    // 横滑りの扇しぶき(滑る側の反対舷から扇状に。モンキーの手応えはここ)
+    if (Math.abs(lat) > 34) {
+      var dir = lat > 0 ? -1 : 1;   // 水は滑る向きと反対へ跳ねる
+      var baseA = a + dir * (Math.PI / 2) - 0.5;
+      var cnt = 16 + Math.floor(churn * 16);
+      for (i = 0; i < cnt; i++) {
+        var h = hash(i, Math.floor(t * 9));
+        var ang = baseA + (h - 0.5) * 1.15;
+        var dist = 30 + hash(i, 59) * (46 + churn * 60);
+        var px2 = boat.x - fx * 8 + Math.cos(ang) * dist;
+        var py2 = boat.y - fy * 8 + Math.sin(ang) * dist;
+        ctx.fillStyle = st.foam + (0.25 + 0.5 * churn * (1 - dist / 150)).toFixed(3) + ')';
+        ellipse(ctx, px2, py2, 3 + hash(i, 61) * 7, 2.2 + hash(i, 67) * 4, ang); ctx.fill();
+      }
+    }
+    ctx.restore();
+    drawSplashTopDown(ctx, state);
+  }
+
+  function drawSplashTopDown(ctx, state) {
+    var st = stageOf(state), splash = state.splash || [];
+    var n = Math.min(splash.length, 160);
+    for (var i = splash.length - n; i < splash.length; i++) {
+      var p = splash[i]; if (!p) continue;
+      var life = clamp(p.l != null ? p.l : 0.6, 0, 1);
+      ctx.fillStyle = st.foam + (0.85 * life).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2 + (p.s || 3) * life, 0, TAU); ctx.fill();
+    }
+  }
+
+  /* 赤白円錐ブイ(ワールド座標。中心 x,y、r=水面半径)
+   * 真上でも円錐と読めるよう、基部楕円+わずかに立つ円錐で描く。 */
+  function drawBuoyTopDown(ctx, b, state) {
+    var st = stageOf(state), t = (state && state.time) || 0;
+    var r = b.r || 26;
+    var bob = Math.sin(t * 2.1 + b.x * 0.013 + b.y * 0.017) * 1.6;
+    var wob = Math.sin(t * 13) * (b.wob || 0) * 6;      // 接触時の揺れ
+    var tilt = Math.sin(t * 1.7 + b.x * 0.01) * 0.05 + (b.wob || 0) * Math.sin(t * 13) * 0.22;
+    var x = b.x + wob, y = b.y + bob * 0.4;
+    var main = b.barrier ? '#f26d21' : '#e23237';       // 仕切りブイは橙、コースは赤
+    var dark = b.barrier ? '#b34a12' : '#a31621';
+
+    // 影と水面の輪
+    ctx.fillStyle = 'rgba(2,30,55,0.30)';
+    ellipse(ctx, x + r * 0.28, y + r * 0.42, r * 1.02, r * 0.62, 0.3); ctx.fill();
+    ctx.strokeStyle = st.foam + '0.35)'; ctx.lineWidth = 2.4;
+    ellipse(ctx, x, y + r * 0.30, r * 1.18 + Math.sin(t * 2.4 + b.x) * 2, r * 0.66, 0); ctx.stroke();
+    ctx.strokeStyle = st.foam + '0.16)';
+    ellipse(ctx, x, y + r * 0.30, r * 1.45, r * 0.82, 0); ctx.stroke();
+
+    // 次ブイの控えめな明滅
+    if (b.next) {
+      var pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+      ctx.strokeStyle = 'rgba(255,214,110,' + (0.35 + 0.4 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = 3;
+      ellipse(ctx, x, y + r * 0.3, r * (1.55 + pulse * 0.22), r * (0.9 + pulse * 0.13), 0); ctx.stroke();
+    }
+
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    // 基部フランジ(水に浮く円盤)
+ctx.fillStyle = dark;
+    ellipse(ctx, 0, r * 0.34, r * 0.98, r * 0.52, 0); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.20)';
+    ellipse(ctx, -r * 0.3, r * 0.2, r * 0.5, r * 0.2, -0.3); ctx.fill();
+
+    // 円錐本体(曲面の陰影つき)
+    var hgt = r * 1.72, bw = r * 0.74;
+    function conePath() {
+      ctx.beginPath();
+      ctx.moveTo(-bw, r * 0.36);
+      ctx.quadraticCurveTo(-bw * 0.72, -hgt * 0.45, -r * 0.13, -hgt);
+      ctx.quadraticCurveTo(0, -hgt - r * 0.14, r * 0.13, -hgt);
+      ctx.quadraticCurveTo(bw * 0.72, -hgt * 0.45, bw, r * 0.36);
+      ctx.quadraticCurveTo(0, r * 0.62, -bw, r * 0.36);
+      ctx.closePath();
+    }
+conePath(); ctx.fillStyle = main; ctx.fill();
+
+    // 白帯(円錐にクリップして帯を巻く)
+    ctx.save(); conePath(); ctx.clip();
+    var bandY = -hgt * 0.52, bandH = hgt * 0.34;
+ctx.fillStyle = '#f2f6f8';
+    ctx.beginPath();
+    ctx.moveTo(-bw - 2, bandY);
+    ctx.quadraticCurveTo(0, bandY + bandH * 0.42, bw + 2, bandY);
+    ctx.lineTo(bw + 2, bandY + bandH);
+    ctx.quadraticCurveTo(0, bandY + bandH * 1.42, -bw - 2, bandY + bandH);
+    ctx.closePath(); ctx.fill();
+    // 左側の照り返し・右側の落ち影
+    ctx.fillStyle = 'rgba(255,255,255,0.34)';
+    ctx.beginPath();
+    ctx.moveTo(-bw * 0.42, r * 0.3);
+    ctx.quadraticCurveTo(-bw * 0.34, -hgt * 0.5, -r * 0.1, -hgt * 0.96);
+    ctx.lineTo(-r * 0.02, -hgt * 0.96);
+    ctx.quadraticCurveTo(-bw * 0.14, -hgt * 0.4, -bw * 0.12, r * 0.34);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(60,0,10,0.20)';
+    ctx.beginPath();
+    ctx.moveTo(bw * 0.45, r * 0.34);
+    ctx.quadraticCurveTo(bw * 0.4, -hgt * 0.45, r * 0.12, -hgt * 0.95);
+    ctx.lineTo(bw + 2, r * 0.4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    conePath(); ctx.strokeStyle = 'rgba(70,10,16,0.35)'; ctx.lineWidth = 1.6; ctx.stroke();
+    // 頂点の小さなキャップ
+    ctx.fillStyle = '#fff'; ellipse(ctx, 0, -hgt - r * 0.05, r * 0.14, r * 0.09, 0); ctx.fill();
+    ctx.restore();
+  }
+
+  /* 浮きポンツーン・ジャンプ台(ワールド座標。中心 x,y、w=東西長、h=南北幅)
+   * 西が低く東が高い。暗い濡れデッキ+橙チューブ+黄シェブロン。 */
+  function drawRampTopDown(ctx, ramp, state) {
+    if (!ramp) return;
+    var st = stageOf(state), t = (state && state.time) || 0;
+    var w = ramp.w, h = ramp.h, x0 = ramp.x - w / 2, y0 = ramp.y - h / 2;
+    var bob = Math.sin(t * 1.6 + ramp.x * 0.01) * 1.5;
+
+    // 影と周囲の泡
+    ctx.fillStyle = 'rgba(2,30,55,0.34)';
+    rrect(ctx, x0 + 10, y0 + 16, w, h, 20); ctx.fill();
+    ctx.strokeStyle = st.foam + '0.30)'; ctx.lineWidth = 3;
+    rrect(ctx, x0 - 7, y0 - 7 + bob * 0.3, w + 14, h + 14, 24); ctx.stroke();
+
+    ctx.save(); ctx.translate(ramp.x, ramp.y + bob * 0.35);
+    // 橙の浮きチューブ(南北の側面。節目つき)
+    for (var side = -1; side <= 1; side += 2) {
+      var ty = side * (h / 2 - 13);
+      var tg = ctx.createLinearGradient(0, ty - 15, 0, ty + 15);
+      tg.addColorStop(0, '#ff9a3d'); tg.addColorStop(0.45, '#f26d21'); tg.addColorStop(1, '#b34a12');
+      ctx.fillStyle = tg;
+      rrect(ctx, -w / 2 - 4, ty - 15, w + 8, 30, 15); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      rrect(ctx, -w / 2 + 4, ty - 12, w - 8, 7, 4); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,35,5,0.45)'; ctx.lineWidth = 3;
+      var segs = Math.max(3, Math.round(w / 46));
+      for (var i = 1; i < segs; i++) {
+        var sx = -w / 2 + (w / segs) * i;
+        ctx.beginPath(); ctx.moveTo(sx, ty - 13); ctx.lineTo(sx, ty + 13); ctx.stroke();
+      }
+    }
+    // 東端(高い側)のチューブ
+    var eg = ctx.createLinearGradient(w / 2 - 14, 0, w / 2 + 14, 0);
+    eg.addColorStop(0, '#f26d21'); eg.addColorStop(1, '#a8430f');
+    ctx.fillStyle = eg; rrect(ctx, w / 2 - 13, -h / 2 + 8, 26, h - 16, 13); ctx.fill();
+
+    // デッキ(西→東で明るく=高さ。濡れたグリップ面)
+    var dg = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    dg.addColorStop(0, '#454b53'); dg.addColorStop(0.6, '#626a73'); dg.addColorStop(1, '#828c95');
+    ctx.fillStyle = dg;
+    rrect(ctx, -w / 2 + 6, -h / 2 + 24, w - 12, h - 48, 8); ctx.fill();
+    // 板目・滑り止めの横線
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 2;
+    var rows = Math.max(4, Math.round(h / 34));
+    for (i = 1; i < rows; i++) {
+      var ry2 = -h / 2 + 24 + ((h - 48) / rows) * i;
+      ctx.beginPath(); ctx.moveTo(-w / 2 + 10, ry2); ctx.lineTo(w / 2 - 10, ry2); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+    for (i = 0; i < 26; i++) {  // 濡れ光り
+      var gx = -w / 2 + 14 + hash(i, 7) * (w - 28), gy = -h / 2 + 30 + hash(i, 13) * (h - 60);
+      ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx + 9 + hash(i, 17) * 16, gy); ctx.stroke();
+    }
+    // 黄シェブロン(進行方向)
+    ctx.fillStyle = '#ffc61a';
+    ctx.strokeStyle = 'rgba(120,80,0,0.5)'; ctx.lineWidth = 1.5;
+    var chN = 3, chS = Math.min(30, h * 0.16);
+    for (i = 0; i < chN; i++) {
+      var cx = -w * 0.26 + i * w * 0.26;
+      ctx.beginPath();
+      ctx.moveTo(cx - chS * 0.55, -chS); ctx.lineTo(cx + chS * 0.6, 0); ctx.lineTo(cx - chS * 0.55, chS);
+      ctx.lineTo(cx - chS * 0.55, chS * 0.42); ctx.lineTo(cx + chS * 0.05, 0); ctx.lineTo(cx - chS * 0.55, -chS * 0.42);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // 西端の進入エッジ(水面すれすれの白線)
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillRect(-w / 2 + 6, -h / 2 + 24, 5, h - 48);
+    // 固定ストラップ
+    ctx.fillStyle = 'rgba(20,22,26,0.38)';
+    [-0.32, 0.05, 0.36].forEach(function (u) {
+      ctx.fillRect(w * u - 2.5, -h / 2 + 20, 5, h - 40);
+    });
+    ctx.restore();
+  }
+
+  // 停止枠(ワールド座標)。四隅ポール+白ロープ。stopHoldで縁が緑に満ちる
+  function drawBoxTopDown(ctx, box, state) {
+    if (!box) return;
+    var st = stageOf(state), t = (state && state.time) || 0;
+    var x0 = box.x - box.w / 2, y0 = box.y - box.h / 2;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.05)';
+    ctx.fillRect(x0, y0, box.w, box.h);
+    ctx.strokeStyle = 'rgba(2,30,55,0.35)'; ctx.lineWidth = 7;
+    ctx.strokeRect(x0 + 3, y0 + 6, box.w, box.h);
+    ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.strokeRect(x0, y0, box.w, box.h);
+    var hold = clamp((state && state.stopHold) || 0, 0, 1);
+    if (hold > 0) {
+      var per = 2 * (box.w + box.h), len = per * hold;
+      ctx.strokeStyle = '#52e88a'; ctx.lineWidth = 7;
+      ctx.setLineDash([len, per]); ctx.lineDashOffset = 0;
+      ctx.strokeRect(x0, y0, box.w, box.h); ctx.setLineDash([]);
+    }
+    // 四隅のポール(浮き球)
+    [[x0, y0], [x0 + box.w, y0], [x0 + box.w, y0 + box.h], [x0, y0 + box.h]].forEach(function (c, i) {
+      var bob = Math.sin(t * 2 + i * 1.6) * 1.5;
+      ctx.fillStyle = 'rgba(2,30,55,0.3)';
+      ellipse(ctx, c[0] + 4, c[1] + 7, 13, 8, 0); ctx.fill();
+      ctx.strokeStyle = st.foam + '0.4)'; ctx.lineWidth = 2;
+      ellipse(ctx, c[0], c[1] + 4, 17, 10, 0); ctx.stroke();
+      var pg = ctx.createRadialGradient(c[0] - 4, c[1] - 6 + bob, 2, c[0], c[1] + bob, 14);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#ffb03a'); pg.addColorStop(1, '#d96a12');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(c[0], c[1] + bob, 12, 0, TAU); ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  /* 船体・真上(ワールド座標。船首=+x方向、長さ約118)
+   * 白赤グラスファイバー船外機ボート+ドライバー。zで影と分離・拡大。 */
+  function hullPath(ctx, s) {
+    s = s || 1;
+    ctx.beginPath();
+    ctx.moveTo(60 * s, 0);
+    ctx.bezierCurveTo(46 * s, -17 * s, 26 * s, -27 * s, 2 * s, -29 * s);
+    ctx.lineTo(-36 * s, -27 * s);
+    ctx.quadraticCurveTo(-48 * s, -26 * s, -48 * s, -14 * s);
+    ctx.lineTo(-48 * s, 14 * s);
+    ctx.quadraticCurveTo(-48 * s, 26 * s, -36 * s, 27 * s);
+    ctx.lineTo(2 * s, 29 * s);
+    ctx.bezierCurveTo(26 * s, 27 * s, 46 * s, 17 * s, 60 * s, 0);
+    ctx.closePath();
+  }
+  function drawBoatTopDown(ctx, boat, state) {
+    var t = (state && state.time) || 0;
+    var z = boat.z || 0;
+    var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
+    var a = boat.a || 0;
+    // 影(高度で離れて薄く大きく)
+    ctx.save();
+    ctx.translate(boat.x + 9 + z * 0.34, boat.y + 15 + z * 0.42); ctx.rotate(a);
+    ctx.fillStyle = 'rgba(2,28,52,' + clamp(0.34 - z * 0.0011, 0.10, 0.34).toFixed(3) + ')';
+    hullPath(ctx, 1 + z / 420); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(boat.x, boat.y - z * 0.5); ctx.rotate(a);
+    var zs = 1 + z / 300; ctx.scale(zs, zs);
+    // 波による微振動(静止時も生きて見せる。走行時は船首が少し浮く表現を影側で)
+    ctx.translate(0, Math.sin(t * 2.3) * clamp(1 - sp / 200, 0, 1) * 0.8);
+
+    // 船外機(船尾の黒いカウル)
+    var og = ctx.createLinearGradient(-64, -11, -44, 11);
+    og.addColorStop(0, '#3a4048'); og.addColorStop(0.5, '#14181e'); og.addColorStop(1, '#2c323a');
+    ctx.fillStyle = og; rrect(ctx, -63, -11, 19, 22, 7); ctx.fill();
+    ctx.fillStyle = '#c62f3b'; ctx.fillRect(-60, -11, 4, 22);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; rrect(ctx, -57, -8, 9, 5, 2.5); ctx.fill();
+    ctx.fillStyle = '#0c0f13'; ctx.fillRect(-67, -3, 5, 6);   // シャフト
+
+    // 船体(白グラスファイバー。上面の光沢グラデーション)
+    var hg = ctx.createLinearGradient(0, -30, 0, 30);
+    hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.38, '#f2f6f8');
+    hg.addColorStop(0.72, '#d7e0e6'); hg.addColorStop(1, '#aebcc6');
+    hullPath(ctx, 1); ctx.fillStyle = hg; ctx.fill();
+    ctx.strokeStyle = 'rgba(40,60,80,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
+
+    // 赤ストライプ(両舷。船首で合流)
+    ctx.save(); hullPath(ctx, 1); ctx.clip();
+    for (var side = -1; side <= 1; side += 2) {
+      ctx.beginPath();
+      ctx.moveTo(62, side * 1.5);
+      ctx.bezierCurveTo(44, side * 15, 24, side * 24.5, 0, side * 26.5);
+      ctx.lineTo(-48, side * 24.5); ctx.lineTo(-48, side * 19.5);
+      ctx.lineTo(0, side * 21.5);
+      ctx.bezierCurveTo(24, side * 19.5, 42, side * 11, 58, side * 0.5);
+      ctx.closePath();
+      var sg = ctx.createLinearGradient(0, side * 26, 0, side * 8);
+      sg.addColorStop(0, '#8f1420'); sg.addColorStop(0.55, '#d92332'); sg.addColorStop(1, '#ff5a4e');
+      ctx.fillStyle = sg; ctx.fill();
+    }
+    // ガンネル(縁)の明線と水切り
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.4;
+    hullPath(ctx, 0.965); ctx.stroke();
+    ctx.restore();
+
+    // 船首デッキ(滑り止め+ハッチ+クリート)
+    ctx.beginPath();
+    ctx.moveTo(56, 0);
+    ctx.bezierCurveTo(43, -13.5, 30, -20, 18, -21.5);
+    ctx.lineTo(18, 21.5);
+    ctx.bezierCurveTo(30, 20, 43, 13.5, 56, 0);
+    ctx.closePath();
+    var dg2 = ctx.createLinearGradient(18, -20, 56, 20);
+    dg2.addColorStop(0, '#eef3f6'); dg2.addColorStop(1, '#c3d0d9');
+    ctx.fillStyle = dg2; ctx.fill();
+    ctx.strokeStyle = 'rgba(90,110,130,0.4)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = 'rgba(120,140,160,0.35)';
+    for (var i = 0; i < 12; i++) {  // ノンスキッドの点
+      var nx = 24 + hash(i, 3) * 26, ny = (hash(i, 5) - 0.5) * (34 - (nx - 24) * 0.7);
+      ctx.beginPath(); ctx.arc(nx, ny, 1.1, 0, TAU); ctx.fill();
+    }
+    ctx.strokeStyle = '#7d8b96'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(47, -3.4); ctx.lineTo(47, 3.4); ctx.stroke();  // クリート
+    ctx.fillStyle = '#c62f3b'; ctx.beginPath(); ctx.arc(52, 0, 2.4, 0, TAU); ctx.fill();
+
+    // コックピット(内張りベージュ・床・シート)
+    ctx.beginPath();
+    ctx.moveTo(17, -20.5); ctx.lineTo(-38, -22);
+    ctx.quadraticCurveTo(-45, -21, -45, -12); ctx.lineTo(-45, 12);
+    ctx.quadraticCurveTo(-45, 21, -38, 22); ctx.lineTo(17, 20.5);
+    ctx.quadraticCurveTo(21, 0, 17, -20.5); ctx.closePath();
+    var cg2 = ctx.createLinearGradient(0, -22, 0, 22);
+    cg2.addColorStop(0, '#e8dcc4'); cg2.addColorStop(0.5, '#d9c9a8'); cg2.addColorStop(1, '#b8a37e');
+    ctx.fillStyle = cg2; ctx.fill();
+    ctx.strokeStyle = 'rgba(110,90,60,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#8a7a5c'; rrect(ctx, -34, -13, 40, 26, 5); ctx.fill();   // 床
+    ctx.fillStyle = 'rgba(255,255,255,0.14)'; rrect(ctx, -34, -13, 40, 9, 5); ctx.fill();
+    // 後部ベンチ+前席2脚(赤の差し色)
+    ctx.fillStyle = '#f0e6d2'; rrect(ctx, -44, -19, 11, 38, 4); ctx.fill();
+    ctx.fillStyle = '#c62f3b'; rrect(ctx, -44, -19, 4.5, 38, 2); ctx.fill();
+    [-11.5, 11.5].forEach(function (sy) {
+      ctx.fillStyle = '#f4ecda'; rrect(ctx, -13, sy - 8.5, 15, 17, 4); ctx.fill();
+      ctx.strokeStyle = 'rgba(110,90,60,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#c62f3b'; rrect(ctx, -13, sy - 8.5, 4, 17, 2); ctx.fill();
+    });
+
+    // コンソール+風防
+    ctx.fillStyle = '#2b323a'; rrect(ctx, 4, -17, 12, 34, 4); ctx.fill();
+    ctx.fillStyle = '#454f5a'; rrect(ctx, 6, -15, 8, 30, 3); ctx.fill();
+    ctx.fillStyle = '#7fd4e8'; ctx.beginPath(); ctx.arc(10, -8, 3.2, 0, TAU); ctx.fill();  // 計器
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(10, 2, 2.4, 0, TAU); ctx.fill();
+    ctx.beginPath();   // 風防(半透明の弧+照り返し)
+    ctx.moveTo(19, -20); ctx.quadraticCurveTo(25, 0, 19, 20);
+    ctx.lineTo(15.5, 19); ctx.quadraticCurveTo(20.5, 0, 15.5, -19); ctx.closePath();
+    var wg2 = ctx.createLinearGradient(15, -20, 25, 20);
+    wg2.addColorStop(0, 'rgba(170,225,245,0.75)'); wg2.addColorStop(0.5, 'rgba(110,190,225,0.38)');
+    wg2.addColorStop(1, 'rgba(170,225,245,0.6)');
+    ctx.fillStyle = wg2; ctx.fill();
+    ctx.strokeStyle = 'rgba(240,252,255,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+
+    /* ドライバー(右舷席。ライフジャケット+ヘルメット+舵を握る腕) */
+    var dx = -6, dy = 11.5;
+    ctx.strokeStyle = '#24303e'; ctx.lineWidth = 5.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(dx + 2, dy - 6); ctx.quadraticCurveTo(dx + 9, dy - 8, dx + 12.5, dy - 4.5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(dx + 2, dy + 6); ctx.quadraticCurveTo(dx + 9, dy + 8, dx + 12.5, dy + 4.5); ctx.stroke();
+    ctx.fillStyle = '#e8b08a';   // 手
+    ctx.beginPath(); ctx.arc(dx + 13, dy - 4.5, 2.7, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(dx + 13, dy + 4.5, 2.7, 0, TAU); ctx.fill();
+    // 舵輪
+    ctx.strokeStyle = '#161b21'; ctx.lineWidth = 2.6;
+    ellipse(ctx, dx + 13.5, dy, 3.4, 7.6, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(dx + 13.5, dy - 7.6); ctx.lineTo(dx + 13.5, dy + 7.6); ctx.stroke();
+    // 胴(赤ライフジャケット+黒ベルト)
+    var vg = ctx.createLinearGradient(dx - 9, dy - 10, dx + 7, dy + 10);
+    vg.addColorStop(0, '#f0442e'); vg.addColorStop(1, '#b81f16');
+    ctx.fillStyle = vg; ellipse(ctx, dx, dy, 9.5, 10.5, 0); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,10,5,0.5)'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.strokeStyle = '#1d232b'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(dx - 7, dy - 8); ctx.lineTo(dx - 7, dy + 8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(dx + 3.5, dy - 9.5); ctx.lineTo(dx + 3.5, dy + 9.5); ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(dx - 1.6, dy - 2.6, 5.2, 5.2);  // バックル
+    // ヘルメット(黄+バイザー+照り返し)
+    var hg2 = ctx.createRadialGradient(dx - 3, dy - 4, 2, dx, dy, 10);
+    hg2.addColorStop(0, '#ffe98a'); hg2.addColorStop(0.6, '#ffc61a'); hg2.addColorStop(1, '#d99406');
+    ctx.fillStyle = hg2; ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(120,80,0,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#22303e';   // バイザー(船首側)
+    ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, -0.85, 0.85);
+    ctx.quadraticCurveTo(dx + 3.5, dy, dx - 1 + Math.cos(-0.85) * 8.6, dy + Math.sin(-0.85) * 8.6);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ellipse(ctx, dx - 4.5, dy - 4.2, 3.4, 1.9, -0.6); ctx.fill();
+    ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = 2.4;   // ヘルメットの赤ライン
+    ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
+
+    ctx.restore();
+  }
+
+  /* 真上メイン。北固定・船追従(速度方向へ0.35秒先読み、上限90)。
+   * HUD/ミニマップ/操作盤は描かない(呼び出し側の責務)。 */
+  function drawTopDown(ctx, W, H, state) {
+    state = state || {};
+    var boat = state.boat || { x: 0, y: 0, vx: 0, vy: 0, a: 0, z: 0 };
+    var scale, camX, camY;
+    if (state.camera) {
+      scale = state.camera.scale || clamp(Math.min(W / 1385, H / 640), 0.42, 1.15);
+      camX = state.camera.x; camY = state.camera.y;
+    } else {
+      scale = clamp(Math.min(W / 1385, H / 640), 0.42, 1.15);
+      var lookX = clamp((boat.vx || 0) * 0.35, -90, 90);
+      var lookY = clamp((boat.vy || 0) * 0.35, -90, 90);
+      camX = boat.x + lookX - W / scale / 2;
+      camY = boat.y + lookY - H / scale / 2;
+      if (state.world) {
+        camX = clamp(camX, 0, Math.max(0, state.world.w - W / scale));
+        camY = clamp(camY, 0, Math.max(0, state.world.h - H / scale));
+      }
+    }
+    drawSeaTopDown(ctx, W, H, state, camX, camY, scale);
+
+    ctx.save(); ctx.scale(scale, scale); ctx.translate(-camX, -camY);
+    var view = { x0: camX - 160, y0: camY - 160, x1: camX + W / scale + 160, y1: camY + H / scale + 160 };
+    function inView(x, y) { return x > view.x0 && x < view.x1 && y > view.y0 && y < view.y1; }
+
+    if (state.startLine) {   // スタートライン(任意 {x,y0,y1})
+      var sl = state.startLine;
+      for (var i = 0; i < 8; i++) {
+        ctx.fillStyle = i % 2 ? 'rgba(20,26,34,0.85)' : 'rgba(255,255,255,0.9)';
+        ctx.fillRect(sl.x, sl.y0 + (sl.y1 - sl.y0) / 8 * i, 24, (sl.y1 - sl.y0) / 8);
+      }
+    }
+    drawBoxTopDown(ctx, state.box, state);
+    drawWakeTopDown(ctx, state);
+    drawRampTopDown(ctx, state.ramp, state);
+
+    if (state.target) {   // 次目標の控えめなリング(誘導ドットは出さない)
+      var tg = state.target, pulse = 0.5 + 0.5 * Math.sin((state.time || 0) * 3.4);
+      ctx.strokeStyle = 'rgba(255,214,110,' + (0.30 + 0.3 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = 4; ctx.setLineDash([18, 13]);
+      ctx.lineDashOffset = -(state.time || 0) * 36;
+      ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r || 90, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    var buoys = state.buoys || [];
+    for (i = 0; i < buoys.length; i++)
+      if (inView(buoys[i].x, buoys[i].y)) drawBuoyTopDown(ctx, buoys[i], state);
+
+    drawBoatTopDown(ctx, boat, state);
+    ctx.restore();
+    return { camX: camX, camY: camY, scale: scale };
+  }
+
+  /* ================================================================
+   * 一人称(船上)疑似3D
+   * カメラ=操縦者の目。水平FOV約75°固定(速度で広げない=酔い対策)。
+   * ロールは実傾きの約半分・上限7°、ピッチは船首の沈み/浮きの範囲のみ。
+   * ================================================================ */
+  var FOV = 75 * Math.PI / 180;
+  var EYE = 46;            // 水面からの目高(ワールド単位。船長118に対して)
+  var NEAR = 26;           // 近クリップ(前方距離)
+
+  function makeCam(W, H, state) {
+    var boat = state.boat || {};
+    var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
+    var a = boat.a || 0;
+    var fx = Math.cos(a), fy = Math.sin(a), rx = -fy, ry = fx;
+    var lat = (boat.vx || 0) * rx + (boat.vy || 0) * ry;
+    // ロール: 横滑り+回頭から推定し減衰。state.roll があればそちら(減衰は掛ける)
+    var rollRaw = state.roll != null ? state.roll
+      : clamp(lat / 420, -0.24, 0.24) + clamp((boat.av || 0) * 0.10, -0.12, 0.12);
+    var roll = clamp(rollRaw * 0.55, -0.122, 0.122);          // 上限約7°
+    // ピッチ: 放る(throttle低/減速)で船首が沈み、握ると浮く。ジャンプ中は高度で
+    var thr = state.throttle != null ? state.throttle : clamp(sp / 320, 0, 1);
+    var pitchRaw = state.pitch != null ? state.pitch
+      : clamp((thr - 0.45) * 0.09, -0.06, 0.06) + clamp((boat.vz || 0) / 900, -0.10, 0.12);
+    var pitch = clamp(pitchRaw, -0.12, 0.14);
+    var focal = (W / 2) / Math.tan(FOV / 2);
+    return {
+      x: boat.x || 0, y: boat.y || 0, a: a, fx: fx, fy: fy, rx: rx, ry: ry,
+      W: W, H: H, focal: focal, roll: roll, pitch: pitch, sp: sp, lat: lat,
+      horizon: H * 0.44 + pitch * focal,       // ピッチで水平線が上下
+      eye: EYE + (boat.z || 0) * 0.85          // ジャンプで視点も上がる
+    };
+  }
+  // ワールド点→カメラ座標 {r:右, f:前方, h:高さ}
+  function toCam(cam, x, y, h) {
+    var dx = x - cam.x, dy = y - cam.y;
+    return { r: dx * cam.rx + dy * cam.ry, f: dx * cam.fx + dy * cam.fy, h: h || 0 };
+  }
+  function proj(cam, c) {
+    return {
+      x: cam.W / 2 + (c.r / c.f) * cam.focal,
+      y: cam.horizon + ((cam.eye - c.h) / c.f) * cam.focal,
+      s: cam.focal / c.f, f: c.f
+    };
+  }
+  function project(cam, x, y, h) {
+    var c = toCam(cam, x, y, h);
+    if (c.f < NEAR) return null;
+    return proj(cam, c);
+  }
+  // 水面上の線分(近クリップつき)。描けたらtrue
+  function groundLine(ctx, cam, x1, y1, x2, y2, h1, h2) {
+    var A = toCam(cam, x1, y1, h1 || 0), B = toCam(cam, x2, y2, h2 || 0);
+    if (A.f < NEAR && B.f < NEAR) return false;
+    if (A.f < NEAR || B.f < NEAR) {
+      var t = (NEAR - A.f) / (B.f - A.f);
+      var C = { r: lerp(A.r, B.r, t), f: NEAR, h: lerp(A.h, B.h, t) };
+      if (A.f < NEAR) A = C; else B = C;
+    }
+    var p = proj(cam, A), q = proj(cam, B);
+    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    return true;
+  }
+  function angDiff(a, b) {
+    var d = a - b;
+    while (d > Math.PI) d -= TAU;
+    while (d < -Math.PI) d += TAU;
+    return d;
+  }
+
+  function drawSkyFP(ctx, W, H, state, cam) {
+    var st = stageOf(state), key = stageKey(state), t = state.time || 0;
+    var horizon = cam.horizon;
+    var g = cachedGrad(ctx, 'skyFP' + key + Math.round(H), function () {
+      var gr = ctx.createLinearGradient(0, 0, 0, H * 0.62);
+      gr.addColorStop(0, st.skyTop); gr.addColorStop(0.62, st.skyMid); gr.addColorStop(1, st.skyBot);
+      return gr;
+    });
+    ctx.fillStyle = g; ctx.fillRect(0, -H * 0.2, W, horizon + H * 0.2);
+
+    // 太陽(固定方位。視界に入った時だけ)
+    var sd = angDiff(st.sunBearing, cam.a);
+    var sunX = null, sunY = horizon - H * (key === 'sunset' ? 0.055 : 0.30);
+    if (Math.abs(sd) < FOV * 0.72) {
+      sunX = W / 2 + Math.tan(sd) * cam.focal;
+      var sr = key === 'sunset' ? H * 0.085 : H * 0.052;
+      var glow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sr * 5.2);
+      glow.addColorStop(0, st.sunGlow + '0.85)'); glow.addColorStop(0.35, st.sunGlow + '0.32)');
+      glow.addColorStop(1, st.sunGlow + '0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(sunX - sr * 5.2, sunY - sr * 5.2, sr * 10.4, sr * 10.4);
+      ctx.fillStyle = st.sun;
+      ctx.beginPath(); ctx.arc(sunX, sunY, sr, 0, TAU); ctx.fill();
+    }
+
+    // 雲(方位でパララックス。決定的配置)
+    for (var i = 0; i < 9; i++) {
+      var bearing = hash(i, 211) * TAU;
+      var d = angDiff(bearing, cam.a);
+      if (Math.abs(d) > FOV * 0.85) continue;
+      var cx = W / 2 + Math.tan(d) * cam.focal + Math.sin(t * 0.02 + i) * 6;
+      var cy = horizon - H * (0.16 + hash(i, 223) * 0.30);
+      var cw = W * (0.10 + hash(i, 227) * 0.16);
+      ctx.fillStyle = st.cloud + (key === 'sunset' ? '0.42)' : '0.6)');
+      ellipse(ctx, cx, cy, cw * 0.5, cw * 0.13, 0); ctx.fill();
+      ellipse(ctx, cx - cw * 0.28, cy + cw * 0.05, cw * 0.32, cw * 0.10, 0); ctx.fill();
+      ellipse(ctx, cx + cw * 0.3, cy + cw * 0.04, cw * 0.34, cw * 0.11, 0); ctx.fill();
+      if (key === 'sunset') {
+        ctx.fillStyle = 'rgba(90,60,110,0.35)';
+        ellipse(ctx, cx, cy + cw * 0.09, cw * 0.46, cw * 0.08, 0); ctx.fill();
+      }
+    }
+
+    // 遠山・岬(2層シルエット。方位で流れる)
+    [[st.hillFar, 0.045, 0.5, 1.7], [st.hillNear, 0.075, 0.85, 2.9]].forEach(function (layer, li) {
+      ctx.fillStyle = layer[0];
+      ctx.globalAlpha = li === 0 ? 0.55 : 0.8;
+      ctx.beginPath(); ctx.moveTo(-40, horizon + 2);
+      var off = -cam.a * cam.focal * layer[2];
+      for (var x = -40; x <= W + 40; x += 28) {
+        var u = (x + off) / W;
+        var hgt = horizon - H * layer[1] *
+          (0.35 + 0.65 * Math.abs(Math.sin(u * layer[3] * Math.PI + li * 2.1)) *
+           (0.6 + 0.4 * Math.sin(u * 9.3 + li)));
+        ctx.lineTo(x, hgt);
+      }
+      ctx.lineTo(W + 40, horizon + 2); ctx.closePath(); ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+    return sunX;
+  }
+
+  function drawSeaFP(ctx, W, H, state, cam, sunX) {
+    var st = stageOf(state), key = stageKey(state), t = state.time || 0;
+    var horizon = cam.horizon;
+    var g = cachedGrad(ctx, 'seaFP' + key + Math.round(H), function () {
+      var gr = ctx.createLinearGradient(0, H * 0.3, 0, H);
+      gr.addColorStop(0, st.seaTop); gr.addColorStop(0.45, st.seaMid); gr.addColorStop(1, st.seaBot);
+      return gr;
+    });
+    ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon + H * 0.2);
+    // 水平線の明線
+    ctx.fillStyle = st.crest + '0.5)'; ctx.fillRect(0, horizon - 1, W, 2);
+
+    // 太陽の光の道(夕焼・南国で強く)
+    if (sunX != null && key !== 'normal') {
+      var rows = 26;
+      for (var i = 0; i < rows; i++) {
+        var u = i / rows;
+        var y = horizon + 4 + Math.pow(u, 1.7) * (H - horizon);
+        var wHalf = 14 + u * W * 0.16;
+        var jitter = (hash(i, Math.floor(t * 6)) - 0.5) * wHalf * 0.7;
+        ctx.fillStyle = (key === 'sunset' ? 'rgba(255,170,100,' : 'rgba(255,250,210,') +
+          (0.34 * (1 - u * 0.55)).toFixed(3) + ')';
+        var segW = wHalf * (0.35 + hash(i, 307) * 0.65);
+        ctx.fillRect(sunX + jitter - segW / 2, y, segW, 1.6 + u * 3.2);
+      }
+    }
+
+    // ワールド固定の波頭を投影(進むと流れる=速度感。格子間隔118)
+    ctx.lineCap = 'round';
+    var cell = 118, range = 1180;
+    var gx0 = Math.floor((cam.x - range) / cell), gx1 = Math.floor((cam.x + range) / cell);
+    var gy0 = Math.floor((cam.y - range) / cell), gy1 = Math.floor((cam.y + range) / cell);
+    for (var gx = gx0; gx <= gx1; gx++) for (var gy = gy0; gy <= gy1; gy++) {
+      var h1 = hash(gx, gy), h2 = hash(gy, gx * 3 + 1);
+      var wx = gx * cell + h1 * cell, wy = gy * cell + h2 * cell;
+      var c = toCam(cam, wx, wy, 0);
+      if (c.f < 60 || c.f > range) continue;
+      var p = proj(cam, c);
+      if (p.x < -80 || p.x > W + 80 || p.y > H + 30) continue;
+      var ph = Math.sin(t * 1.6 + h1 * TAU + wx * 0.004);
+      var wHalf2 = (20 + h2 * 34) * p.s;
+      if (wHalf2 < 1.2) continue;
+      var fade = clamp(1 - c.f / range, 0, 1);
+      ctx.strokeStyle = st.crest + (0.14 + 0.30 * fade * (0.5 + 0.5 * ph)).toFixed(3) + ')';
+      ctx.lineWidth = clamp(3.2 * p.s, 1, 6);
+      ctx.beginPath();
+      ctx.moveTo(p.x - wHalf2, p.y);
+      ctx.quadraticCurveTo(p.x, p.y - wHalf2 * 0.16 - ph * 2 * p.s, p.x + wHalf2, p.y);
+      ctx.stroke();
+      if (h2 > 0.7 && c.f < 700) {   // 近い泡
+        ctx.fillStyle = st.foam + (0.16 * fade).toFixed(3) + ')';
+        ellipse(ctx, p.x + wHalf2 * 0.7, p.y + 4 * p.s, wHalf2 * 0.4, Math.max(1, 2.4 * p.s), 0);
+        ctx.fill();
+      }
+    }
+  }
+
+  // 円錐ブイ・一人称(ビルボード。至近でも円錐の曲面陰影で板絵感を抑える)
+  function drawBuoyFP(ctx, b, state, cam) {
+    var st = stageOf(state), t = state.time || 0;
+    var r = b.r || 26;
+    var base = project(cam, b.x, b.y, 0);
+    if (!base || base.x < -160 || base.x > cam.W + 160) return;
+    var bob = Math.sin(t * 2.1 + b.x * 0.013 + b.y * 0.017) * 2.2;
+    var wob = Math.sin(t * 13) * (b.wob || 0) * 5;
+    var s = base.s;
+    var bw = r * 0.92 * s;              // 基部半幅
+    var hgt = r * 2.55 * s;             // 円錐高
+    var x = base.x + wob * s, y = base.y + bob * s;
+    var main = b.barrier ? '#f26d21' : '#e23237';
+    var dark = b.barrier ? '#b34a12' : '#a31621';
+
+    // 水面の輪と反射
+    ctx.strokeStyle = st.foam + '0.4)'; ctx.lineWidth = clamp(2.4 * s, 1, 5);
+    ellipse(ctx, x, y, bw * 1.35, bw * 0.34, 0); ctx.stroke();
+    ctx.fillStyle = 'rgba(2,30,55,0.28)';
+    ellipse(ctx, x + bw * 0.22, y + bw * 0.16, bw * 1.1, bw * 0.3, 0); ctx.fill();
+    ctx.fillStyle = main; ctx.globalAlpha = 0.10;
+    ellipse(ctx, x, y + hgt * 0.16, bw * 0.55, hgt * 0.15, 0); ctx.fill();
+    ctx.globalAlpha = 1;
+
+    if (b.next) {
+      var pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+      ctx.strokeStyle = 'rgba(255,214,110,' + (0.35 + 0.4 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = clamp(3 * s, 1.4, 6);
+      ellipse(ctx, x, y, bw * (1.7 + pulse * 0.3), bw * (0.44 + pulse * 0.08), 0); ctx.stroke();
+    }
+
+    var lean = Math.sin(t * 1.7 + b.x * 0.01) * bw * 0.05 + (b.wob || 0) * Math.sin(t * 13) * bw * 0.2;
+    // 基部フランジ
+ctx.fillStyle = dark; ellipse(ctx, x, y, bw, bw * 0.32, 0); ctx.fill();
+
+    function conePath() {
+      ctx.beginPath();
+      ctx.moveTo(x - bw * 0.8, y - bw * 0.1);
+      ctx.quadraticCurveTo(x - bw * 0.62 + lean * 0.5, y - hgt * 0.55, x - bw * 0.14 + lean, y - hgt);
+      ctx.quadraticCurveTo(x + lean, y - hgt - bw * 0.16, x + bw * 0.14 + lean, y - hgt);
+      ctx.quadraticCurveTo(x + bw * 0.62 + lean * 0.5, y - hgt * 0.55, x + bw * 0.8, y - bw * 0.1);
+      ctx.quadraticCurveTo(x, y + bw * 0.22, x - bw * 0.8, y - bw * 0.1);
+      ctx.closePath();
+    }
+conePath(); ctx.fillStyle = main; ctx.fill();
+    ctx.save(); conePath(); ctx.clip();
+    var bandY = y - hgt * 0.60, bandH = hgt * 0.30;
+ctx.fillStyle = '#f2f6f8';
+    ctx.beginPath();
+    ctx.moveTo(x - bw, bandY + lean * 0.4);
+    ctx.quadraticCurveTo(x + lean * 0.6, bandY + bandH * 0.4, x + bw, bandY + lean * 0.4);
+    ctx.lineTo(x + bw, bandY + bandH);
+    ctx.quadraticCurveTo(x + lean * 0.6, bandY + bandH * 1.4, x - bw, bandY + bandH);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.32)';   // 照り返し
+    ctx.beginPath();
+    ctx.moveTo(x - bw * 0.4, y);
+    ctx.quadraticCurveTo(x - bw * 0.32 + lean * 0.5, y - hgt * 0.55, x - bw * 0.1 + lean, y - hgt * 0.97);
+    ctx.lineTo(x + lean, y - hgt * 0.97);
+    ctx.quadraticCurveTo(x - bw * 0.12 + lean * 0.5, y - hgt * 0.45, x - bw * 0.1, y);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(60,0,10,0.20)';
+    ctx.beginPath();
+    ctx.moveTo(x + bw * 0.42, y);
+    ctx.quadraticCurveTo(x + bw * 0.38 + lean * 0.5, y - hgt * 0.5, x + bw * 0.13 + lean, y - hgt * 0.96);
+    ctx.lineTo(x + bw, y); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    conePath(); ctx.strokeStyle = 'rgba(70,10,16,0.35)';
+    ctx.lineWidth = clamp(1.6 * s, 0.8, 3); ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ellipse(ctx, x + lean, y - hgt - bw * 0.06, bw * 0.15, bw * 0.09, 0); ctx.fill();
+  }
+
+  // ジャンプ台・一人称(デッキ四辺を投影。西低→東高)
+  function drawRampFP(ctx, ramp, state, cam) {
+    if (!ramp) return;
+    var st = stageOf(state);
+    var x0 = ramp.x - ramp.w / 2, x1 = ramp.x + ramp.w / 2;
+    var y0 = ramp.y - ramp.h / 2, y1 = ramp.y + ramp.h / 2;
+    var hLo = 4, hHi = 34;
+    // 橙チューブ(南北の縁+東端。デッキより先に描き、内側半分はデッキに隠れる)
+    ctx.lineCap = 'round';
+    [[x0, y0, x1, y0, hLo, hHi], [x0, y1, x1, y1, hLo, hHi], [x1, y0, x1, y1, hHi, hHi]]
+      .forEach(function (e, ei) {
+        var mid = project(cam, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[4] + e[5]) / 2);
+        ctx.strokeStyle = '#f26d21';
+        ctx.lineWidth = clamp((ei === 2 ? 14 : 21) * (mid ? mid.s : 0.4), 2, 34);
+        groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] - 6, e[5] - 6);
+        ctx.strokeStyle = 'rgba(255,190,120,0.75)';
+        ctx.lineWidth = clamp(9 * (mid ? mid.s : 0.4), 1, 14);
+        groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] + 4, e[5] + 4);
+      });
+    // デッキ面(4隅が全て前方にある時だけ面を塗る。跨いだら縁だけ)
+    var c = [project(cam, x0, y0, hLo), project(cam, x1, y0, hHi),
+             project(cam, x1, y1, hHi), project(cam, x0, y1, hLo)];
+    if (c[0] && c[1] && c[2] && c[3]) {
+      var dg = ctx.createLinearGradient(c[0].x, c[0].y, c[1].x, c[1].y);
+      dg.addColorStop(0, '#3c4148'); dg.addColorStop(0.65, '#565d66'); dg.addColorStop(1, '#7d868f');
+      ctx.fillStyle = dg;
+      ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
+      ctx.lineTo(c[1].x, c[1].y); ctx.lineTo(c[2].x, c[2].y); ctx.lineTo(c[3].x, c[3].y);
+      ctx.closePath(); ctx.fill();
+      // 板目(南北方向の横線を等間隔に投影)
+      ctx.strokeStyle = 'rgba(0,0,0,0.30)';
+      var rows = 6;
+      for (var i = 1; i < rows; i++) {
+        var u = i / rows, wx = lerp(x0, x1, u), hh = lerp(hLo, hHi, u);
+        ctx.lineWidth = clamp(2 * (project(cam, wx, ramp.y, hh) || { s: 1 }).s, 1, 4);
+        groundLine(ctx, cam, wx, y0 + 16, wx, y1 - 16, hh, hh);
+      }
+      // 黄シェブロン(デッキ上に3つ。中心線で補間)
+      ctx.fillStyle = '#ffc61a';
+      for (i = 0; i < 3; i++) {
+        var cu = 0.24 + i * 0.26, cxw = lerp(x0, x1, cu), chh = lerp(hLo, hHi, cu);
+        var half = ramp.h * 0.17;
+        var pA = project(cam, cxw - 16, ramp.y - half, chh);
+        var pB = project(cam, cxw + 18, ramp.y, chh + 2);
+        var pC = project(cam, cxw - 16, ramp.y + half, chh);
+        var pD = project(cam, cxw - 16, ramp.y + half * 0.45, chh);
+        var pE = project(cam, cxw + 2, ramp.y, chh + 1);
+        var pF = project(cam, cxw - 16, ramp.y - half * 0.45, chh);
+        if (pA && pB && pC && pD && pE && pF) {
+          ctx.beginPath();
+          ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
+          ctx.lineTo(pD.x, pD.y); ctx.lineTo(pE.x, pE.y); ctx.lineTo(pF.x, pF.y);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+    // 西端の進入エッジと泡
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
+    groundLine(ctx, cam, x0, y0 + 10, x0, y1 - 10, hLo + 2, hLo + 2);
+    ctx.strokeStyle = st.foam + '0.35)'; ctx.lineWidth = 2.4;
+    groundLine(ctx, cam, x0 - 14, y0 - 8, x1 + 10, y0 - 8, 0, 0);
+    groundLine(ctx, cam, x0 - 14, y1 + 8, x1 + 10, y1 + 8, 0, 0);
+  }
+
+  // 停止枠・一人称(ロープ+四隅ポール。遠くから枠の向きが読める)
+  function drawBoxFP(ctx, box, state, cam) {
+    if (!box) return;
+    var st = stageOf(state), t = state.time || 0;
+    var x0 = box.x - box.w / 2, x1 = box.x + box.w / 2;
+    var y0 = box.y - box.h / 2, y1 = box.y + box.h / 2;
+    var hold = clamp(state.stopHold || 0, 0, 1);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = hold > 0 ? 'rgba(82,232,138,0.95)' : 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = 3.4;
+    groundLine(ctx, cam, x0, y0, x1, y0, 3, 3);
+    groundLine(ctx, cam, x1, y0, x1, y1, 3, 3);
+    groundLine(ctx, cam, x1, y1, x0, y1, 3, 3);
+    groundLine(ctx, cam, x0, y1, x0, y0, 3, 3);
+    [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(function (c, i) {
+      var base = project(cam, c[0], c[1], 0);
+      if (!base || base.x < -80 || base.x > cam.W + 80) return;
+      var top = project(cam, c[0], c[1], 62);
+      if (!top) return;
+      ctx.strokeStyle = 'rgba(240,246,250,0.95)';
+      ctx.lineWidth = clamp(4.4 * base.s, 1.4, 7);
+      ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(top.x, top.y); ctx.stroke();
+      var bob = Math.sin(t * 2 + i * 1.6) * 2 * base.s;
+      var pg = ctx.createRadialGradient(top.x - 3 * base.s, top.y - 4 * base.s, 1, top.x, top.y, 13 * base.s);
+      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#ffb03a'); pg.addColorStop(1, '#d96a12');
+      ctx.fillStyle = pg;
+      ctx.beginPath(); ctx.arc(top.x, top.y + bob, clamp(12 * base.s, 2.4, 30), 0, TAU); ctx.fill();
+      ctx.strokeStyle = st.foam + '0.4)'; ctx.lineWidth = clamp(2.2 * base.s, 1, 4);
+      ellipse(ctx, base.x, base.y, 18 * base.s, 6 * base.s, 0); ctx.stroke();
+    });
+  }
+
+  /* 船首フォアグラウンド(画面下18〜22%。白デッキ+赤レール+風防の下縁+両舷しぶき)
+   * ダッシュボードや舵輪は描かない(タッチ操作盤と二重になるため)。 */
+  function drawBowFirstPerson(ctx, W, H, state, cam) {
+    var st = stageOf(state), t = state.time || 0;
+    cam = cam || makeCam(W, H, state);
+    var sp = cam.sp, power = clamp(sp / 320, 0, 1.2);
+    var drift = clamp(cam.lat / 160, -1, 1);
+    // 船首の沈み/浮き+横滑りでわずかに横へ流れる
+    var bowY = H - H * 0.205 + cam.pitch * H * 0.55 - clamp(sp / 320, 0, 1) * H * 0.018;
+    var bowX = W / 2 - drift * W * 0.016;
+    var tipY = bowY - H * 0.045;
+
+    // 両舷のしぶき(船首より先に。中央を横切らせない)
+    if (sp > 40 && (state.boat.z || 0) < 8) {
+      for (var side = -1; side <= 1; side += 2) {
+        var sidePower = power * (1 + (side === (drift > 0 ? -1 : 1) ? Math.abs(drift) * 0.9 : 0));
+        var cnt = 34 + Math.floor(sidePower * 26);
+        for (var i = 0; i < cnt; i++) {
+          var u = hash(i, side * 13 + Math.floor(t * 11));
+          var v = hash(i, side * 29 + Math.floor(t * 7));
+          var px = bowX + side * (W * 0.085 + u * W * 0.30 * (0.5 + sidePower * 0.6));
+          var py = bowY + H * 0.085 + v * H * 0.15 - u * H * 0.05 * sidePower;
+          if (py > H + 6) continue;
+          ctx.fillStyle = st.foam + ((0.22 + 0.62 * (1 - u)) * clamp(sidePower, 0, 1)).toFixed(3) + ')';
+          ellipse(ctx, px, py, 4 + u * 20 + sidePower * 8, 2.6 + u * 8, side * -0.35); ctx.fill();
+        }
+        // 船首波の白い帯
+        ctx.strokeStyle = st.foam + (0.55 * clamp(sidePower, 0, 1)).toFixed(3) + ')';
+        ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bowX + side * W * 0.03, tipY + H * 0.055);
+        ctx.quadraticCurveTo(bowX + side * W * 0.20, bowY + H * 0.10,
+          bowX + side * W * (0.34 + sidePower * 0.10), H + 4);
+        ctx.stroke();
+      }
+    }
+
+    // デッキ本体(白。中央が盛り上がるグラスファイバー)
+    var halfBase = W * 0.29;
+    function deckPath(inset) {
+      ctx.beginPath();
+      ctx.moveTo(bowX, tipY + inset);
+      ctx.bezierCurveTo(bowX - W * 0.085, bowY + H * 0.015, bowX - halfBase * 0.82, H - H * 0.055,
+        bowX - halfBase, H + 6);
+      ctx.lineTo(bowX + halfBase, H + 6);
+      ctx.bezierCurveTo(bowX + halfBase * 0.82, H - H * 0.055, bowX + W * 0.085, bowY + H * 0.015,
+        bowX, tipY + inset);
+      ctx.closePath();
+    }
+    var dg = ctx.createLinearGradient(bowX - halfBase, 0, bowX + halfBase, 0);
+    dg.addColorStop(0, '#9fb2bf'); dg.addColorStop(0.22, '#dfe8ee');
+    dg.addColorStop(0.5, '#ffffff'); dg.addColorStop(0.78, '#dfe8ee'); dg.addColorStop(1, '#93a7b6');
+    deckPath(0); ctx.fillStyle = dg; ctx.fill();
+
+    ctx.save(); deckPath(0); ctx.clip();
+    // 両舷の落ち影(平板に見せない)
+    for (var sd2 = -1; sd2 <= 1; sd2 += 2) {
+      var shg = ctx.createLinearGradient(bowX + sd2 * halfBase * 0.45, 0, bowX + sd2 * halfBase, 0);
+      shg.addColorStop(0, 'rgba(90,115,135,0)'); shg.addColorStop(1, 'rgba(70,95,118,0.42)');
+      ctx.fillStyle = shg; ctx.fillRect(bowX + (sd2 < 0 ? -halfBase : halfBase * 0.45), tipY, halfBase * 0.55, H - tipY);
+    }
+    // 中心の稜線ハイライト
+    var ridge = ctx.createLinearGradient(bowX - W * 0.05, 0, bowX + W * 0.05, 0);
+    ridge.addColorStop(0, 'rgba(255,255,255,0)'); ridge.addColorStop(0.5, 'rgba(255,255,255,0.5)');
+    ridge.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = ridge; ctx.fillRect(bowX - W * 0.05, tipY, W * 0.1, H - tipY);
+    // 中央の盛り上がりハイライトとノンスキッド
+    var hg = ctx.createLinearGradient(0, tipY, 0, H);
+    hg.addColorStop(0, 'rgba(255,255,255,0.0)'); hg.addColorStop(1, 'rgba(140,165,185,0.35)');
+    ctx.fillStyle = hg; ctx.fillRect(bowX - halfBase, tipY, halfBase * 2, H - tipY);
+    ctx.fillStyle = 'rgba(120,140,160,0.30)';
+    for (i = 0; i < 46; i++) {
+      var ny = tipY + 14 + hash(i, 401) * (H - tipY - 20);
+      var spread = (ny - tipY) / (H - tipY) * halfBase * 0.8;
+      var nx = bowX + (hash(i, 409) - 0.5) * 2 * spread;
+      ctx.beginPath(); ctx.arc(nx, ny, 1.3, 0, TAU); ctx.fill();
+    }
+    // ハッチの輪郭
+    ctx.strokeStyle = 'rgba(100,125,145,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(bowX - W * 0.052, bowY + H * 0.055);
+    ctx.lineTo(bowX + W * 0.052, bowY + H * 0.055);
+    ctx.lineTo(bowX + W * 0.075, H - H * 0.02);
+    ctx.lineTo(bowX - W * 0.075, H - H * 0.02);
+    ctx.closePath(); ctx.stroke();
+    ctx.restore();
+
+    // 赤レール(両舷の縁。船首で合流)
+    for (side = -1; side <= 1; side += 2) {
+      ctx.beginPath();
+      ctx.moveTo(bowX, tipY + 2);
+      ctx.bezierCurveTo(bowX + side * W * 0.088, bowY + H * 0.018,
+        bowX + side * halfBase * 0.84, H - H * 0.05, bowX + side * halfBase, H + 4);
+      ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = Math.max(4, H * 0.016); ctx.lineCap = 'round';
+      ctx.stroke();
+      ctx.beginPath();   // レールの照り返し
+      ctx.moveTo(bowX + side * W * 0.012, tipY + H * 0.02);
+      ctx.bezierCurveTo(bowX + side * W * 0.10, bowY + H * 0.03,
+        bowX + side * halfBase * 0.85, H - H * 0.045, bowX + side * halfBase * 0.99, H + 2);
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+    // 船首先端のクリートと赤い目印
+    ctx.strokeStyle = '#7d8b96'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(bowX - 9, tipY + H * 0.045); ctx.lineTo(bowX + 9, tipY + H * 0.045); ctx.stroke();
+    ctx.fillStyle = '#c62f3b';
+    ctx.beginPath(); ctx.arc(bowX, tipY + H * 0.02, 3.4, 0, TAU); ctx.fill();
+
+    // 風防の下縁(画面最下部の帯。視界を塞がない高さ)
+    var wg = ctx.createLinearGradient(0, H - H * 0.075, 0, H);
+    wg.addColorStop(0, 'rgba(160,220,245,0.30)'); wg.addColorStop(1, 'rgba(90,160,200,0.45)');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(bowX - halfBase * 1.04, H + 4);
+    ctx.quadraticCurveTo(bowX, H - H * 0.115, bowX + halfBase * 1.04, H + 4);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(bowX - halfBase * 1.04, H + 4);
+    ctx.quadraticCurveTo(bowX, H - H * 0.115, bowX + halfBase * 1.04, H + 4);
+    ctx.stroke();
+  }
+
+  /* 一人称メイン。HUD/ミニマップ/画面外矢印/操作盤は描かない(呼び出し側)。
+   * 戻り値 {targetScreen:{x,y,visible}|null} は画面外矢印の判定に使える。 */
+  function drawFirstPerson(ctx, W, H, state) {
+    state = state || {};
+    if (!state.boat) state = Object.assign({}, state, { boat: { x: 0, y: 0, vx: 0, vy: 0, a: 0, z: 0 } });
+    var cam = makeCam(W, H, state);
+    var st = stageOf(state);
+
+    // ロール: 画面全体を中心まわりにわずかに傾ける(水平線が傾く)
+    ctx.save();
+    ctx.translate(W / 2, H * 0.52); ctx.rotate(-cam.roll); ctx.translate(-W / 2, -H * 0.52);
+    var sunX = drawSkyFP(ctx, W, H, state, cam);
+    drawSeaFP(ctx, W, H, state, cam, sunX);
+
+    // 航跡・しぶきの投影(横滑りで見える分。船尾側は自然に画面外)
+    var wake = state.wake || [], i, p;
+    var wn = Math.min(wake.length, 140);
+    for (i = wake.length - wn; i < wake.length; i++) {
+      p = wake[i]; if (!p) continue;
+      var pp = project(cam, p.x, p.y, 0);
+      if (!pp || pp.x < -60 || pp.x > W + 60 || pp.y > H + 20) continue;
+      var life = clamp((p.l != null ? p.l : 1) / 1.4, 0, 1);
+      ctx.fillStyle = st.foam + (0.34 * life).toFixed(3) + ')';
+      ellipse(ctx, pp.x, pp.y, (p.s || 10) * pp.s * 1.2, (p.s || 10) * pp.s * 0.34, 0); ctx.fill();
+    }
+
+    // 遠い順に描く(台・枠・ブイを距離ソート)
+    var items = [];
+    if (state.ramp) items.push({ d: Math.hypot(state.ramp.x - cam.x, state.ramp.y - cam.y), k: 'ramp' });
+    if (state.box) items.push({ d: Math.hypot(state.box.x - cam.x, state.box.y - cam.y), k: 'box' });
+    var buoys = state.buoys || [];
+    for (i = 0; i < buoys.length; i++) {
+      var bd = Math.hypot(buoys[i].x - cam.x, buoys[i].y - cam.y);
+      if (bd < 1700) items.push({ d: bd, k: 'buoy', b: buoys[i] });
+    }
+    items.sort(function (m, n) { return n.d - m.d; });
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it.k === 'ramp') drawRampFP(ctx, state.ramp, state, cam);
+      else if (it.k === 'box') drawBoxFP(ctx, state.box, state, cam);
+      else drawBuoyFP(ctx, it.b, state, cam);
+    }
+
+    // 次目標リング(水面)
+    var targetScreen = null;
+    if (state.target) {
+      var tc = toCam(cam, state.target.x, state.target.y, 0);
+      if (tc.f > NEAR) {
+        var tp = proj(cam, tc);
+        targetScreen = { x: tp.x, y: tp.y, visible: tp.x > 0 && tp.x < W && tp.y > 0 && tp.y < H };
+        var pulse = 0.5 + 0.5 * Math.sin((state.time || 0) * 3.4);
+        ctx.strokeStyle = 'rgba(255,214,110,' + (0.30 + 0.3 * pulse).toFixed(3) + ')';
+        ctx.lineWidth = clamp(4 * tp.s, 1.4, 6);
+        ellipse(ctx, tp.x, tp.y, (state.target.r || 90) * tp.s, (state.target.r || 90) * tp.s * 0.30, 0);
+        ctx.stroke();
+      } else {
+        targetScreen = { x: tc.r > 0 ? W : 0, y: H / 2, visible: false };
+      }
+    }
+
+    // 着水しぶき等の粒子
+    var splash = state.splash || [];
+    var sn = Math.min(splash.length, 120);
+    for (i = splash.length - sn; i < splash.length; i++) {
+      p = splash[i]; if (!p) continue;
+      var sp2 = project(cam, p.x, p.y, p.z || 6);
+      if (!sp2 || sp2.x < -40 || sp2.x > W + 40) continue;
+      ctx.fillStyle = st.foam + (0.85 * clamp(p.l != null ? p.l : 0.6, 0, 1)).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(sp2.x, sp2.y, clamp(4 * sp2.s, 1, 9), 0, TAU); ctx.fill();
+    }
+
+    drawBowFirstPerson(ctx, W, H, state, cam);
+    ctx.restore();
+    return { cam: cam, targetScreen: targetScreen };
+  }
+
+  /* ---------------- 公開 ---------------- */
+  var api = {
+    STAGES: STAGES,
+    drawTopDown: drawTopDown,
+    drawFirstPerson: drawFirstPerson,
+    drawSeaTopDown: drawSeaTopDown,
+    drawBoatTopDown: drawBoatTopDown,
+    drawBuoyTopDown: drawBuoyTopDown,
+    drawRampTopDown: drawRampTopDown,
+    drawBoxTopDown: drawBoxTopDown,
+    drawWakeTopDown: drawWakeTopDown,
+    drawBowFirstPerson: drawBowFirstPerson
+  };
+  root.BoatGraphics = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* ============================================================================
+ * BOAT GYMKHANA — music.js（音楽班・実装用）
+ * music-proposal/PROPOSAL.md の実装。単一 index.html へそのまま貼り込める
+ * 依存なし WebAudio コード（<script> 内に貼るか、このファイルを読み込む）。
+ *
+ * ■ API（window.BoatMusic）
+ *   BoatMusic.init()            … ユーザー操作（タップ/クリック）のタイミングで呼ぶ。
+ *                                 AudioContext 生成＋エンジン/水しぶき常駐ノード開始。
+ *                                 何度呼んでも安全（再開も兼ねる）。
+ *   BoatMusic.startStage(n)     … BGM開始/切替。n=1 通常132BPM / 2 南国116BPM / 3 夕焼100BPM。
+ *                                 再生中の切替は次の小節頭で1小節クロスフェード。
+ *   BoatMusic.stopBgm(fadeSec)  … BGMだけ止める（既定フェード0.6秒）。
+ *   BoatMusic.goal()            … ゴール: BGMフェードアウト＋エンジン/水しぶき停止＋
+ *                                 小さなファンファーレ（鐘の音）。文字演出は出さない。
+ *   BoatMusic.setEngine(o)      … 毎フレーム呼ぶ。o={throttle:-1..1, speed:0..1,
+ *                                 steer:-1..1, running:bool, airborne:bool}
+ *                                 throttle=スロットル、speed=正規化速度、steer=舵角。
+ *                                 エンジン回転・水しぶき量/パンが連動する。
+ *   BoatMusic.monkeySuccess(dir)… モンキーターン成功音。回転数の落ち込み→水しぶきが
+ *                                 dir方向（-1左/+1右、省略+1）へパン移動→成功チャイム
+ *                                 「ラ→レ」。画面文字は一切出さない（音だけで伝える）。
+ *   BoatMusic.rampRumble()      … ジャンプ台を上るゴロゴロ（任意）。
+ *   BoatMusic.jumpTakeoff()     … 飛び出しの風切り。空中は setEngine({airborne:true}) で
+ *                                 エンジン/水しぶきがほぼ無音になる（静けさの演出）。
+ *   BoatMusic.jumpLand()        … 着水: 大きな水しぶき＋低いドン＋小さな成功音。
+ *   BoatMusic.buoyHit()         … ブイ接触: 低く丸い「ボン」＋水音（矩形波ビープ廃止）。
+ *   BoatMusic.checkpoint()      … チェックポイント通過の柔らかいチャイム。
+ *   BoatMusic.setEnabled(bool)  … 🔊 ON/OFF。OFFで全停止、ONで再生中だったBGMを再開。
+ *   BoatMusic.toggle() / isEnabled()
+ *
+ * ■ 挙動の約束（提案どおり）
+ *   - 3ステージ共通モチーフ「ファ#→ラ→ファ#→ミ→レ」の編曲替え。
+ *   - 先読みスケジューラ（25ms間隔で0.14秒先まで16分音符単位に予約）。
+ *   - 角の立つ波形は直接鳴らさない（倍音合成＋ローパス＋減衰で丸める）。
+ *   - SEの瞬間はBGMを約3dB下げる（ダッキング）。
+ *   - 背景・画面ロック（visibilitychange/pagehide）で全停止、復帰で再開。
+ *   - ゴールでBGM停止。マスターはコンプレッサ経由でピーク約-1.2dB。
+ * ========================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ---------------- 楽曲データ（試聴デモ make_demo.py と同じ編曲） ---------------- */
+  // メロディ: [MIDIノート, 拍数] の列（0=休符）。共通モチーフの編曲替え。
+  var STAGES = {
+    1: { // 通常の海 132BPM ニ長調: マリンバ風＋ベース8分＋裏拍コード＋キック/クラップ
+      bpm: 132, bars: 8, lead: 'pluck', leadVel: 0.40,
+      roots: [50, 47, 43, 45, 50, 47, 43, 45],               // D Bm G A ×2
+      chords: [[62, 66, 69], [59, 62, 66], [55, 59, 62], [57, 61, 64],
+               [62, 66, 69], [59, 62, 66], [55, 59, 62], [57, 61, 64]],
+      melody: [[78,1],[81,.5],[78,.5],[76,1],[74,1], [74,1],[78,.5],[76,.5],[74,1],[71,1],
+               [74,1],[79,.5],[78,.5],[76,1],[71,1], [73,1.5],[76,.5],[81,2],
+               [81,1],[78,.5],[81,.5],[83,1],[81,1], [78,1],[76,.5],[74,.5],[71,1],[74,1],
+               [76,1],[79,.5],[78,.5],[76,1],[74,.5],[71,.5], [73,1],[76,1],[74,2]],
+      harmonyFromBar: 4 // 後半は3度下ハモリが薄く重なる
+    },
+    2: { // 南国エメラルド 116BPM ホ長調: スティールパン風＋ウクレレ＋コンガ
+      bpm: 116, bars: 6, lead: 'steel', leadVel: 0.38,
+      roots: [40, 49, 45, 47, 40, 45],                        // E C#m A B E A
+      chords: [[64, 68, 71], [61, 64, 68], [57, 61, 64],
+               [59, 63, 66], [64, 68, 71], [57, 61, 64]],
+      melody: [[80,.75],[83,.25],[80,.5],[76,.5],[78,1],[80,1],
+               [76,.75],[80,.25],[76,.5],[73,.5],[76,2],
+               [78,.75],[81,.25],[78,.5],[76,.5],[73,1],[75,1],
+               [75,1.5],[78,.5],[71,2],
+               [83,.75],[80,.25],[83,.5],[80,.5],[78,1],[76,1],
+               [78,.5],[80,.5],[83,1],[76,2]]
+    },
+    3: { // 夕焼けの海 100BPM: ローズ7th＋ナイロン弦アルペジオ＋ブラシ＋口笛風旋律
+      bpm: 100, bars: 6, lead: 'whistle', leadVel: 0.30,
+      roots: [47, 43, 50, 45, 47, 43],                        // Bm7 Gmaj7 Dadd9 Aadd9 …
+      chords: [[59, 62, 66, 69], [55, 59, 62, 66], [62, 66, 69, 76],
+               [57, 61, 64, 71], [59, 62, 66, 69], [55, 59, 62, 66]],
+      arp: [[71,74,78,74], [71,74,79,74], [69,74,78,76],
+            [69,73,76,71], [71,74,78,81], [79,78,74,71]],
+      melody: [[78,2],[76,1],[74,1], [71,1.5],[74,.5],[79,2],
+               [78,2],[76,1],[74,1], [73,1.5],[76,.5],[69,2],
+               [71,1],[74,1],[78,1],[76,1], [74,3],[0,1]]
+    }
+  };
+  // メロディを「16分ステップ番号 -> [{midi, beats}]」へ事前展開
+  Object.keys(STAGES).forEach(function (k) {
+    var st = STAGES[k], map = {}, pos = 0;
+    st.melody.forEach(function (n) {
+      if (n[0] > 0) (map[pos] = map[pos] || []).push({ midi: n[0], beats: n[1] });
+      pos += Math.round(n[1] * 4);
+    });
+    st.melodyMap = map;
+  });
+
+  /* ---------------- 状態 ---------------- */
+  var ctx = null, master = null, duckGain = null, seBus = null, verbSend = null;
+  var bgmBuses = [null, null], activeBus = 0;      // クロスフェード用2バス
+  var noiseBuf = null;
+  var enabled = true, autoSuspended = false;
+  var playing = false, stageNo = 1, pendingStage = 0;
+  var schedTimer = null, nextStepTime = 0, step = 0; // step: ループ内16分位置
+  var eng = null;          // エンジン/水しぶき常駐ノード一式
+  var splashLevel = 0;     // 水滴の粒の発生確率用
+  var dipT0 = -10, dipDepth = 0; // モンキー/着水時の回転数落ち込み
+  var dropletTimer = null;
+
+  function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
+  function mf(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+  function now() { return ctx ? ctx.currentTime : 0; }
+  function ready() { return !!ctx && enabled && !autoSuspended; }
+
+  /* ---------------- 初期化 ---------------- */
+  function init() {
+    if (ctx) { if (ctx.state === 'suspended' && enabled && !autoSuspended) ctx.resume(); return; }
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return;
+    try { ctx = new AC(); } catch (e) { return; }
+
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 4;
+    comp.attack.value = 0.004; comp.release.value = 0.18;
+    comp.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 0.87; // ピーク約-1.2dB
+    master.connect(comp);
+
+    duckGain = ctx.createGain(); duckGain.gain.value = 1; duckGain.connect(master);
+    for (var i = 0; i < 2; i++) {
+      bgmBuses[i] = ctx.createGain(); bgmBuses[i].gain.value = (i === 0 ? 1 : 0);
+      bgmBuses[i].connect(duckGain);
+    }
+    seBus = ctx.createGain(); seBus.gain.value = 1; seBus.connect(master);
+
+    // 柔らかい残響（指数減衰ノイズIR、低域寄り）
+    var verb = ctx.createConvolver();
+    var irLen = Math.floor(ctx.sampleRate * 1.7), ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+    for (var ch = 0; ch < 2; ch++) {
+      var d = ir.getChannelData(ch), lp = 0;
+      for (var s = 0; s < irLen; s++) {
+        var w = (Math.random() * 2 - 1) * Math.exp(-4.2 * s / ctx.sampleRate);
+        lp += 0.32 * (w - lp); d[s] = lp * 1.6; // 簡易ローパスで刺さらない残響に
+      }
+    }
+    verb.buffer = ir;
+    var verbGain = ctx.createGain(); verbGain.gain.value = 0.5;
+    verb.connect(verbGain); verbGain.connect(master);
+    verbSend = ctx.createGain(); verbSend.gain.value = 1; verbSend.connect(verb);
+
+    // 共通ノイズバッファ（2秒、ループ用に端をなじませる）
+    var nLen = ctx.sampleRate * 2;
+    noiseBuf = ctx.createBuffer(1, nLen, ctx.sampleRate);
+    var nd = noiseBuf.getChannelData(0);
+    for (var j = 0; j < nLen; j++) nd[j] = Math.random() * 2 - 1;
+
+    buildEngine();
+    dropletTimer = setInterval(dropletTick, 130);
+    if (ctx.state === 'suspended' && enabled) ctx.resume();
+  }
+
+  /* ---------------- 音色（倍音合成。素の矩形/ノコギリは鳴らさない） ---------------- */
+  var PARTIALS = { // [倍率, 音量, 減衰の速さ倍率]
+    pluck:   [[1,1,1],[2,0.35,3.2],[3.01,0.12,5.5]],                 // マリンバ風
+    steel:   [[1,1,1],[2,0.45,2.8],[2.99,0.22,4.4],[4.16,0.10,6.7]],// スティールパン風
+    rhodes:  [[1,1,1],[2,0.25,2.5],[3.98,0.10,5]],                   // ローズ風
+    whistle: [[1,1,1],[2,0.18,1],[3,0.05,1]],                        // 口笛風（持続）
+    uke:     [[1,1,1],[2,0.5,2],[3,0.2,3.2]],                        // ウクレレ風
+    guitar:  [[1,1,1],[2,0.4,2.8],[3,0.15,4.8]],                     // ナイロン弦
+    bass:    [[1,1,1],[2,0.35,2.5],[3,0.12,4.4]],
+    chime:   [[1,1,1],[2.76,0.3,2]],                                 // 鐘（成功音）
+    pad:     [[1,1,1],[2,0.3,1]]
+  };
+  var DECAY = { pluck:5.5, steel:3.6, rhodes:1.6, whistle:0, uke:11, guitar:4.2,
+                bass:3.2, chime:4.5, pad:0 };
+
+  function tone(midi, t, dur, kind, vel, pan, dest, wet) {
+    if (!ctx) return;
+    var f = mf(midi), parts = PARTIALS[kind] || PARTIALS.pluck;
+    var out = ctx.createGain(); out.gain.value = vel;
+    var panner = null;
+    if (ctx.createStereoPanner && pan) {
+      panner = ctx.createStereoPanner(); panner.pan.value = clamp(pan, -1, 1);
+      out.connect(panner); panner.connect(dest);
+    } else out.connect(dest);
+    if (wet) { var w = ctx.createGain(); w.gain.value = wet; out.connect(w); w.connect(verbSend); }
+
+    var attack = kind === 'whistle' ? 0.06 : (kind === 'pad' ? Math.min(0.5, dur * 0.3) : 0.005);
+    var decayRate = DECAY[kind] || 4;
+    parts.forEach(function (p) {
+      var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * p[0];
+      var g = ctx.createGain();
+      var peak = p[1];
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + attack);
+      if (decayRate > 0) {
+        // 減衰: exp(-rate*t) を指数ランプで近似
+        var endT = t + Math.min(dur, 4.6 / (decayRate * p[2]) + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, Math.max(endT, t + attack + 0.02));
+        o.start(t); o.stop(Math.max(endT, t + attack + 0.02) + 0.05);
+      } else { // 持続音（口笛/パッド）: 終端でなめらかに閉じる
+        var rel = kind === 'pad' ? Math.min(0.6, dur * 0.35) : 0.12;
+        g.gain.setValueAtTime(peak, Math.max(t + attack, t + dur - rel));
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.start(t); o.stop(t + dur + 0.05);
+      }
+      if (kind === 'whistle' && p[0] === 1) { // ゆるいビブラート
+        var lfo = ctx.createOscillator(); lfo.frequency.value = 5.2;
+        var lg = ctx.createGain(); lg.gain.value = 0;
+        lg.gain.setValueAtTime(0, t);
+        lg.gain.linearRampToValueAtTime(f * 0.004, t + Math.min(0.35, dur));
+        lfo.connect(lg); lg.connect(o.frequency);
+        lfo.start(t); lfo.stop(t + dur + 0.05);
+      }
+      o.connect(g); g.connect(out);
+    });
+  }
+
+  function noiseHit(t, dur, filterType, freq, q, vel, pan, dest, envPow) {
+    if (!ctx) return null;
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    src.playbackRate.value = 0.9 + Math.random() * 0.2;
+    var flt = ctx.createBiquadFilter(); flt.type = filterType;
+    flt.frequency.value = freq; flt.Q.value = q || 0.7;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(vel, 0.0002), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(flt); flt.connect(g);
+    if (ctx.createStereoPanner && pan) {
+      var p = ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1);
+      g.connect(p); p.connect(dest);
+    } else g.connect(dest);
+    src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.05);
+    return { src: src, flt: flt, gain: g };
+  }
+
+  /* ドラム類（全て柔らかく） */
+  function kick(t, vel, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(156, t);
+    o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+    g.gain.setValueAtTime(vel, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + 0.25);
+  }
+  function shaker(t, vel, open, pan, dest) {
+    noiseHit(t, open ? 0.16 : 0.07, 'bandpass', 7500, 0.6, vel, pan, dest);
+  }
+  function clap(t, vel, dest) { noiseHit(t, 0.16, 'bandpass', 1900, 0.8, vel, 0.05, dest); }
+  function brush(t, vel, pan, dest) {
+    // スーッと膨らむブラシ: ノイズ＋ゆっくりした山型エンベロープ
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    var flt = ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 5200; flt.Q.value = 0.5;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vel, t + 0.2);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+    src.connect(flt); flt.connect(g);
+    if (ctx.createStereoPanner) {
+      var p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(dest);
+    } else g.connect(dest);
+    src.start(t, Math.random()); src.stop(t + 0.5);
+  }
+  function conga(t, freq, vel, pan, dest) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq * 1.25, t);
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.03);
+    g.gain.setValueAtTime(vel, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24);
+    o.connect(g);
+    if (ctx.createStereoPanner && pan) {
+      var p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(dest);
+    } else g.connect(dest);
+    o.start(t); o.stop(t + 0.28);
+    noiseHit(t, 0.03, 'bandpass', 1800, 0.7, vel * 0.35, pan, dest);
+  }
+
+  /* ---------------- BGMスケジューラ（先読み） ---------------- */
+  function scheduleStep(st, s, t, dest) {
+    var beat = 60 / st.bpm, bar = Math.floor(s / 16) % st.bars, inBar = s % 16;
+    var root = st.roots[bar], chord = st.chords[bar];
+
+    // 主旋律（共通モチーフ）
+    var notes = st.melodyMap[s];
+    if (notes) notes.forEach(function (n) {
+      var dur = Math.max(n.beats * beat * 1.15, 0.32);
+      tone(n.midi, t, dur, st.lead, st.leadVel, stageNo === 2 ? -0.08 : -0.03, dest, 0.35);
+      if (st.harmonyFromBar != null && bar >= st.harmonyFromBar) // 3度下ハモリ（薄く）
+        tone(n.midi - 4, t, dur, st.lead, st.leadVel * 0.38, 0.3, dest, 0.3);
+    });
+
+    if (stageNo === 1) {
+      var bassPat = [0, 0, 12, 0, 0, 7, 12, 7]; // 8分: ルート/オクターブ/5度
+      if (inBar % 2 === 0) {
+        var i = inBar / 2;
+        tone(root + bassPat[i], t, 0.3, 'bass', i % 2 === 0 ? 0.34 : 0.24, 0, dest, 0);
+      }
+      if (inBar === 2 || inBar === 6 || inBar === 10 || inBar === 14) // 裏拍コード刻み
+        chord.forEach(function (m, j) {
+          tone(m, t + j * 0.012, 0.34, 'pluck', 0.10, -0.25 + j * 0.25, dest, 0.2);
+        });
+      if (inBar % 4 === 0) kick(t, (inBar === 0 || inBar === 8) ? 0.42 : 0.32, dest);
+      if (inBar === 4 || inBar === 12) clap(t, 0.11, dest);
+      if (inBar % 2 === 0) shaker(t, inBar % 4 === 2 ? 0.075 : 0.04, inBar === 14,
+                                  inBar % 4 === 2 ? 0.3 : -0.3, dest);
+      if (bar === st.bars - 1 && inBar >= 12) // 最終小節コンガフィル
+        conga(t, 300 + (inBar - 12) * 70, 0.12, -0.2 + (inBar - 12) * 0.13, dest);
+    } else if (stageNo === 2) {
+      var bassHits = { 0: [0, 0.38], 6: [0, 0.28], 10: [7, 0.30], 14: [12, 0.25] }; // 跳ねるベース
+      if (bassHits[inBar]) tone(root + bassHits[inBar][0], t, 0.42, 'bass', bassHits[inBar][1], 0, dest, 0);
+      if ([0, 3, 6, 8, 11, 14].indexOf(inBar) >= 0) { // ウクレレ・シンコペーション
+        chord.forEach(function (m, j) {
+          tone(m + 12, t + j * 0.016, 0.3, 'uke', 0.065, 0.28, dest, 0.2);
+        });
+        var congaF = { 0: 240, 3: 330, 6: 240, 8: 390, 11: 330, 14: 460 };
+        conga(t, congaF[inBar], 0.20, -0.25, dest);
+      }
+      shaker(t, inBar % 4 === 2 ? 0.055 : 0.03, false, 0.35, dest); // 16分で推進力
+      if (inBar === 0) kick(t, 0.27, dest);
+      if (inBar === 10) kick(t, 0.20, dest);
+    } else { // stage 3
+      var barDur = beat * 4;
+      if (inBar === 0) {
+        tone(root, t, barDur, 'bass', 0.28, 0, dest, 0.1);
+        chord.forEach(function (m, j) { // ローズ7th＋薄いパッド
+          tone(m, t + j * 0.03, barDur, 'rhodes', 0.115, -0.2 + j * 0.13, dest, 0.45);
+          tone(m, t, barDur, 'pad', 0.035, -0.3 + j * 0.2, dest, 0.4);
+        });
+        kick(t, 0.24, dest);
+      }
+      if (inBar === 10) tone(root + 7, t, beat * 2, 'bass', 0.16, 0, dest, 0.1);
+      if (inBar % 2 === 0) { // ナイロン弦アルペジオ（8分）
+        var seq = st.arp[bar], idx = (inBar / 2) % 4;
+        tone(seq[idx], t, 0.7, 'guitar', inBar % 4 === 0 ? 0.13 : 0.09, 0.3, dest, 0.35);
+        shaker(t, 0.022, false, -0.35, dest);
+      }
+      if (inBar === 8) kick(t, 0.16, dest);
+      if (inBar === 4) brush(t, 0.075, -0.2, dest);
+      if (inBar === 12) brush(t, 0.09, 0.2, dest);
+    }
+  }
+
+  function schedulerTick() {
+    if (!ctx || !playing || !enabled || autoSuspended) return;
+    var st = STAGES[stageNo];
+    while (nextStepTime < ctx.currentTime + 0.14) { // 0.14秒先まで予約
+      if (pendingStage && step % 16 === 0) { // 小節頭でクロスフェード切替
+        var oldBus = bgmBuses[activeBus];
+        activeBus = 1 - activeBus;
+        stageNo = pendingStage; pendingStage = 0; st = STAGES[stageNo];
+        step = 0;
+        var fade = 60 / st.bpm * 4; // 1小節
+        oldBus.gain.cancelScheduledValues(nextStepTime);
+        oldBus.gain.setValueAtTime(oldBus.gain.value, nextStepTime);
+        oldBus.gain.linearRampToValueAtTime(0, nextStepTime + fade);
+        bgmBuses[activeBus].gain.cancelScheduledValues(nextStepTime);
+        bgmBuses[activeBus].gain.setValueAtTime(0, nextStepTime);
+        bgmBuses[activeBus].gain.linearRampToValueAtTime(1, nextStepTime + fade);
+      }
+      scheduleStep(st, step, Math.max(nextStepTime, ctx.currentTime), bgmBuses[activeBus]);
+      nextStepTime += 60 / st.bpm / 4;
+      step = (step + 1) % (st.bars * 16);
+    }
+  }
+
+  function startStage(n) {
+    init();
+    if (!ctx) return;
+    n = STAGES[n] ? n : 1;
+    if (playing) { if (n !== stageNo) pendingStage = n; return; }
+    stageNo = n; pendingStage = 0; playing = true; step = 0;
+    bgmBuses[0].gain.cancelScheduledValues(now());
+    bgmBuses[1].gain.cancelScheduledValues(now());
+    activeBus = 0;
+    bgmBuses[0].gain.setTargetAtTime(1, now(), 0.05);
+    bgmBuses[1].gain.setTargetAtTime(0, now(), 0.05);
+    nextStepTime = now() + 0.06;
+    if (!schedTimer) schedTimer = setInterval(schedulerTick, 25);
+    schedulerTick();
+  }
+
+  function stopBgm(fadeSec) {
+    playing = false; pendingStage = 0;
+    if (!ctx) return;
+    var f = fadeSec == null ? 0.6 : fadeSec;
+    bgmBuses.forEach(function (b) {
+      b.gain.cancelScheduledValues(now());
+      b.gain.setValueAtTime(b.gain.value, now());
+      b.gain.linearRampToValueAtTime(0, now() + f);
+    });
+  }
+
+  /* ---------------- ダッキング（SE時にBGMを約3dB下げる） ---------------- */
+  function duck(holdSec) {
+    if (!ctx) return;
+    var t = now();
+    duckGain.gain.cancelScheduledValues(t);
+    duckGain.gain.setValueAtTime(duckGain.gain.value, t);
+    duckGain.gain.linearRampToValueAtTime(0.71, t + 0.03);          // -3dB
+    duckGain.gain.setValueAtTime(0.71, t + 0.03 + (holdSec || 0.4));
+    duckGain.gain.linearRampToValueAtTime(1, t + 0.03 + (holdSec || 0.4) + 0.45);
+  }
+
+  /* ---------------- エンジン＋水しぶき（常駐ノード） ---------------- */
+  function buildEngine() {
+    // エンジン: 倍音スタック(1/h^1.7)を750Hzローパスで丸め、2ストロークのAMを重ねる
+    var real = new Float32Array(9), imag = new Float32Array(9);
+    for (var h = 1; h <= 8; h++) imag[h] = 1 / Math.pow(h, 1.7);
+    var wave = ctx.createPeriodicWave(real, imag);
+    var osc = ctx.createOscillator(); osc.setPeriodicWave(wave); osc.frequency.value = 46;
+    var filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 750; filt.Q.value = 0.4;
+    var am = ctx.createGain(); am.gain.value = 0.78;               // パタパタ感
+    var amOsc = ctx.createOscillator(); amOsc.type = 'sine'; amOsc.frequency.value = 46;
+    var amDepth = ctx.createGain(); amDepth.gain.value = 0.22;
+    amOsc.connect(amDepth); amDepth.connect(am.gain);
+    var engGain = ctx.createGain(); engGain.gain.value = 0;
+    osc.connect(filt); filt.connect(am); am.connect(engGain); engGain.connect(seBus);
+    osc.start(); amOsc.start();
+    // 低い水音（エンジンに混ざる）
+    var wSrc = ctx.createBufferSource(); wSrc.buffer = noiseBuf; wSrc.loop = true;
+    var wFlt = ctx.createBiquadFilter(); wFlt.type = 'lowpass'; wFlt.frequency.value = 500;
+    var wGain = ctx.createGain(); wGain.gain.value = 0;
+    wSrc.connect(wFlt); wFlt.connect(wGain); wGain.connect(seBus); wSrc.start();
+
+    // 走行水しぶき: 帯域を絞ったノイズ（中心〜5kHz、刺さらない）＋うねりLFO＋パン
+    var sSrc = ctx.createBufferSource(); sSrc.buffer = noiseBuf; sSrc.loop = true;
+    var sBp = ctx.createBiquadFilter(); sBp.type = 'bandpass'; sBp.frequency.value = 2600; sBp.Q.value = 0.45;
+    var sLp = ctx.createBiquadFilter(); sLp.type = 'lowpass'; sLp.frequency.value = 5200;
+    var sGain = ctx.createGain(); sGain.gain.value = 0;
+    var swell = ctx.createOscillator(); swell.frequency.value = 2.3;
+    var swellDepth = ctx.createGain(); swellDepth.gain.value = 0;
+    swell.connect(swellDepth); swellDepth.connect(sGain.gain); swell.start();
+    var sPan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+    sSrc.connect(sBp); sBp.connect(sLp); sLp.connect(sGain);
+    if (sPan) { sGain.connect(sPan); sPan.connect(seBus); } else sGain.connect(seBus);
+    sSrc.start();
+
+    // 空中の風（ほぼ無音の静けさに、かすかな風だけ）
+    var aSrc = ctx.createBufferSource(); aSrc.buffer = noiseBuf; aSrc.loop = true;
+    var aBp = ctx.createBiquadFilter(); aBp.type = 'bandpass'; aBp.frequency.value = 1600; aBp.Q.value = 0.6;
+    var aGain = ctx.createGain(); aGain.gain.value = 0;
+    aSrc.connect(aBp); aBp.connect(aGain); aGain.connect(seBus); aSrc.start();
+
+    eng = { osc: osc, amOsc: amOsc, filt: filt, gain: engGain, waterGain: wGain,
+            splashGain: sGain, splashPan: sPan, swellDepth: swellDepth, airGain: aGain };
+  }
+
+  function dipFactor() { // モンキー/着水: 回転数が落ちて戻るカーブ
+    var dt = now() - dipT0;
+    if (dt < 0 || dt > 1.1 || dipDepth <= 0) return 1;
+    if (dt < 0.28) return 1 - dipDepth * (dt / 0.28);
+    return 1 - dipDepth * Math.max(0, 1 - (dt - 0.28) / 0.8);
+  }
+
+  function setEngine(o) {
+    if (!ctx || !eng) return;
+    o = o || {};
+    var throttle = clamp(o.throttle || 0, -1, 1);
+    var speed = clamp(o.speed || 0, 0, 1);
+    var steer = clamp(o.steer || 0, -1, 1);
+    var running = o.running !== false;
+    var air = !!o.airborne;
+    var t = now(), tc = 0.09;
+    var on = enabled && running && !autoSuspended;
+    var rpm = clamp(Math.abs(throttle) * 0.85 + speed * 0.35, 0, 1);
+    var f0 = (46 + rpm * 62) * dipFactor();          // アイドル46Hz〜上限約108Hz
+    eng.osc.frequency.setTargetAtTime(f0, t, tc);
+    eng.amOsc.frequency.setTargetAtTime(f0, t, tc);
+    eng.filt.frequency.setTargetAtTime(420 + rpm * 330, t, tc); // 上限750Hzで丸める
+    // 音量に上限を決めBGMを邪魔しない。空中はほぼ無音。
+    eng.gain.gain.setTargetAtTime(on ? (air ? 0.012 : 0.045 + rpm * 0.11) : 0, t, tc);
+    eng.waterGain.gain.setTargetAtTime(on && !air ? rpm * 0.035 : 0, t, tc);
+    // 水しぶき: 速度と舵角で増える。舵と逆側へ少しパン。
+    var splash = on && !air ? clamp(speed * 0.75 + Math.abs(steer) * speed * 0.6, 0, 1) : 0;
+    splashLevel = splash;
+    eng.splashGain.gain.setTargetAtTime(splash * 0.13, t, 0.12);
+    eng.swellDepth.gain.setTargetAtTime(splash * 0.045, t, 0.12);
+    if (eng.splashPan) eng.splashPan.pan.setTargetAtTime(clamp(-steer * 0.45, -0.7, 0.7), t, 0.15);
+    eng.airGain.gain.setTargetAtTime(on && air ? 0.02 + speed * 0.02 : 0, t, 0.15);
+  }
+
+  function dropletTick() { // 水滴の粒（速度が高いときだけ、控えめに）
+    if (!ready() || splashLevel < 0.35 || Math.random() > splashLevel * 0.55) return;
+    var t = now(), f = 1400 + Math.random() * 1800;
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f, t);
+    o.frequency.exponentialRampToValueAtTime(f + 900, t + 0.05);
+    g.gain.setValueAtTime(0.012 + Math.random() * 0.02, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    o.connect(g); g.connect(seBus); o.start(t); o.stop(t + 0.08);
+  }
+
+  /* 水しぶきの噴射（パン移動つき） */
+  function spray(dur, vel, panFrom, panTo) {
+    var t = now();
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3400; bp.Q.value = 0.4;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500;
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vel, t + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(lp); lp.connect(g);
+    if (ctx.createStereoPanner) {
+      var p = ctx.createStereoPanner();
+      p.pan.setValueAtTime(clamp(panFrom, -1, 1), t);
+      p.pan.linearRampToValueAtTime(clamp(panTo, -1, 1), t + dur);
+      g.connect(p); p.connect(seBus);
+    } else g.connect(seBus);
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+  }
+
+  /* ---------------- SE ---------------- */
+  function monkeySuccess(dir) {
+    if (!ready()) return;
+    dir = dir < 0 ? -1 : 1;
+    dipT0 = now(); dipDepth = 0.45;              // スロットルを戻す回転数の落ち込み
+    spray(1.4, 0.20, -0.7 * dir, 0.7 * dir);     // 水しぶきが左右へ流れる
+    duck(0.9);
+    var t = now() + 0.55;                        // 成功チャイム「ラ→レ」（鐘の音）
+    tone(81, t, 0.7, 'chime', 0.22, 0.1 * dir, seBus, 0.4);       // A5
+    tone(86, t + 0.23, 1.0, 'chime', 0.25, 0.1 * dir, seBus, 0.4); // D6
+    tone(90, t + 0.45, 0.8, 'chime', 0.09, 0.25 * dir, seBus, 0.4); // F#6 きらめき
+  }
+
+  function rampRumble() {
+    if (!ready()) return;
+    noiseHit(now(), 0.55, 'lowpass', 320, 0.5, 0.22, 0, seBus);
+  }
+
+  function jumpTakeoff() {
+    if (!ready()) return;
+    duck(0.5);
+    var t = now(); // 飛び出しの風切り（帯域が上がって消える）
+    var hit = noiseHit(t, 0.75, 'bandpass', 700, 0.8, 0.16, 0, seBus);
+    if (hit) hit.flt.frequency.exponentialRampToValueAtTime(3200, t + 0.4);
+  }
+
+  function jumpLand() {
+    if (!ready()) return;
+    dipT0 = now(); dipDepth = 0.35;
+    duck(0.8);
+    var t = now();
+    noiseHit(t, 1.15, 'bandpass', 1900, 0.35, 0.30, 0, seBus); // 大きな水しぶき
+    spray(0.9, 0.14, 0, 0.65);
+    var o = ctx.createOscillator(), g = ctx.createGain();      // 低いドン
+    o.type = 'sine';
+    o.frequency.setValueAtTime(147, t);
+    o.frequency.exponentialRampToValueAtTime(52, t + 0.3);
+    g.gain.setValueAtTime(0.30, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g); g.connect(seBus); o.start(t); o.stop(t + 0.4);
+    tone(88, t + 0.5, 0.9, 'chime', 0.16, 0.1, seBus, 0.4);    // 小さな成功音 E6
+  }
+
+  function buoyHit() {
+    if (!ready()) return;
+    duck(0.25);
+    var t = now();
+    var o = ctx.createOscillator(), g = ctx.createGain();      // 低く丸い「ボン」
+    o.type = 'sine';
+    o.frequency.setValueAtTime(165, t);
+    o.frequency.exponentialRampToValueAtTime(92, t + 0.16);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.exponentialRampToValueAtTime(0.26, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    o.connect(g); g.connect(seBus); o.start(t); o.stop(t + 0.32);
+    noiseHit(t, 0.3, 'bandpass', 1400, 0.5, 0.07, 0, seBus);   // 水音
+  }
+
+  function checkpoint() {
+    if (!ready()) return;
+    duck(0.3);
+    var t = now();
+    tone(81, t, 0.6, 'chime', 0.16, 0, seBus, 0.35);
+    tone(86, t + 0.14, 0.8, 'chime', 0.18, 0, seBus, 0.35);
+  }
+
+  function goal() {
+    stopBgm(1.2); // ゴールでBGMフェードアウトして停止
+    if (!ctx) return;
+    setEngine({ throttle: 0, speed: 0, steer: 0, running: false });
+    if (!ready()) return;
+    var t = now() + 0.15; // 小さなファンファーレ（鐘の音、耳に刺さらない）
+    [74, 78, 81, 86].forEach(function (m, i) {
+      tone(m, t + i * 0.16, 1.1, 'chime', i === 3 ? 0.26 : 0.19, 0, seBus, 0.45);
+    });
+    spray(1.0, 0.10, -0.5, 0.5);
+  }
+
+  /* ---------------- ON/OFF・背景停止 ---------------- */
+  function setEnabled(on) {
+    enabled = !!on;
+    if (!ctx) return enabled;
+    if (!enabled) {
+      if (eng) { // 常駐音を即座に止める（BGMの再生状態は覚えておく）
+        var t = now();
+        eng.gain.gain.setTargetAtTime(0, t, 0.03);
+        eng.splashGain.gain.setTargetAtTime(0, t, 0.03);
+        eng.waterGain.gain.setTargetAtTime(0, t, 0.03);
+        eng.airGain.gain.setTargetAtTime(0, t, 0.03);
+      }
+      splashLevel = 0;
+      ctx.suspend();
+    } else if (!autoSuspended) {
+      ctx.resume().then(function () {
+        if (playing) { nextStepTime = Math.max(nextStepTime, now() + 0.06); schedulerTick(); }
+      });
+    }
+    return enabled;
+  }
+
+  function onVisibility() {
+    if (!ctx) return;
+    if (document.hidden) { autoSuspended = true; ctx.suspend(); } // 背景・画面ロックで全停止
+    else {
+      autoSuspended = false;
+      if (enabled) ctx.resume().then(function () {
+        if (playing) { nextStepTime = Math.max(nextStepTime, now() + 0.06); schedulerTick(); }
+      });
+    }
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', onVisibility);
+    global.addEventListener('pagehide', function () {
+      if (ctx) { autoSuspended = true; ctx.suspend(); }
+    });
+    global.addEventListener('pageshow', onVisibility);
+  }
+
+  var api = {
+    init: init,
+    startStage: startStage,
+    setStage: startStage,
+    stopBgm: stopBgm,
+    goal: goal,
+    setEngine: setEngine,
+    monkeySuccess: monkeySuccess,
+    rampRumble: rampRumble,
+    jumpTakeoff: jumpTakeoff,
+    jumpLand: jumpLand,
+    buoyHit: buoyHit,
+    checkpoint: checkpoint,
+    setEnabled: setEnabled,
+    toggle: function () { return setEnabled(!enabled); },
+    isEnabled: function () { return enabled; },
+    isPlaying: function () { return playing; },
+    currentStage: function () { return pendingStage || stageNo; }
+  };
+  global.BoatMusic = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
 <script>
 "use strict";
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
@@ -47,245 +2998,148 @@ let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
-const WORLD={w:2600,h:1500};
-// checkpoints: pass within r of (x,y). buoy drawn offset so you go around it.
-const CPS=[
- {x:560,y:470,label:'🚩 スラローム',sub:'光るブイの横を通ろう',buoy:[560,620]},
- {x:830,y:1030,buoy:[830,880]},
- {x:1100,y:470,buoy:[1100,620]},
- {x:1370,y:1030,buoy:[1370,880]},
- // figure 8 around two buoys
- {x:1620,y:430,label:'♾️ 8の字',sub:'2つのブイを8の字に回ろう',buoy:[1620,610]},
- {x:1790,y:750,buoy:[1620,610]},
- {x:1620,y:1070,buoy:[1620,890]},
- {x:1450,y:750,buoy:[1620,890]},
- {x:1620,y:430,buoy:[1620,610]},
- {x:1740,y:750,r:75,label:'🪽 ジャンプ！',sub:'台にまっすぐ・速く入ろう'},
- // jump
- {x:2050,y:750,jump:true},
- // stop box
- {x:2380,y:750,label:'🅿️ 枠の中で停止',sub:'枠に入ってピタッと止まろう',stop:true},
-];
-const RAMP={x:1980,y:750,w:150,h:230};
-const BOX={x:2380,y:750,w:230,h:210};
+const COURSE=BGPhysics.COURSE,WORLD=COURSE.WORLD,CPS=COURSE.CPS,RAMP=COURSE.RAMP,BOX=COURSE.BOX;
 let buoys=[];
 function buildBuoys(){buoys=[];const seen=new Set();
  for(const c of CPS){if(!c.buoy)continue;const k=c.buoy.join(',');if(seen.has(k))continue;seen.add(k);
-  buoys.push({x:c.buoy[0],y:c.buoy[1],r:26,wob:0,cool:0});}
- // barrier line under jump arc (must fly over)
- for(let y=430;y<=1070;y+=107)buoys.push({x:2160,y,r:26,wob:0,cool:0,barrier:true});
+  buoys.push({x:c.buoy[0],y:c.buoy[1],r:26,wob:0,touch:false});}
+ for(const b of COURSE.WALL_BUOYS)buoys.push({x:b.x,y:b.y,r:b.r,wob:0,touch:false,wall:b.wall});
+ for(let y=430;y<=1070;y+=107)buoys.push({x:COURSE.BARRIER_X,y,r:26,wob:0,touch:false,barrier:true});
 }
 buildBuoys();
 const boat={x:240,y:750,vx:0,vy:0,a:0,av:0,z:0,vz:0};
-let cp=0,penalty=0,started=false,finished=false,elapsed=0,stopHold=0,air=false,screenGone=false,bgmOn=false,jumped=false;
-let best=0;try{best=+localStorage.getItem('boat-gymkhana-best')||0}catch(e){}if(!isFinite(best))best=0;
-const $=id=>document.getElementById(id);
-function fmt(s){return s.toFixed(2)}
-$('best').textContent=best?fmt(best):'--';
-let msgT=0;function msg(t,c){const m=$('msg');m.textContent=t;m.style.color=c||'#fff';m.style.opacity=1;clearTimeout(msgT);msgT=setTimeout(()=>m.style.opacity=0,1100)}
-function setGoal(){let c=CPS[cp];if(!c)return;
- for(let i=cp;i>=0;i--)if(CPS[i].label){$('goal').innerHTML=CPS[i].label+'<small>'+CPS[i].sub+'</small>';break}}
+let phys=BGPhysics.createPhysState();
+let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right'};
+let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
+let testInput=null;let bgmStage=0;let cp=0,penalty=0,started=false,finished=false,elapsed=0,stopHold=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false;
+const wake=[],splash=[],keys={};
+const STAGE_NUM={normal:1,emerald:2,sunset:3};
+function bestKey(){return 'boat-gymkhana-best-'+settings.stage+'-'+settings.view}
+function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-'+stage+'-'+view);return v>0?v:null}catch(e){return null}}
+function refreshBests(){const b={};for(const s of['normal','emerald','sunset'])b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view))}
 function reset(){boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
- cp=0;penalty=0;started=false;finished=false;elapsed=0;stopHold=0;air=false;jumped=false;wake.length=0;splash.length=0;
- buoys.forEach(b=>{b.wob=0;b.cool=0;b.touch=false});for(const k in inp)inp[k]=0;for(const k in keys)keys[k]=0;document.querySelectorAll('.btn.on').forEach(e=>e.classList.remove('on'));if(screenGone)bgmOn=true;setGoal();updHud()}
-function updHud(){$('time').textContent=fmt(elapsed+penalty);$('pen').textContent='+'+penalty+'秒';const kn=Math.round(Math.hypot(boat.vx,boat.vy)/16);const se=$('spd');se.textContent='⚓'+kn;se.style.color=(cp===11&&kn<=1)?'#7CFC9A':'#fff'}
-// input
-const inp={l:0,r:0,t:0,b:0};
-const ptrs={l:new Set(),r:new Set(),t:new Set(),b:new Set()};
-function bind(id,k){const el=$(id);
- const on=e=>{e.preventDefault();try{el.setPointerCapture(e.pointerId)}catch(_){}ptrs[k].add(e.pointerId);inp[k]=1;el.classList.add('on');audioInit()};
- const off=e=>{ptrs[k].delete(e.pointerId);if(!ptrs[k].size){inp[k]=0;el.classList.remove('on')}};
- el.addEventListener('pointerdown',on);el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('lostpointercapture',off);}
-bind('bl','l');bind('br','r');bind('bt','t');bind('bb','b');
-const keys={};addEventListener('keydown',e=>{if(!screenGone)return;keys[e.key.toLowerCase()]=1;audioInit()});
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0;for(const k in inp)inp[k]=0});
-addEventListener('contextmenu',e=>e.preventDefault());
-document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in inp)inp[k]=0;for(const k in keys)keys[k]=0;if(engGain)engGain.gain.value=0}});
+ phys=BGPhysics.createPhysState();prevMonkeys=0;
+ cp=0;penalty=0;started=false;finished=false;elapsed=0;stopHold=0;air=false;jumped=false;rampSounded=false;
+ wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
+ Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));
+ cs.fullScale=BGPhysics.leanFullScale(W);
+ BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
+function progressOf(){if(finished)return 4;if(cp<11)return 0;if(cp<16)return 1;if(cp<18)return 2;return 3}
+function startGame(s){settings={stage:s.stage,view:s.view,leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
+ reset();playing=true;BoatUI.show('hud');
+ if(window.BoatMusic){BoatMusic.init();const n=STAGE_NUM[settings.stage];if(bgmStage!==n){bgmStage=n;BoatMusic.startStage(n)}}}
+document.addEventListener('boat-ui:start',e=>startGame(e.detail.settings||BoatUI.getSettings()));
+document.addEventListener('boat-ui:retry',()=>startGame(BoatUI.getSettings()));
+document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.getSettings())});
+document.addEventListener('boat-ui:stage',()=>{playing=false;refreshBests();BoatUI.show('select')});
+document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=s0.view;refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
+try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
+document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=s.view;settings.stage=s.stage;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
+BGPhysics.bindControlsDOM(cs,{surface:cv,
+ getBoatScreenPos:()=>settings.view==='firstperson'?{x:W/2,y:H*0.78}:
+   lastCam?{x:(boat.x-lastCam.camX)*lastCam.scale,y:(boat.y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2},
+ onFirstTouch:()=>{if(window.BoatMusic)BoatMusic.init()}});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(window.BoatMusic)BoatMusic.init()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
-$('reset').onclick=()=>{audioInit();reset();msg('最初から！')};
-$('go').onclick=()=>{$('start').style.display='none';screenGone=true;bgmOn=true;audioInit();msg('GO!','#ffd166')};
-// audio (synth, gentle)
-let AC=null,engOsc=null,engGain=null,engFilt=null,soundOn=true,bgmTimer=null,noteI=0;
-function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}
- try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
- engOsc=AC.createOscillator();engOsc.type='sawtooth';engOsc.frequency.value=55;
- engFilt=AC.createBiquadFilter();engFilt.type='lowpass';engFilt.frequency.value=320;
- engGain=AC.createGain();engGain.gain.value=0;
- engOsc.connect(engFilt).connect(engGain).connect(AC.destination);engOsc.start();
- const notes=[262,330,392,330,294,370,440,370];
- bgmTimer=setInterval(()=>{if(!soundOn||document.hidden||!bgmOn)return;
-  const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=notes[noteI++%notes.length];
-  g.gain.setValueAtTime(.035,AC.currentTime);g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.42);
-  o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+.45)},430);}
-function beep(f,d,type,v){if(!AC||!soundOn)return;const o=AC.createOscillator(),g=AC.createGain();
- o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(v||.12,AC.currentTime);
- g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+(d||.18));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.18)+.02)}
-function noiseBurst(d,v,fq){if(!AC||!soundOn)return;const n=AC.sampleRate*d,buf=AC.createBuffer(1,n,AC.sampleRate),ch=buf.getChannelData(0);
- for(let i=0;i<n;i++)ch[i]=(Math.random()*2-1)*(1-i/n);
- const s=AC.createBufferSource();s.buffer=buf;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=fq||900;
- const g=AC.createGain();g.gain.value=v||.15;s.connect(f).connect(g).connect(AC.destination);s.start()}
-$('sound').onclick=()=>{audioInit();soundOn=!soundOn;$('sound').textContent=soundOn?'🔊':'🔇';if(engGain)engGain.gain.value=0};
-const wake=[],splash=[];
-let last=performance.now(),simT=0;
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('contextmenu',e=>e.preventDefault());
+function finish(){finished=true;const total=elapsed+penalty;const prev=getBest(settings.stage,settings.view);
+ const isBest=!prev||total<prev;if(isBest)try{localStorage.setItem(bestKey(),total)}catch(e){}
+ bgmStage=0;if(window.BoatMusic)BoatMusic.goal();
+ BoatUI.setProgress(4);
+ setTimeout(()=>{if(!finished)return;playing=false;
+  BoatUI.setResult({time:total,base:elapsed,penalty,best:isBest?total:prev,isBest,
+   stageLabel:{normal:'通常の海',emerald:'エメラルド南国',sunset:'夕焼けの海'}[settings.stage],
+   viewLabel:settings.view==='firstperson'?'一人称':'真上'});
+  BoatUI.show('result')},900);}
 function step(dt){
- const throttle=finished?0:(inp.t||keys.arrowup||keys.w?1:0)-(inp.b||keys.arrowdown||keys.s?0.55:0);
- const rudder=finished?0:(inp.r||keys.arrowright||keys.d?1:0)-(inp.l||keys.arrowleft||keys.a?1:0);
- if(!started&&throttle>0&&!finished&&screenGone){started=true}
+ BGPhysics.keyInput(cs,keys);
+ const input=testInput?testInput:(playing&&!finished?BGPhysics.updateControls(cs,dt):{lean:0,throttle:0});
+ if(playing&&!started&&input.throttle!==0)started=true;
  if(started&&!finished)elapsed+=dt;
  const fx=Math.cos(boat.a),fy=Math.sin(boat.a);
- if(!air){
-  // thrust along heading only -> heading vs velocity drift naturally
-  const thrust=throttle>0?throttle*255:throttle*170;
-  boat.vx+=fx*thrust*dt;boat.vy+=fy*thrust*dt;
-  const fwd=boat.vx*fx+boat.vy*fy, lat=-boat.vx*fy+boat.vy*fx;
-  // anisotropic water drag: lateral grip stronger but not instant
-  const dragF=Math.exp(-(0.45+Math.abs(fwd)/650)*dt),dragL=Math.exp(-3.2*dt);
-  const nf=fwd*dragF,nl=lat*dragL;
-  boat.vx=fx*nf-fy*nl;boat.vy=fy*nf+fx*nl;
-  // rudder: needs water flow (speed or prop wash); reverse flips feel
-  const flow=clamp(fwd/260,-1,1)+throttle*0.35;
-  boat.av+=rudder*3.9*flow*dt;
-  boat.av*=Math.exp(-3.0*dt);
- }else{
-  boat.vz-=900*dt;boat.z+=boat.vz*dt;
-  if(boat.z<=0){boat.z=0;air=false;noiseBurst(.35,.22,700);beep(180,.15,'sine',.08);
-   for(let i=0;i<26;i++)splash.push({x:boat.x,y:boat.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.6});
-   msg('着水！','#aee9ff')}
- }
- boat.a+=boat.av*dt;
- boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
- boat.x=clamp(boat.x,50,WORLD.w-50);boat.y=clamp(boat.y,50,WORLD.h-50);
+ if(!air){BGPhysics.stepBoat(boat,input,phys,dt);
+  boat.x=clamp(boat.x,50,WORLD.w-50);boat.y=clamp(boat.y,50,WORLD.h-50);
+ }else{boat.vz-=900*dt;boat.z+=boat.vz*dt;boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
+  if(boat.z<=0){boat.z=0;air=false;if(window.BoatMusic)BoatMusic.jumpLand();
+   for(let i=0;i<26;i++)splash.push({x:boat.x,y:boat.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.6})}}
  const sp=hyp(boat.vx,boat.vy);
- // wake
+ if(phys.monkeys>prevMonkeys){prevMonkeys=phys.monkeys;if(window.BoatMusic)BoatMusic.monkeySuccess(phys.dir||1)}
  if(sp>40&&!air)wake.push({x:boat.x-fx*34,y:boat.y-fy*34,l:1.4,s:8+sp*.03});
+ if(wake.length>260)wake.splice(0,wake.length-260);
  for(let i=wake.length-1;i>=0;i--){wake[i].l-=dt;wake[i].s+=22*dt;if(wake[i].l<=0)wake.splice(i,1)}
  for(let i=splash.length-1;i>=0;i--){const p=splash[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0)splash.splice(i,1)}
- // buoys
- for(const b of buoys){b.wob=Math.max(0,b.wob-dt*2);b.cool=Math.max(0,b.cool-dt);
+ for(const b of buoys){b.wob=Math.max(0,b.wob-dt*2);
   if(air)continue;const d=hyp(boat.x-b.x,boat.y-b.y);
   if(d>b.r+44)b.touch=false;
   if(d<b.r+24){const nx=(boat.x-b.x)/(d||1),ny=(boat.y-b.y)/(d||1);
    boat.x=b.x+nx*(b.r+24);boat.y=b.y+ny*(b.r+24);
    const vn=boat.vx*nx+boat.vy*ny;if(vn<0){boat.vx-=1.5*vn*nx;boat.vy-=1.5*vn*ny}
-   if(!b.touch){boat.vx*=.78;boat.vy*=.78;b.wob=1;
-    if(started&&!finished){penalty+=3;msg('ブイ接触 +3秒','#ffd166');beep(160,.25,'square',.1);noiseBurst(.2,.16,500)}}
+   if(!b.touch){boat.vx*=.78;boat.vy*=.78;b.wob=1;phys.invalid=true;
+    if(started&&!finished){penalty+=3;BoatUI.setPenalty(penalty);if(window.BoatMusic)BoatMusic.buoyHit()}}
    b.touch=true}}
- // ramp
- if(!air&&cp===10&&boat.x>RAMP.x+18&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
-  if(sp>185&&fx>0.55){air=true;jumped=true;boat.vz=360+sp*.42;msg('ジャンプ！','#ffd166');beep(520,.3,'sine',.12);noiseBurst(.3,.14,1200)}
- }
- // checkpoints
  const c=CPS[cp];
+ if(!air&&c&&c.jump&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
+  if(!rampSounded&&sp>120){rampSounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
+  if(boat.x>RAMP.x+18&&sp>185&&fx>0.55){air=true;jumped=true;boat.vz=360+sp*.42;
+   if(window.BoatMusic)BoatMusic.jumpTakeoff()}}
  if(c&&started&&!finished){
-  if(c.stop){
-   const inBox=Math.abs(boat.x-BOX.x)<BOX.w/2-26&&Math.abs(boat.y-BOX.y)<BOX.h/2-26;
-   if(inBox&&sp<26&&!air){stopHold+=dt;if(stopHold>0.8)finish()}
-   else stopHold=0;
-  }else if(c.jump){
-   if(jumped&&boat.x>2230){cp++;setGoal();msg('🅿️ 止まれ！')}
-  }else if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){
-   cp++;setGoal();beep(880,.14,'sine',.1);
-   if(cp===4)msg('♾️ 8の字！');else if(cp===9)msg('🪽 ジャンプ台へ！');
-  }
- }
- // engine sound
- if(AC&&engGain){const on=soundOn&&started&&!finished;
-  engGain.gain.setTargetAtTime(on?0.015+Math.abs(throttle)*0.05+sp/9000:0,AC.currentTime,.08);
-  engOsc.frequency.setTargetAtTime(52+Math.abs(throttle)*46+sp*.05,AC.currentTime,.08);
-  engFilt.frequency.setTargetAtTime(280+Math.abs(throttle)*520,AC.currentTime,.1)}
- updHud();
+  if(c.stop){const inBox=Math.abs(boat.x-BOX.x)<BOX.w/2-26&&Math.abs(boat.y-BOX.y)<BOX.h/2-26;
+   if(inBox&&sp<26&&!air){stopHold+=dt;if(stopHold>0.8)finish()}else stopHold=0;
+  }else if(c.jump){if(jumped&&boat.x>COURSE.BARRIER_X+70){cp++;BoatUI.setProgress(progressOf())}}
+  else if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){cp++;BoatUI.setProgress(progressOf());
+   if(window.BoatMusic)BoatMusic.checkpoint()}}
+ if(window.BoatMusic)BoatMusic.setEngine({throttle:input.throttle,speed:clamp(sp/320,0,1),
+  steer:input.lean,running:playing&&started&&!finished,airborne:air});
+ BoatUI.setTime(elapsed+penalty);
+ BoatUI.setLever(cs.lever);
+ BoatUI.setSwipe({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null});
 }
-function finish(){finished=true;bgmOn=false;const total=elapsed+penalty;
- const isBest=!best||total<best;if(isBest){best=total;try{localStorage.setItem('boat-gymkhana-best',best)}catch(e){};$('best').textContent=fmt(best)}
- msg('🏁 '+fmt(total)+'秒'+(isBest?' BEST!':''),'#ffd166');
- [523,659,784,1047].forEach((f,i)=>setTimeout(()=>beep(f,.35,'triangle',.14),i*130));
- $('goal').innerHTML='🏁 ゴール！<small>↺でもう一度</small>'}
-// drawing
 function draw(){
- const scale=clamp(Math.min(W/980,H/640),0.42,1.15);
- const camX=clamp(boat.x-W/scale/2,0,Math.max(0,WORLD.w-W/scale));
- const camY=clamp(boat.y-H/scale/2,0,Math.max(0,WORLD.h-H/scale));
- const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0a6ea8');g.addColorStop(1,'#064a78');
- ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- ctx.save();ctx.scale(scale,scale);ctx.translate(-camX,-camY);
- // water sparkles (world-anchored)
- ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=3;ctx.lineCap='round';
- const x0=Math.floor(camX/130)*130,y0=Math.floor(camY/110)*110;
- for(let x=x0;x<camX+W/scale+130;x+=130)for(let y=y0;y<camY+H/scale+110;y+=110){
-  const o=Math.sin(simT*1.4+x*.01+y*.013)*10;
-  ctx.beginPath();ctx.arc(x+o,y,26,Math.PI*1.08,Math.PI*1.55);ctx.stroke()}
- // course guide dots to next cp
  const c=CPS[cp];
- if(c&&!finished){ctx.fillStyle='rgba(255,209,102,.75)';
-  const d=hyp(c.x-boat.x,c.y-boat.y),n=Math.floor(d/64);
-  for(let i=1;i<n;i++){const t=i/(n||1);ctx.beginPath();
-   ctx.arc(boat.x+(c.x-boat.x)*t,boat.y+(c.y-boat.y)*t,6,0,7);ctx.fill()}
-  // target ring
-  ctx.strokeStyle='#ffd166';ctx.lineWidth=6;ctx.setLineDash([16,12]);ctx.lineDashOffset=-simT*40;
-  ctx.beginPath();ctx.arc(c.x,c.y,c.stop?70:(c.r||120),0,7);ctx.stroke();ctx.setLineDash([])}
- // start line
- ctx.fillStyle='rgba(255,255,255,.8)';
- for(let i=0;i<8;i++)if(i%2===0)ctx.fillRect(300,620+i*32,26,32);
- // ramp
- ctx.save();ctx.translate(RAMP.x,RAMP.y);
- ctx.fillStyle='#8a5a33';ctx.fillRect(-RAMP.w/2,-RAMP.h/2,RAMP.w,RAMP.h);
- ctx.fillStyle='#c98a4b';for(let i=-2;i<3;i++)ctx.fillRect(-RAMP.w/2,i*38-14,RAMP.w,26);
- ctx.fillStyle='#ffd166';ctx.beginPath();ctx.moveTo(10,-46);ctx.lineTo(58,0);ctx.lineTo(10,46);ctx.lineTo(10,18);ctx.lineTo(-40,18);ctx.lineTo(-40,-18);ctx.lineTo(10,-18);ctx.closePath();ctx.fill();
- ctx.restore();
- // stop box
- ctx.strokeStyle=stopHold>0?'#7CFC9A':'#fff';ctx.lineWidth=8;ctx.setLineDash([26,16]);
- ctx.strokeRect(BOX.x-BOX.w/2,BOX.y-BOX.h/2,BOX.w,BOX.h);ctx.setLineDash([]);
- ctx.fillStyle='#fff';ctx.font='900 64px system-ui';ctx.textAlign='center';ctx.fillText('P',BOX.x,BOX.y+22);
- if(stopHold>0){ctx.fillStyle='rgba(124,252,154,.9)';ctx.fillRect(BOX.x-BOX.w/2,BOX.y-BOX.h/2-26,BOX.w*clamp(stopHold/.8,0,1),14)}
- // wake
- for(const p of wake){ctx.fillStyle=`rgba(255,255,255,${.28*p.l/1.4})`;
-  ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}
- // buoys
- for(const b of buoys){const wob=Math.sin(simT*14)*b.wob*7;
-  ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(b.x+5,b.y+9,b.r,b.r*.55,0,0,7);ctx.fill();
-  ctx.fillStyle=b.barrier?'#ff8c42':'#e63946';ctx.beginPath();ctx.arc(b.x+wob,b.y,b.r,0,7);ctx.fill();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(b.x+wob,b.y-4,b.r*.52,0,7);ctx.fill();
-  ctx.fillStyle=b.barrier?'#ff8c42':'#e63946';ctx.beginPath();ctx.arc(b.x+wob,b.y-8,b.r*.26,0,7);ctx.fill()}
- // splash
- ctx.fillStyle='rgba(255,255,255,.9)';
- for(const p of splash){ctx.beginPath();ctx.arc(p.x,p.y,5,0,7);ctx.fill()}
- // boat shadow + boat (z = jump height)
- const zs=1+boat.z/260;
- ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();
- ctx.ellipse(boat.x+10+boat.z*.25,boat.y+16+boat.z*.3,52,24,boat.a,0,7);ctx.fill();
- ctx.save();ctx.translate(boat.x,boat.y-boat.z*.55);ctx.rotate(boat.a);ctx.scale(zs,zs);
- // hull top-down, bow +x
- ctx.beginPath();ctx.moveTo(58,0);ctx.quadraticCurveTo(34,-30,-6,-30);ctx.lineTo(-44,-24);
- ctx.quadraticCurveTo(-54,0,-44,24);ctx.lineTo(-6,30);ctx.quadraticCurveTo(34,30,58,0);ctx.closePath();
- ctx.fillStyle='#f4f7f9';ctx.fill();ctx.lineWidth=5;ctx.strokeStyle='#c62f3b';ctx.stroke();
- ctx.beginPath();ctx.moveTo(44,0);ctx.quadraticCurveTo(26,-19,-2,-19);ctx.lineTo(-34,-15);
- ctx.quadraticCurveTo(-40,0,-34,15);ctx.lineTo(-2,19);ctx.quadraticCurveTo(26,19,44,0);ctx.closePath();
- ctx.fillStyle='#2a9d8f';ctx.fill();
- ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(-8,0,12,0,7);ctx.fill(); // driver helmet
- ctx.fillStyle='#223';ctx.fillRect(-58,-9,14,18); // outboard
- ctx.restore();
- // velocity arrow (drift visible)
- const sp=hyp(boat.vx,boat.vy);
- if(sp>60&&!finished){ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=5;ctx.lineCap='round';
-  const vx=boat.x+boat.vx*.34,vy=boat.y+boat.vy*.34;
-  ctx.beginPath();ctx.moveTo(boat.x,boat.y);ctx.lineTo(vx,vy);ctx.stroke();
-  const aa=Math.atan2(boat.vy,boat.vx);ctx.beginPath();
-  ctx.moveTo(vx,vy);ctx.lineTo(vx-Math.cos(aa-.45)*20,vy-Math.sin(aa-.45)*20);
-  ctx.moveTo(vx,vy);ctx.lineTo(vx-Math.cos(aa+.45)*20,vy-Math.sin(aa+.45)*20);ctx.stroke()}
- ctx.restore();
- // minimap
- const mw=Math.min(150,W*.2),mh=mw*WORLD.h/WORLD.w,mx=12,my=78;
- ctx.fillStyle='rgba(3,32,54,.62)';ctx.beginPath();if(ctx.roundRect)ctx.roundRect(mx,my,mw,mh,10);else ctx.rect(mx,my,mw,mh);ctx.fill();
- const sx=mw/WORLD.w,sy=mh/WORLD.h;
- ctx.fillStyle='#e63946';for(const b of buoys){ctx.beginPath();ctx.arc(mx+b.x*sx,my+b.y*sy,2.4,0,7);ctx.fill()}
- if(c){ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx+c.x*sx,my+c.y*sy,6+Math.sin(simT*5)*1.5,0,7);ctx.stroke()}
- ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+boat.x*sx,my+boat.y*sy,4.5,0,7);ctx.fill();
+ for(const b of buoys)b.next=!!(c&&c.buoy&&b.x===c.buoy[0]&&b.y===c.buoy[1]);
+ const state={stage:settings.stage,time:simT,boat,buoys,ramp:RAMP,box:BOX,wake,splash,
+  target:c&&!finished?{x:c.x,y:c.y,r:c.stop?70:(c.r||120)}:null,
+  stopHold:clamp(stopHold/0.8,0,1),world:WORLD,
+  roll:cs.lean*0.28,pitch:phys.trim*0.05,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg};
+ if(settings.view==='firstperson'&&playing)BoatGraphics.drawFirstPerson(ctx,W,H,state);
+ else lastCam=BoatGraphics.drawTopDown(ctx,W,H,state)||lastCam;
+ if(settings.view==='firstperson'&&playing){ // minimap (small)
+  const mw=Math.min(150,W*.2),mh=mw*WORLD.h/WORLD.w,mx=12,my=64;
+  ctx.fillStyle='rgba(3,32,54,.55)';ctx.beginPath();
+  if(ctx.roundRect)ctx.roundRect(mx,my,mw,mh,10);else ctx.rect(mx,my,mw,mh);ctx.fill();
+  const sx=mw/WORLD.w,sy=mh/WORLD.h;
+  ctx.fillStyle='#e63946';for(const b of buoys){ctx.beginPath();ctx.arc(mx+b.x*sx,my+b.y*sy,2.2,0,7);ctx.fill()}
+  if(c){ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx+c.x*sx,my+c.y*sy,6+Math.sin(simT*5)*1.5,0,7);ctx.stroke()}
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+boat.x*sx,my+boat.y*sy,4.5,0,7);ctx.fill();
+ }
 }
+let last=performance.now();
 function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;simT+=dt;
- // fixed-ish substeps for stable physics
- const n=2;for(let i=0;i<n;i++)step(dt/n);
+ if(playing){step(dt/2);step(dt/2)}else if(window.BoatMusic)BoatMusic.setEngine({throttle:0,speed:0,steer:0,running:false,airborne:false});
  draw();requestAnimationFrame(frame)}
-reset();if(typeof location!=='undefined'&&location.hash==='#shot'){$('start').style.display='none';boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;setGoal()}requestAnimationFrame(frame);
-// expose for tests
-window.__bg={boat,CPS,step,reset,get cp(){return cp},get penalty(){return penalty},get air(){return air},get finished(){return finished},get elapsed(){return elapsed},inp,set screenGone(v){screenGone=v}};
-</script></body></html>
+{const s0=BoatUI.getSettings();settings={stage:s0.stage,view:s0.view,leanOrigin:s0.leanOrigin,leverSide:s0.leverSide};}reset();refreshBests();
+if(location.hash==='#shot'){settings.stage=new URLSearchParams(location.search).get('stage')||'normal';
+ settings.view=new URLSearchParams(location.search).get('view')||'topdown';
+ playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud')}
+requestAnimationFrame(frame);
+// play counter (standard equipment)
+(function(){const SB_URL='https://dyclzavipuynrpaqaxje.supabase.co';
+ const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Y2x6YXZpcHV5bnJwYXFheGplIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzODk2NzIsImV4cCI6MjExMTk2NTY3Mn0.GwrsPCGrNlZVSmiT2WVqwu2qpRjnQ5J7ogKU0xf4stQ';
+ const call=fn=>{const ac=('AbortController' in window)?new AbortController():null;
+  const to=ac?setTimeout(()=>ac.abort(),6000):0;
+  return fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',signal:ac?ac.signal:undefined,
+  headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},
+  body:JSON.stringify({p_app:'boat-gymkhana'})}).then(r=>{clearTimeout(to);
+   if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(n=>{if(typeof n!=='number')throw new Error('bad');return n})};
+ call('app_hit').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)})
+  .catch(()=>call('app_get').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)}).catch(()=>{}));})();
+if(location.hash.includes('test'))window.__bg={boat,CPS,step,reset,get cp(){return cp},get penalty(){return penalty},
+ get air(){return air},get finished(){return finished},get elapsed(){return elapsed},
+ get cs(){return cs},get phys(){return phys},BGPhysics,
+ startGame,settings:()=>settings,setTestInput:v=>{testInput=v},setPlaying:v=>{playing=v}};
+
+</script>
+</body></html>
