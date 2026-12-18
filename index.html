@@ -5988,7 +5988,7 @@ function refreshBests(){const b={};for(const s of STAGE_ORDER)b[s]=getBest(s,set
 function reset(){applyCourse(settings.stage);runId++;finishAt=0;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
  boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
  phys=BGPhysics.createPhysState();prevMonkeys=0;
- cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;RAMPS.forEach(r=>r._sounded=false);ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
+ cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;RAMPS.forEach(r=>{r._sounded=false;r._latched=false});ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));clearScreenLock();
  prevPortraitCam=null;if(BoatUI.setPortConfirm)BoatUI.setPortConfirm(false);if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
@@ -6150,12 +6150,22 @@ function step(dt){
      BoatUI.setPenalty(penalty);if(window.BoatMusic)BoatMusic.buoyHit()}}
    b.touch=true}}
  const c=CPS[cp];
- for(const rp of RAMPS){if(boat.x<rp.x-180)rp._sounded=false;
+ for(const rp of RAMPS){if(boat.x<rp.x-180){rp._sounded=false;rp._latched=false}if(boat.x>rp.x+220)rp._latched=false;
   /* 最終台はジムカーナではjump CPのときだけ(早すぎるゴール防止)。中継台とクルージングは常時跳べるがゴールにならない */
   const usable=settings.mode==='cruise'||!rp.final||(c&&c.jump);
-  if(!air&&!finished&&usable&&boat.x>rp.x-60&&boat.x<rp.x+rp.w/2+26&&Math.abs(boat.y-rp.y)<rp.h/2){
+  /* 中継台は本番ヘアピン直後(CP9から300〜350px)にあるため、最終台と同じ厳しい判定
+     (73km/h・船首ほぼ真東・台中心±115)だと実走の進入速度/角度/横ずれで素通りして
+     「機能しない」になる。中継だけ緩める: 54km/h・東向き成分で判定(ドリフト中も可)・
+     横は台の縁+36まで・台の中央手前で飛び出す。横入り/逆走は東向き成分で弾く。
+     最終台(ゴール判定)は従来どおり厳しいまま。 */
+  const mid=rp.mid;
+  if(!air&&!finished&&usable&&boat.x>rp.x-(mid?80:60)&&boat.x<rp.x+rp.w/2+(mid?40:26)&&Math.abs(boat.y-rp.y)<rp.h/2+(mid?36:0)){
    if(!rp._sounded&&sp>132){rp._sounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
-   if(boat.x>rp.x+18&&sp>203.5&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>154){air=true;jumped=true;boat.vz=(rp.vz0??396)+sp*(rp.vzK??.42);
+   /* _latched: 低速離陸(vx140〜153)では着水点が判定ゾーン内に残り同フレーム再離陸する
+      二段跳ね防止。台から離れる(x<台-180 or x>台+220)と解除し、再接近ではまた跳べる */
+   const jumpOk=mid?(!rp._latched&&boat.x>rp.x-20&&sp>150&&fx>0.3&&boat.vx>105)
+     :(boat.x>rp.x+18&&sp>203.5&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>154);
+   if(jumpOk){air=true;jumped=true;if(mid)rp._latched=true;boat.vz=(rp.vz0??396)+Math.max(sp,mid?190:0)*(rp.vzK??.42);
     if(rp.final&&settings.mode==='gymkhana'){goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}
     else if(window.BoatMusic&&BoatMusic.jumpTakeoff)BoatMusic.jumpTakeoff();break}}}
  if(settings.mode==='gymkhana'&&c&&started&&!finished&&!c.jump){
