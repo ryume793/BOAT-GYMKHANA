@@ -23,19 +23,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   画面遷移: BoatUI.show('title'|'select'|'hud'|'result')
   設定取得: BoatUI.getSettings() -> {stage, view, origin, lever, leanOrigin, leverSide}
             stage: normal|emerald|sunset（描画班と同名）/ view: topdown|oblique（旧firstpersonはobliqueへ移行）
-            origin=leanOrigin: center|floating / lever=leverSide: left|right
+            origin=leanOrigin: center（レバー中心）|floating（触点） / lever=leverSide: left|right
             （localStorage: boat-gymkhana-ui と操作班の boat-gymkhana-controls 両方へ保存）
   イベント（#bg-uiから bubbles。preventDefault()で既定の画面遷移を止められる）:
     boat-ui:title-tap / boat-ui:start / boat-ui:retry / boat-ui:stage
     boat-ui:restart / boat-ui:sound {on} / boat-ui:settings {settings}
-  レバー／起点リングは表示専用（pointer-events:none）。入力は操作班が canvas で受け、
-  BoatUI.setLever(cs.lever) / setSwipe({x:cs.originX, y:cs.originY, active}) で反映する。
+  操舵・スロットル表示は表示専用（pointer-events:none）。入力は操作班が canvas で受け、
+  BoatUI.setLever(cs.lever) / setSteer(cs.steerKnob) で反映する。
   レバー位置・寸法は操作班 leverRect（64幅×画面高46%・下端12%）にセーフエリア分だけ内側。
   表示更新: BoatUI.setTime(秒) / setBest(秒|null) / setPenalty(秒)（0で消える）
             BoatUI.setProgress(0..3)（現在区間。3で全完了）
             BoatUI.setBests({normal, emerald, sunset})（カード下BEST。視点別に呼び直す）
             BoatUI.setResult({time, base, penalty, best, isBest, stageLabel, viewLabel})
-            BoatUI.setLever(-1..1) / setSwipe({x, y, active})（起点リング位置px・省略で船中心）
+            BoatUI.setLever(-1..1) / setSteer(-1..1)（操舵ノブ位置・ハンドル連動回転）
             BoatUI.setPlayCount(人数)（遊んだ人数カウンタ側から入れる）
 -->
 <style>
@@ -170,18 +170,59 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-hud-btns button.is-off::after{content:"";position:absolute;left:7px;right:7px;top:50%;height:3px;border-radius:2px;
   background:var(--red);transform:rotate(-38deg)}
 
-/* スワイプ起点リング（船中心＝下中央固定／浮動＝setSwipeで移動） */
-.bg-swipe{position:absolute;left:50%;bottom:calc(var(--sab) + 30px);width:46px;height:46px;margin:-23px 0 0 -23px;
-  border:3px dashed rgba(255,255,255,.75);border-radius:50%;opacity:0;transition:opacity .15s}
-.bg-swipe.is-active{opacity:.95}
-.bg-swipe::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px;
-  border-radius:50%;background:rgba(255,255,255,.9)}
-.bg-swipe i{position:absolute;top:50%;transform:translateY(-50%);font-style:normal;font-size:15px;
-  color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.6)}
-.bg-swipe i:first-child{right:calc(100% + 7px)}
-.bg-swipe i:last-child{left:calc(100% + 7px)}
-#bg-ui[data-origin="floating"] .bg-swipe{border-style:solid;opacity:.45}
-#bg-ui[data-origin="floating"] .bg-swipe.is-active{opacity:.95}
+/* 操舵左右レバー＋連動ハンドル表示（スロットルの反対側） */
+.bg-steer-panel{position:absolute;z-index:6;pointer-events:none;
+  --steer-panel-w:calc(clamp(64px,11dvw,110px)*2 + 44px);
+  --steer-travel:calc((var(--steer-panel-w) - 44px)/2);
+  --bg-steer-v:0;--bg-steer-abs:0;--bg-steer-c:#7fd4ff;
+  --steer-panel-h:min(186px,calc(100dvh - 104px));width:var(--steer-panel-w);height:var(--steer-panel-h);
+  bottom:max(12dvh,var(--sab));border-radius:22px;
+  background:linear-gradient(180deg,rgba(8,44,74,.90),rgba(5,30,54,.94));
+  border:2px solid rgba(201,162,75,.65);box-shadow:0 10px 24px rgba(0,0,0,.35);
+  display:none;flex-direction:column;align-items:center;padding:10px 8px 10px}
+#bg-ui[data-screen="hud"] .bg-steer-panel{display:flex}
+#bg-ui[data-lever="right"] .bg-steer-panel{left:var(--sal)}
+#bg-ui[data-lever="left"] .bg-steer-panel{right:var(--sar)}
+.bg-steer-arrows{position:relative;width:100%;height:18px;flex:0 0 18px}
+.bg-steer-arrows .bg-sa{position:absolute;top:0;font-size:15px;font-weight:900;letter-spacing:-3px;
+  color:rgba(255,255,255,.38);transition:color .08s,opacity .08s}
+.bg-steer-arrows .bg-sa-l{left:12px}.bg-steer-arrows .bg-sa-r{right:12px}
+.bg-steer-panel.is-left .bg-sa-l,.bg-steer-panel.is-right .bg-sa-r{color:var(--bg-steer-c)}
+.bg-steer-panel.is-left.level-1 .bg-sa-l,.bg-steer-panel.is-right.level-1 .bg-sa-r{opacity:.72}
+.bg-steer-detent{position:absolute;left:50%;top:0;transform:translateX(-50%);
+  color:rgba(255,255,255,.8);font-size:13px;line-height:1}
+.bg-steer-slider{position:relative;width:100%;height:48px;flex:0 0 48px}
+.bg-steer-track{position:absolute;left:10px;right:10px;top:50%;height:14px;margin-top:-7px;border-radius:7px;
+  background:linear-gradient(90deg,rgba(232,56,47,.42),rgba(127,212,255,.28) 38%,rgba(255,255,255,.34) 50%,rgba(127,212,255,.28) 62%,rgba(232,56,47,.42));
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.55)}
+.bg-steer-fill{position:absolute;left:50%;top:50%;width:var(--steer-travel);height:10px;margin-top:-5px;
+  border-radius:5px;background:var(--bg-steer-c);transform-origin:0 50%;
+  transform:scaleX(var(--bg-steer-v));box-shadow:0 0 10px var(--bg-steer-c)}
+.bg-steer-center{position:absolute;left:50%;top:7px;bottom:7px;width:3px;margin-left:-1.5px;
+  border-radius:2px;background:rgba(255,255,255,.92)}
+.bg-steer-ticks{position:absolute;left:50%;top:39px;width:0;height:0}
+.bg-steer-ticks i{position:absolute;top:0;width:3px;margin-left:-1.5px;border-radius:2px;
+  background:rgba(255,255,255,.62)}
+.bg-steer-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ff8a7a,var(--red) 62%,#a81c14);
+  border:3px solid #fff;box-shadow:0 5px 14px rgba(0,0,0,.45),0 0 calc(var(--bg-steer-abs)*16px) var(--bg-steer-c);
+  transform:translateX(calc(var(--bg-steer-v)*var(--steer-travel))) scale(calc(1 + var(--bg-steer-abs)*.04))}
+.bg-steer-knob::before,.bg-steer-knob::after{content:"";position:absolute;top:9px;bottom:9px;width:4px;border-radius:2px;
+  background:rgba(255,255,255,.55)}
+.bg-steer-knob::before{left:12px}.bg-steer-knob::after{right:12px}
+.bg-steer-knob i{position:absolute;left:50%;top:9px;bottom:9px;width:4px;margin-left:-2px;border-radius:2px;
+  background:rgba(255,255,255,.55)}
+.bg-steer-panel.is-detent .bg-steer-knob{border-color:var(--gold)}
+.bg-steer-rack{position:relative;width:calc(var(--steer-travel)*2);height:12px;flex:0 0 12px;
+  border-top:2px solid rgba(201,162,75,.75)}
+.bg-steer-rack i{position:absolute;left:50%;top:-2px;width:2px;height:10px;margin-left:-1px;
+  background:rgba(255,255,255,.75);transform:translateX(calc(var(--bg-steer-v)*var(--steer-travel)))}
+.bg-steer-wheel{position:relative;margin-top:auto;width:min(122px,calc(100% - 28px),calc(var(--steer-panel-h) - 98px));aspect-ratio:1}
+.bg-steer-wheel::before{content:"▽";position:absolute;left:50%;top:-15px;transform:translateX(-50%);
+  color:rgba(255,255,255,.75);font-size:12px;line-height:1}
+.bg-steer-wheel svg{display:block;width:100%;height:100%;
+  filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
+.bg-steer-rotor{transform-origin:50% 50%;transform:rotate(calc(var(--bg-steer-v)*100deg))}
 
 /* スロットルレバー（左右切替） */
 .bg-lever{position:absolute;bottom:max(12dvh,var(--sab));width:64px;height:min(190px,46dvh);border-radius:20px;
@@ -232,12 +273,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 @media (orientation:portrait){
   /* 真上・縦: デッキ中央スロット（ハンドルとレバーの間） */
   #bg-ui[data-screen="hud"] .bg-speed{
-    width:min(96px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-handle-d) - 86px));
+    width:min(88px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
     height:auto;aspect-ratio:1;top:calc(100dvh - var(--bgp-deck-h) + 18px);right:auto;
-    left:calc((var(--sal) + var(--bgp-handle-d) + 100dvw - var(--sar) - 76px) / 2);
+    left:calc((var(--sal) + var(--bgp-steer-w) + 100dvw - var(--sar) - 76px) / 2);
     transform:translateX(-50%)}
   #bg-ui[data-screen="hud"][data-lever="left"] .bg-speed{
-    left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-handle-d)) / 2)}
+    left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-steer-w)) / 2)}
   #bg-ui[data-screen="hud"] .bg-speed-num{font-size:36px}
 }
 @media (orientation:portrait){
@@ -251,7 +292,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 }
 @media (orientation:portrait) and (max-height:700px){
   #bg-ui[data-screen="hud"] .bg-speed{
-    width:76px;height:76px;top:calc(100dvh - var(--bgp-deck-h) + 10px)}
+    width:min(76px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
+    height:auto;aspect-ratio:1;top:calc(100dvh - var(--bgp-deck-h) + 10px)}
   #bg-ui[data-screen="hud"] .bg-speed-num{font-size:28px}
 }
 
@@ -507,7 +549,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 
 
 /* 縦追加要素は既定で非表示 */
-.bgp-deck,.bgp-minimap,.bgp-arrow,.bgp-origin,.bgp-hint{display:none}
+.bgp-deck,.bgp-minimap,.bgp-arrow{display:none}
+.bgp-hint{display:none;position:absolute;left:50%;bottom:calc(var(--sab) + 10px);
+  transform:translateX(-50%);padding:8px 18px;border-radius:999px;white-space:nowrap;
+  background:rgba(6,38,66,.92);border:2px solid var(--gold);
+  font-size:15px;font-weight:900;pointer-events:none;z-index:9}
+#bg-ui[data-screen="hud"] .bgp-hint.is-on{display:block}
 
 @media (orientation:portrait){
   /* 縦HUDレイアウト（真上・斜め上共通）。オーバーレイ案内は消す */
@@ -516,10 +563,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     --sal:max(20px,env(safe-area-inset-left)); --sar:max(20px,env(safe-area-inset-right));
     --sat:max(12px,env(safe-area-inset-top));  --sab:max(10px,env(safe-area-inset-bottom));
     --bgp-deck-h:clamp(248px,34.2dvh,288px);
-    --bgp-handle-d:clamp(144px,20dvh,168px);
+    --bgp-steer-w:min(172px,calc(100dvw - var(--sal) - var(--sar) - 132px));
     --bgp-lever-h:clamp(168px,23.3dvh,196px);
     --bgp-lever-w:76px;
-    --bgp-lean:0;
+    
   }
 
   /* --- 上部HUD：1段目=タイム計器＋音/リスタート、2段目=進行＋ミニマップ --- */
@@ -556,44 +603,29 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     align-items:center;justify-content:center}
   .bgp-arrow svg{transform:rotate(var(--bgp-arrow-a,0deg))}
 
-  /* 起点リング（現行 .bg-swipe の縦版。デッキ内では出さない＝JS側で制御） */
-  #bg-ui[data-screen="hud"] .bg-swipe{display:none}
-  #bg-ui[data-screen="hud"] .bgp-origin{
-    display:block;position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;
-    border:3px dashed rgba(255,255,255,.8);border-radius:50%;opacity:0;
-    transition:opacity .15s;pointer-events:none;z-index:7}
-  #bg-ui[data-screen="hud"] .bgp-origin.is-on{opacity:.95}
-  #bg-ui[data-screen="hud"][data-origin="floating"] .bgp-origin{border-style:solid}
-  .bgp-origin::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;
-    margin:-4.5px;border-radius:50%;background:rgba(255,255,255,.9)}
-
-  /* --- 下部デッキ：ハンドル＋レバー。空き部分はパームレスト（入力無効） --- */
+  /* --- 下部デッキ。空き部分はパームレスト（入力無効） --- */
   #bg-ui[data-screen="hud"] .bgp-deck{
     display:block;position:absolute;left:0;right:0;bottom:0;height:var(--bgp-deck-h);
     border-radius:24px 24px 0 0;border-top:2px solid rgba(201,162,75,.65);
     background:linear-gradient(180deg,rgba(8,44,74,.94),rgba(5,30,54,.97));
     box-shadow:0 -10px 28px rgba(0,0,0,.35);pointer-events:none;z-index:4}
 
-  /* ハンドル（レバーの反対側）。回転は --bgp-lean（-1..1）で駆動 */
-  .bgp-handle{position:absolute;bottom:calc(var(--sab) + 28px);
-    width:var(--bgp-handle-d);height:var(--bgp-handle-d)}
-  #bg-ui[data-lever="right"] .bgp-handle{left:var(--sal)}
-  #bg-ui[data-lever="left"]  .bgp-handle{right:var(--sar)}
-  .bgp-handle svg{display:block;width:100%;height:100%;
-    filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
-  .bgp-wheel-rotor{transform-origin:50% 50%;
-    transform:rotate(calc(var(--bgp-lean,0) * 38deg))}
-  .bgp-handle .bgp-hl,.bgp-handle .bgp-hr{position:absolute;top:50%;transform:translateY(-50%);
-    font-size:17px;font-weight:900;color:rgba(255,255,255,.75)}
-  .bgp-handle .bgp-hl{left:-2px}.bgp-handle .bgp-hr{right:-2px}
+  /* 操舵パネル（デッキ内・スロットル反対側）。ハンドルは下で連動回転する表示専用 */
+  #bg-ui[data-screen="hud"] .bg-steer-panel{
+    --steer-panel-w:var(--bgp-steer-w);
+    --steer-panel-h:calc(var(--bgp-deck-h) - 36px - max(0px,calc(var(--sab) - 10px)));bottom:calc(var(--sab) + 16px);z-index:6}
+  #bg-ui[data-lever="right"] .bg-steer-panel{left:var(--sal)}
+  #bg-ui[data-lever="left"] .bg-steer-panel{right:var(--sar)}
 
-  /* デッキ中央：船の傾き（体重移動の見える化。文字なし） */
-  .bgp-lean-boat{position:absolute;bottom:calc(var(--sab) + 96px);width:76px;
-    margin-left:-38px;transform:rotate(calc(var(--bgp-att,var(--bgp-lean,0)) * 16deg));
+  /* デッキ中央：船の傾き（姿勢の見える化。文字なし） */
+  .bgp-lean-boat{position:absolute;bottom:calc(var(--sab) + 96px);
+    width:min(76px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
+    margin-left:-38px;transform:rotate(calc(var(--bgp-att,0) * 16deg));
     transform-origin:50% 85%;opacity:.92}
-  /* 空きスペース中央（ハンドル168とレバー76で非対称なため画面中央ではない） */
-  #bg-ui[data-lever="right"] .bgp-lean-boat{left:61.8%}
-  #bg-ui[data-lever="left"]  .bgp-lean-boat{left:38.2%}
+  #bg-ui[data-lever="right"] .bgp-lean-boat{
+    left:calc((var(--sal) + var(--bgp-steer-w) + 100dvw - var(--sar) - 76px) / 2)}
+  #bg-ui[data-lever="left"] .bgp-lean-boat{
+    left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-steer-w)) / 2)}
   .bgp-lean-boat svg{display:block;width:100%}
 
   /* レバー（既存要素を縦寸法へ。左右は既存 data-lever ルールのまま） */
@@ -794,16 +826,16 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       </div>
       <div class="bg-set-group">
         <div class="bg-set-label">起点</div>
-        <div class="bg-seg" role="radiogroup" aria-label="スワイプ起点">
+        <div class="bg-seg" role="radiogroup" aria-label="操舵レバー起点">
           <button type="button" role="radio" aria-checked="true" data-setting="origin" data-value="center">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>船中心</button>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>レバー中心</button>
           <button type="button" role="radio" aria-checked="false" data-setting="origin" data-value="floating">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="15" r="2" fill="currentColor"/><path d="M14 9 L21 3 M17.5 3 H21 V6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>浮動</button>
         </div>
       </div>
       <div class="bg-set-group">
-        <div class="bg-set-label">レバー</div>
-        <div class="bg-seg" role="radiogroup" aria-label="レバー位置">
+        <div class="bg-set-label">スロットル</div>
+        <div class="bg-seg" role="radiogroup" aria-label="スロットル位置">
           <button type="button" role="radio" aria-checked="false" data-setting="lever" data-value="left">
             <svg width="16" height="22" viewBox="0 0 16 24" aria-hidden="true"><rect x="6" y="2" width="4" height="20" rx="2" fill="currentColor" opacity=".45"/><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>左</button>
           <button type="button" role="radio" aria-checked="true" data-setting="lever" data-value="right">
@@ -835,7 +867,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <button type="button" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
       <button type="button" data-bg-action="restart" aria-label="リスタート">↺</button>
     </div>
-    <div class="bg-swipe" data-bg-swipe aria-hidden="true"><i>◀</i><i>▶</i></div>
     <div class="bg-lever" data-bg-lever role="slider" aria-label="スロットル" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
       <span class="bg-lv-up">▲</span><span class="bg-lv-n">N</span><span class="bg-lv-down">▼</span>
       <span class="bg-lever-track"></span><span class="bg-lever-knob"></span>
@@ -851,6 +882,30 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <div class="bg-speed-num"><span data-bg-speed-num>0</span><span class="bg-speed-rev">▼</span></div>
       <div class="bg-speed-unit">km/h</div>
     </div>
+    <div class="bg-steer-panel is-detent" data-bg-steer role="slider" aria-label="操舵レバー" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0">
+      <div class="bg-steer-arrows" aria-hidden="true"><span class="bg-sa bg-sa-l">◀◀</span><span class="bg-steer-detent">▽</span><span class="bg-sa bg-sa-r">▶▶</span></div>
+      <div class="bg-steer-slider" aria-hidden="true">
+        <span class="bg-steer-track"></span><span class="bg-steer-fill"></span><span class="bg-steer-center"></span>
+        <span class="bg-steer-ticks" aria-hidden="true"><i style="left:calc(var(--steer-travel)*-.25);height:10px"></i><i style="left:calc(var(--steer-travel)*-.5);height:13px"></i><i style="left:calc(var(--steer-travel)*-.75);height:15px"></i><i style="left:calc(var(--steer-travel)*-1);height:18px"></i><i style="left:calc(var(--steer-travel)*.25);height:10px"></i><i style="left:calc(var(--steer-travel)*.5);height:13px"></i><i style="left:calc(var(--steer-travel)*.75);height:15px"></i><i style="left:var(--steer-travel);height:18px"></i></span>
+        <span class="bg-steer-knob"><i></i></span>
+      </div>
+      <div class="bg-steer-rack" aria-hidden="true"><i></i></div>
+      <div class="bg-steer-wheel" aria-hidden="true">
+        <svg viewBox="0 0 168 168">
+          <circle cx="84" cy="84" r="80" fill="rgba(4,26,44,.55)"/>
+          <g class="bg-steer-rotor">
+            <circle cx="84" cy="84" r="72" fill="none" stroke="#8a5a2b" stroke-width="12"/>
+            <circle cx="84" cy="84" r="72" fill="none" stroke="#c9a24b" stroke-width="2.5"/>
+            <g stroke="#8a5a2b" stroke-width="10" stroke-linecap="round">
+              <path d="M84 84 L84 20"/><path d="M84 84 L140 116"/><path d="M84 84 L28 116"/>
+            </g>
+            <circle cx="84" cy="14" r="7" fill="#ffd23e"/>
+          </g>
+          <circle cx="84" cy="84" r="20" fill="#c9a24b" stroke="#7a5c1e" stroke-width="3"/>
+          <circle cx="84" cy="84" r="7" fill="#17324a"/>
+        </svg>
+      </div>
+    </div>
     <div class="bgp-minimap" data-bgp-minimap aria-hidden="true">
       <svg viewBox="0 0 150 370" preserveAspectRatio="none">
         <polyline points="75,346 47,314 103,287 47,260 103,233 103,165 88,150 73,165 73,220 58,235 43,220 43,160 43,105 75,88 107,105 75,122 43,105 75,93 75,69"
@@ -863,23 +918,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     <div class="bgp-arrow" data-bgp-arrow aria-hidden="true">
       <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3 L20 17 L12 12.5 L4 17 Z" fill="currentColor"/></svg>
     </div>
-<div class="bgp-origin" data-bgp-origin aria-hidden="true"></div>
     <div class="bgp-deck" aria-hidden="true">
-      <div class="bgp-handle">
-        <span class="bgp-hl">◀</span><span class="bgp-hr">▶</span>
-        <svg viewBox="0 0 168 168">
-          <g class="bgp-wheel-rotor">
-            <circle cx="84" cy="84" r="76" fill="rgba(10,58,96,.55)" stroke="#8a5a2b" stroke-width="13"/>
-            <circle cx="84" cy="84" r="76" fill="none" stroke="#c9a24b" stroke-width="2.5"/>
-            <g stroke="#8a5a2b" stroke-width="11" stroke-linecap="round">
-              <path d="M84 84 L84 16"/><path d="M84 84 L143 118"/><path d="M84 84 L25 118"/>
-            </g>
-            <circle cx="84" cy="12" r="7" fill="#ffd23e"/>
-          </g>
-          <circle cx="84" cy="84" r="21" fill="#c9a24b" stroke="#7a5c1e" stroke-width="3"/>
-          <circle cx="84" cy="84" r="7" fill="#17324a"/>
-        </svg>
-      </div>
       <div class="bgp-lean-boat">
         <svg viewBox="0 0 76 44">
           <path d="M8 30 L68 30 L60 40 L16 40 Z" fill="#eef6fb"/>
@@ -889,7 +928,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
         </svg>
       </div>
     </div>
-    <div class="bgp-hint" data-bgp-hint>ハンドル＝体重移動　レバー＝加速</div>
+    <div class="bgp-hint" data-bgp-hint>左右レバーで操舵　上下レバーで加速</div>
   </section>
 
   <!-- 結果 -->
@@ -1041,7 +1080,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     return v;
   }
 
-  var swipeEl=$('[data-bg-swipe]');
+  var steerEl=$('[data-bg-steer]');
+  function setSteer(v){
+    v=Math.max(-1,Math.min(1,+v||0));
+    if(!steerEl)return v;
+    var a=Math.abs(v);
+    steerEl.style.setProperty('--bg-steer-v',v);
+    steerEl.style.setProperty('--bg-steer-abs',a);
+    steerEl.style.setProperty('--bg-steer-c',a<.6?'#7fd4ff':a<.92?'#ffd23e':'#ff6a55');
+    steerEl.classList.toggle('is-left',v<-.09);
+    steerEl.classList.toggle('is-right',v>.09);
+    steerEl.classList.toggle('level-1',a>.15&&a<=.55);
+    steerEl.classList.toggle('level-2',a>.55);
+    steerEl.classList.toggle('is-detent',a<=.09);
+    steerEl.setAttribute('aria-valuenow',v.toFixed(2));
+    return v;
+  }
   window.BoatUI={
     show:show,
     getSettings:snapshot,
@@ -1097,12 +1151,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     setGoal:function(total){$('[data-bg-time]').textContent=fmt(total);$('.bg-meter').classList.add('is-goal');root.classList.add('is-finishing');var f=$('[data-bg-goal-flash]');f.classList.remove('is-on');void f.offsetWidth;f.classList.add('is-on');this.setProgress(3)},
     clearGoal:function(){$('.bg-meter').classList.remove('is-goal');root.classList.remove('is-finishing');$('[data-bg-goal-flash]').classList.remove('is-on')},
     setLever:setLever,
-    setSwipe:function(o){
-      o=o||{};
-      if(o.x!=null&&o.y!=null){swipeEl.style.left=o.x+'px';swipeEl.style.top=o.y+'px';swipeEl.style.bottom='auto'}
-      else{swipeEl.style.left='50%';swipeEl.style.top='auto';swipeEl.style.bottom=''}
-      swipeEl.classList.toggle('is-active',!!o.active);
-    },
+    setSteer:setSteer,
     setPlayCount:function(n){
       $('#bg-play-count').textContent=(n==null||!isFinite(+n))?'—':(+n).toLocaleString('ja-JP');
     },
@@ -1137,17 +1186,21 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     var sal = Math.max(20, safe.l || 0), sar = Math.max(20, safe.r || 0);
     var sat = Math.max(12, safe.t || 0), sab = Math.max(10, safe.b || 0);
     var deckH = clamp(H * 0.342, 248, 288), deckTop = H - deckH;
-    var handleD = clamp(H * 0.20, 144, 168);
+    var steerW = Math.min(172, W - sal - sar - 132);
     var leverW = 76, leverH = clamp(H * 0.233, 168, 196);
-    var bottomOff = sab + 28; // ホームインジケータ＋28px。縦ドラッグの誤爆防止
+    var bottomOff = sab + 28;
     var leverRight = leverSide !== 'left';
+    var steerH = deckH - 36 - Math.max(0, sab - 10), steerY = H - (sab + 16) - steerH;
+    var steerX = leverRight ? sal : W - sar - steerW;
     return {
       W: W, H: H, safe: { l: sal, r: sar, t: sat, b: sab },
       deckTop: deckTop, deckH: deckH,
       course: { x0: 0, y0: 0, x1: W, y1: deckTop },
-      handle: {
-        cx: leverRight ? sal + handleD / 2 : W - sar - handleD / 2,
-        cy: H - bottomOff - handleD / 2, r: handleD / 2, hitR: handleD / 2 + 12
+      steer: {
+        x: steerX, y: steerY, w: steerW, h: steerH,
+        cx: steerX + steerW / 2, cy: steerY + 54,
+        travel: Math.max(24, (steerW - 44) / 2),
+        side: leverRight ? 'left' : 'right'
       },
       lever: {
         x: leverRight ? W - sar - leverW : sal,
@@ -1158,23 +1211,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     };
   }
 
-  /* pointerdown の振り分け。戻り値:
-       'lever'  … レバー（既存 leverPointerDown へ。trackH は geom.lever.h）
-       'handle' … ハンドル（leanPointerDown へ。center起点なら船座標の代わりに
-                  handle中心を渡す。floating は触点が起点で現行どおり）
-       'dead'   … デッキの空き（パームレスト。何もしない＝誤操作防止）
-       'course' … コース上スワイプ（現行どおり船中心／浮動起点）
-     画面端12px未満はOSの戻るジェスチャと競合するため handle 判定から外す。 */
+  /* pointerdown振り分け: 'steer'左右レバー / 'lever'スロットル / 'dead'その他。
+     ハンドル表示部・コース・デッキ空きはdead（滑り込みでは掴まない）。 */
   function classifyPointer(x, y, g) {
-    var L = g.lever;
-    if (x >= Math.max(12, L.x - 10) && x <= Math.min(g.W - 12, L.x + L.w + 10) &&
-        y >= L.y - 16 && y <= L.y + L.h + 16)
-      return 'lever';
-    var dx = x - g.handle.cx, dy = y - g.handle.cy;
-    if (x >= 12 && x <= g.W - 12 && dx * dx + dy * dy <= g.handle.hitR * g.handle.hitR)
-      return 'handle';
-    if (y >= g.deckTop) return 'dead';
-    return 'course';
+    if (x < 12 || x > g.W - 12 || y > g.H - 12) return 'dead';
+    var S = g.steer, L = g.lever;
+    if (x >= S.x && x <= S.x + S.w && y >= S.y && y <= S.y + 80) return 'steer';
+    if (x >= L.x && x <= L.x + L.w && y >= L.y && y <= L.y + L.h) return 'lever';
+    return 'dead';
   }
 
   /* 縦カメラ（真上・固定-90°回転）。コース全体の進行方向である東（+x）を
@@ -1270,17 +1314,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   if (typeof document !== 'undefined') {
     var ui = document.getElementById('bg-ui');
     var q = function (s) { return ui ? ui.querySelector(s) : null; };
-    api.setLean = function (v) { // cs.lean を毎フレーム。ハンドル回転
-      if (ui) ui.style.setProperty('--bgp-lean', clamp(+v || 0, -1, 1));
-    };
-    api.setAttitude = function (v) { // att.roll/0.36。デッキ小船の傾き（滑走中も倒れたまま）
+    api.setAttitude = function (v) { // att.roll/0.36。デッキ小船の傾き
       if (ui) ui.style.setProperty('--bgp-att', clamp(+v || 0, -1, 1));
-    };
-    api.setOrigin = function (o) { // {x,y,active,source:'course'|'handle'}
-      var el = q('[data-bgp-origin]'); if (!el) return;
-      var on = !!(o && o.active && o.source === 'course');
-      el.classList.toggle('is-on', on);
-      if (on) { el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; }
     };
     api.setMinimap = function (boatW, targetW, boatS, targetS) { // ワールド座標＋船/目標の画面座標
       var mm = q('[data-bgp-minimap]'); if (!mm) return;
@@ -1331,7 +1366,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 //  1. index.html の <script> 内に本ファイルの BGPhysics を貼る(または将来モジュール化)。
 //  2. step(dt) の throttle/rudder 算出と物理部を BGPhysics.stepBoat(boat, input, phys, dt) に置換。
 //     air(ジャンプ中)・ブイ接触・CP判定・音は既存のまま。ブイ接触時に phys.invalid=true を立てる。
-//  3. ボタン bl/br/bt/bb を廃し、BGPhysics.bindControlsDOM() のアナログ入力に置換。
+//  3. 操舵は左右レバー、スロットルは上下レバーのアナログ入力。
 //     キーボードは lean/throttle 目標値への変換として残す(下記 keyInput)。
 //  4. コースは BGPhysics.COURSE に置換。cp番号ハードコード(cp===10/11/4/9)は
 //     c.jump / c.label 判定に置換すること(ヘアピン追加で番号がずれる)。
@@ -1346,8 +1381,8 @@ const BGPhysics = (() => {
 
   // ============================================================
   // 1. 設定: 体重移動の起点 / レバーの左右配置 (スタート画面でのみ変更可・走行中変更不可)
-  //    leanOrigin: 'center' 船中心起点(推奨A) / 'floating' 浮動起点(C)
-  //    leverSide : 'right' 右レバー(推奨A) / 'left' 左レバー(B)。物理は左右で完全同一(鏡像のみ)。
+  //    leanOrigin: 'center' レバー中心基準 / 'floating' 触点基準
+  //    leverSide : スロットル左右。操舵左右レバーは反対側。物理は左右で完全同一。
   // ============================================================
   const DEFAULT_SETTINGS = { leanOrigin: "center", leverSide: "right" };
   function loadSettings() {
@@ -1362,47 +1397,82 @@ const BGPhysics = (() => {
   function saveSettings(s) {
     try { localStorage.setItem("boat-gymkhana-controls", JSON.stringify(s)); } catch (e) {}
   }
-  // レバー配置ジオメトリ(844x390基準、他解像度は比例)。safe-areaはCSS側で加算。
-  // トラック高さ=画面高の46%(約180px)、幅64px、端から14px、下端は画面高の12%上。
-  // 体重移動スワイプはレバー矩形の外側全面で受ける(親指の置き場所を固定しない)。
+  // スロットル配置（横）。縦はcontrolRectsがデッキ寸法で返す。
   function leverRect(W, H, side, safe) {
     const w = 64, h = Math.min(190, Math.round(H * 0.46));
-    const ml = Math.max(14, (safe && safe.l) || 0), mr = Math.max(14, (safe && safe.r) || 0);
+    const ml = Math.max(16, (safe && safe.l) || 0), mr = Math.max(16, (safe && safe.r) || 0);
     const mb = Math.max(Math.round(H * 0.12), (safe && safe.b) || 0);
     return { x: side === "left" ? ml : W - mr - w, y: H - mb - h, w, h };
   }
+  function steerSideFor(leverSide) { return leverSide === "left" ? "right" : "left"; }
 
   // ============================================================
-  // 2. アナログ体重移動(lean: -1左倒し 〜 +1右倒し)
-  //    - center  : pointerdown時の船の画面座標を起点に固定(船が動いても起点は追従しない。
-  //                追従すると船の移動分が入力に混ざるため)。斜め上でも投影した船位置が起点。
-  //    - floating: 触れた場所が起点。|dx|がフルスケールx1.3を超えたら起点が指に引きずられ、
-  //                切り返しが即効く(浮動ジョイスティック方式)。centerでも同じ引きずりを適用。
-  //    - フルスケール: clamp(W*0.11, 64, 110)px (844幅で約93px)。デッドゾーン0.08を除いて再正規化。
-  //    - カーブ: sign*|v|^1.15 (中央付近は細かく、端はしっかり倒れる)。
-  //    - 指を離すと lean はバネで中立へ戻る(時定数 10/s、約0.25秒でほぼ0)。体重が戻る感触。
-  //    - マルチタッチ: lean用pointerIdは1本だけ保持。レバーとは別pointerIdで同時操作可。
-  //    - leanの物理的意味: 舵トルク(下記)＋低mk時の横グリップ増＋船体ロール表示。
-  //      |lean|>=0.55 が「倒し込んだ」判定(モンキー発動条件)。
+  // 2. 操舵左右レバー(lean: -1左倒し 〜 +1右倒し)
+  //    center  : レバー中心からの距離が倒し量（絶対位置方式）
+  //    floating: 触れた場所からの左右移動量が倒し量（相対方式）
+  //    ノブ可動域travel=フルスケール。中心から離れるほど速く切れる
+  //    （dead 0.08 / expo 1.15）。離すと中立バネ10/s。
+  //    ハンドル表示はノブ位置に連動して回るだけ（入力ではない）。
   // ============================================================
   const LEAN = { dead: 0.08, expo: 1.15, commit: 0.55, spring: 10, attack: 16 };
   function leanFullScale(W) { return clamp(W * 0.11, 64, 110); }
   function leanFromDx(dx, fullScale) {
+    if (!isFinite(dx) || !isFinite(fullScale) || fullScale <= 0) return 0;
     const v = clamp(dx / fullScale, -1, 1), a = Math.abs(v);
     if (a < LEAN.dead) return 0;
     const n = (a - LEAN.dead) / (1 - LEAN.dead);
     return Math.sign(v) * Math.pow(n, LEAN.expo);
   }
+  // 操舵パネル矩形。CSS .bg-steer-panel と同じ式。
+  function steerRect(W, H, leverSide, safe, portrait) {
+    safe = safe || {};
+    const side = steerSideFor(leverSide);
+    if (portrait) {
+      const sal = Math.max(20, safe.l || 0), sar = Math.max(20, safe.r || 0);
+      const sab = Math.max(10, safe.b || 0);
+      const deckH = clamp(H * 0.342, 248, 288);
+      const w = Math.min(172, W - sal - sar - 132), h = deckH - 36 - Math.max(0, sab - 10);
+      const x = side === "left" ? sal : W - sar - w;
+      const y = H - (sab + 16) - h;
+      return { x, y, w, h, cx: x + w / 2, cy: y + 54,
+               travel: Math.max(24, (w - 44) / 2), side };
+    }
+    const sal = Math.max(16, safe.l || 0), sar = Math.max(16, safe.r || 0);
+    const travel = leanFullScale(W), w = travel * 2 + 44;
+    const h = Math.min(186, H - 104);
+    const bottom = Math.max(Math.round(H * 0.12), safe.b || 0);
+    const x = side === "left" ? sal : W - sar - w;
+    const y = H - bottom - h;
+    return { x, y, w, h, cx: x + w / 2, cy: y + 54, travel, side };
+  }
+  function controlRects(W, H, leverSide, safe, portrait) {
+    safe = safe || {};
+    if (!portrait) return { steer: steerRect(W, H, leverSide, safe, false),
+                            throttle: leverRect(W, H, leverSide, safe) };
+    const sal = Math.max(20, safe.l || 0), sar = Math.max(20, safe.r || 0);
+    const sab = Math.max(10, safe.b || 0);
+    const leverW = 76, leverH = clamp(H * 0.233, 168, 196);
+    const leverRight = leverSide !== "left";
+    return {
+      steer: steerRect(W, H, leverSide, safe, true),
+      throttle: { x: leverRight ? W - sar - leverW : sal,
+                  y: H - (sab + 28) - leverH, w: leverW, h: leverH }
+    };
+  }
+  // pointerdown振り分け。コース/ハンドル表示/デッキ空きはdead。
+  function classifyControlPointer(x, y, rects, W, H) {
+    if (!isFinite(x) || !isFinite(y)) return "dead";
+    if (x < 12 || x > W - 12 || y > H - 12) return "dead";
+    const S = rects.steer, T = rects.throttle;
+    // 拡張判定はしない: 速度計・ハンドル表示・コースを掴まないため矩形内のみ
+    if (x >= S.x && x <= S.x + S.w && y >= S.y && y <= S.y + 80) return "steer";
+    if (x >= T.x && x <= T.x + T.w && y >= T.y && y <= T.y + T.h) return "throttle";
+    return "dead";
+  }
 
   // ============================================================
-  // 3. 上下レバー(スロットル): 位置 p in [-1,1]、上=加速、下=減速/後進、中立=放る
-  //    - throttle = p>0 ? p : p*0.55 (現行 減速▼ の -0.55 と一致。逆推力は throttle*170)。
-  //    - 中立デテント: |p|<0.07 は throttle 0。
-  //    - 離すと中立バネ: p *= exp(-9*dt)。約0.3秒で |p|<0.07。行き過ぎ(逆側への
-  //      オーバーシュート)はさせない=離した瞬間に後進が入る事故を防ぐ。
-  //      このバネが「放る」を自然に作る: 握る=上に保持 / 放る=指を離す / 握り直す=再び上へ。
-  //    - ドラッグは相対方式(触れた位置から上下移動量で p が変わる)。タップで急に全開にならない。
-  //      移動量フルスケール = トラック高さの半分。
+  // 3. 上下レバー(スロットル): 上=加速、下=減速/後進、中立=放る
+  //    相対ドラッグ、離すと中立バネ9/s（行き過ぎなし）。
   // ============================================================
   const LEVER = { detent: 0.07, spring: 9, reverse: 0.55 };
   function throttleFromLever(p) {
@@ -1414,49 +1484,99 @@ const BGPhysics = (() => {
     return Math.abs(q) < 0.02 ? 0 : q;
   }
 
-  // 入力状態機械(DOM非依存。テストはここを直接叩く)
   function createControlState(settings) {
     return {
       settings: settings || { ...DEFAULT_SETTINGS },
-      lean: 0, leanTarget: 0, leanPtr: null, originX: 0, originY: 0,
-      lever: 0, leverPtr: null, leverStartY: 0, leverStartP: 0,
-      keyLean: 0, keyThrottle: null, // キーボード併用時: keyThrottle!=nullなら優先
+      lean: 0, leanTarget: 0, leanPtr: null,
+      steerStandbyPtr: null, steerStandbyX: 0, steerStandbyY: 0,
+      originX: 0, originY: 0, steerDx: 0, steerKnob: 0,
+      steerFullScale: 93, steerRect: null,
+      lever: 0, leverPtr: null, leverStandbyPtr: null, leverStandbyY: 0,
+      leverStartY: 0, leverStartP: 0, leverTrackH: 180,
+      keyLean: 0, keyThrottle: null, keyWasDown: false,
     };
   }
-  function leanPointerDown(cs, id, x, y, boatScreenX, boatScreenY) {
-    if (cs.leanPtr !== null) return false;
-    cs.leanPtr = id;
-    if (cs.settings.leanOrigin === "center") { cs.originX = boatScreenX; cs.originY = boatScreenY; }
-    else { cs.originX = x; cs.originY = y; }
-    cs.leanTarget = leanFromDx(x - cs.originX, cs.fullScale || 93);
+  function applySteerDx(cs, x) {
+    const fs = cs.steerFullScale || 93, lim = fs * 1.3;
+    let dx = x - cs.originX;
+    if (cs.settings.leanOrigin === "floating") {
+      if (dx > lim) cs.originX = x - lim;
+      else if (dx < -lim) cs.originX = x + lim;
+      dx = x - cs.originX;
+    } else dx = clamp(dx, -lim, lim);
+    cs.steerDx = dx;
+    cs.leanTarget = leanFromDx(dx, fs);
+  }
+  function steerPointerDown(cs, id, x, y, rect) {
+    if (!isFinite(x) || !isFinite(y) || !rect) return false;
+    if (id === cs.leanPtr || id === cs.steerStandbyPtr ||
+        id === cs.leverPtr || id === cs.leverStandbyPtr) return false;
+    if (cs.leanPtr !== null) {
+      if (cs.steerStandbyPtr !== null) return false;
+      cs.steerStandbyPtr = id; cs.steerStandbyX = x; cs.steerStandbyY = y;
+      return true;
+    }
+    cs.leanPtr = id; cs.steerRect = rect;
+    cs.steerFullScale = rect.travel;
+    cs.originX = cs.settings.leanOrigin === "center" ? rect.cx : x;
+    cs.originY = rect.cy;
+    applySteerDx(cs, x);
     return true;
   }
-  function leanPointerMove(cs, id, x, y) {
-    if (cs.leanPtr !== id) return;
-    const fs = cs.fullScale || 93;
-    const dx = x - cs.originX, lim = fs * 1.3;
-    if (dx > lim) cs.originX = x - lim; else if (dx < -lim) cs.originX = x + lim; // 起点の引きずり
-    cs.leanTarget = leanFromDx(x - cs.originX, fs);
+  function steerPointerMove(cs, id, x, y) {
+    if (!isFinite(x) || !isFinite(y)) return;
+    if (id === cs.steerStandbyPtr) { cs.steerStandbyX = x; cs.steerStandbyY = y; return; }
+    if (id !== cs.leanPtr) return;
+    applySteerDx(cs, x); // yは無視（上下にずれても途切れない）
   }
-  function leanPointerUp(cs, id) {
-    if (cs.leanPtr !== id) return;
-    cs.leanPtr = null; cs.leanTarget = 0; // バネで中立へ
+  function steerPointerUp(cs, id) {
+    if (id === cs.steerStandbyPtr) { cs.steerStandbyPtr = null; return "standby"; }
+    if (id !== cs.leanPtr) return "ignored";
+    if (cs.steerStandbyPtr !== null) {
+      cs.leanPtr = cs.steerStandbyPtr; cs.steerStandbyPtr = null;
+      cs.originX = cs.steerStandbyX - cs.steerDx; // 倒し量を跳ばせない
+      cs.originY = cs.steerStandbyY;
+      return "transferred";
+    }
+    cs.leanPtr = null; cs.leanTarget = 0; cs.steerDx = 0;
+    return "released";
   }
-  function leverPointerDown(cs, id, y) {
-    if (cs.leverPtr !== null) return false;
+  function leverPointerDown(cs, id, y, trackH) {
+    if (!isFinite(y)) return false;
+    if (id === cs.leverPtr || id === cs.leverStandbyPtr ||
+        id === cs.leanPtr || id === cs.steerStandbyPtr) return false;
+    if (cs.leverPtr !== null) {
+      if (cs.leverStandbyPtr !== null) return false;
+      cs.leverStandbyPtr = id; cs.leverStandbyY = y;
+      return true;
+    }
     cs.leverPtr = id; cs.leverStartY = y; cs.leverStartP = cs.lever;
+    if (trackH > 0) cs.leverTrackH = trackH;
     return true;
   }
-  function leverPointerMove(cs, id, y, trackH) {
-    if (cs.leverPtr !== id) return;
-    cs.lever = clamp(cs.leverStartP + (cs.leverStartY - y) / (trackH / 2), -1, 1);
+  function leverPointerMove(cs, id, y) {
+    if (!isFinite(y)) return;
+    if (id === cs.leverStandbyPtr) { cs.leverStandbyY = y; return; }
+    if (id !== cs.leverPtr) return;
+    cs.lever = clamp(cs.leverStartP + (cs.leverStartY - y) / (cs.leverTrackH / 2), -1, 1);
   }
   function leverPointerUp(cs, id) {
-    if (cs.leverPtr !== id) return;
-    cs.leverPtr = null; // 以後 updateControls のバネで中立へ
+    if (id === cs.leverStandbyPtr) { cs.leverStandbyPtr = null; return "standby"; }
+    if (id !== cs.leverPtr) return "ignored";
+    if (cs.leverStandbyPtr !== null) {
+      cs.leverPtr = cs.leverStandbyPtr; cs.leverStandbyPtr = null;
+      cs.leverStartY = cs.leverStandbyY; cs.leverStartP = cs.lever;
+      return "transferred";
+    }
+    cs.leverPtr = null;
+    return "released";
   }
-  // キーボード: ←→/AD = lean目標∓1(離すとバネ)、↑/W=握る(1)、↓/S=減速(-0.55)、無入力=放る(0)。
-  // 「↑を離す→←→→↑」でモンキー連携がそのまま成立する。
+  function cancelAllPointers(cs) {
+    cs.leanPtr = null; cs.steerStandbyPtr = null;
+    cs.leverPtr = null; cs.leverStandbyPtr = null;
+    cs.leanTarget = 0; cs.steerDx = 0;
+  }
+  // キーボード: ←→/AD=lean、↑/W=握る、↓/S=減速、無入力=放る。
   function keyInput(cs, keys) {
     cs.keyLean = (keys.arrowright || keys.d ? 1 : 0) - (keys.arrowleft || keys.a ? 1 : 0);
     cs.keyThrottle = (keys.arrowup || keys.w) ? 1 : (keys.arrowdown || keys.s) ? -LEVER.reverse
@@ -1470,34 +1590,15 @@ const BGPhysics = (() => {
     const rate = target === 0 ? LEAN.spring : LEAN.attack;
     cs.lean += (target - cs.lean) * (1 - Math.exp(-rate * dt));
     if (Math.abs(cs.lean) < 0.005 && target === 0) cs.lean = 0;
+    const knobTarget = cs.leanPtr !== null
+      ? clamp(cs.steerDx / (cs.steerFullScale || 93), -1, 1) : cs.keyLean;
+    const kRate = knobTarget === 0 ? LEAN.spring : LEAN.attack;
+    cs.steerKnob += (knobTarget - cs.steerKnob) * (1 - Math.exp(-kRate * dt));
+    if (Math.abs(cs.steerKnob) < 0.005 && knobTarget === 0) cs.steerKnob = 0;
     return {
       lean: clamp(cs.lean, -1, 1),
       throttle: cs.keyThrottle !== null ? cs.keyThrottle : throttleFromLever(cs.lever),
     };
-  }
-  // DOM結線断片(統合時に使用)。getBoatScreenPos: ()=>({x,y}) 真上/斜め上とも船の投影座標。
-  // レバー要素は leverRect() の位置に置き、ノブを cs.lever で上下させる(描画班)。
-  function bindControlsDOM(cs, opts) {
-    const el = opts.surface, leverEl = opts.leverEl;
-    cs.fullScale = leanFullScale(innerWidth);
-    addEventListener("resize", () => { cs.fullScale = leanFullScale(innerWidth); });
-    const inLever = e => { const r = leverRect(innerWidth, innerHeight, cs.settings.leverSide);
-      return e.clientX >= r.x - 10 && e.clientX <= r.x + r.w + 10 && e.clientY >= r.y - 16 && e.clientY <= r.y + r.h + 16; };
-    el.addEventListener("pointerdown", e => {
-      e.preventDefault(); try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      if (opts.onFirstTouch) opts.onFirstTouch();
-      if (inLever(e)) leverPointerDown(cs, e.pointerId, e.clientY);
-      else { const b = opts.getBoatScreenPos(); leanPointerDown(cs, e.pointerId, e.clientX, e.clientY, b.x, b.y); }
-    });
-    el.addEventListener("pointermove", e => {
-      leverPointerMove(cs, e.pointerId, e.clientY, leverRect(innerWidth, innerHeight, cs.settings.leverSide).h);
-      leanPointerMove(cs, e.pointerId, e.clientX, e.clientY);
-    });
-    const up = e => { leverPointerUp(cs, e.pointerId); leanPointerUp(cs, e.pointerId); };
-    el.addEventListener("pointerup", up);
-    el.addEventListener("pointercancel", up);
-    el.addEventListener("lostpointercapture", up);
-    return cs;
   }
 
   // ============================================================
@@ -1863,10 +1964,12 @@ const BGPhysics = (() => {
   function gripScript(t, dir) { return { lean: dir, throttle: 1 }; } // 対照: 握りっぱなし
 
   return { clamp, DEFAULT_SETTINGS, loadSettings, saveSettings, leverRect,
+    steerSideFor, steerRect, controlRects, classifyControlPointer,
     LEAN, LEVER, MK, leanFullScale, leanFromDx, throttleFromLever, leverSpringStep,
-    createControlState, leanPointerDown, leanPointerMove, leanPointerUp,
-    leverPointerDown, leverPointerMove, leverPointerUp, keyInput, updateControls,
-    bindControlsDOM, createPhysState, stepBoat, stepAttitude, createAttitude, COURSE, monkeyScript, gripScript };
+    createControlState, steerPointerDown, steerPointerMove, steerPointerUp,
+    leverPointerDown, leverPointerMove, leverPointerUp, cancelAllPointers,
+    keyInput, updateControls,
+    createPhysState, stepBoat, stepAttitude, createAttitude, COURSE, monkeyScript, gripScript };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
 
@@ -4002,7 +4105,7 @@ let phys=BGPhysics.createPhysState();
 let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right'};
 function normalizeView(v){return v==='oblique'||v==='firstperson'?'oblique':'topdown'}
 let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
-let testInput=null;let bgmStage=0;let prevPortraitCam=null,leanSource='course',hintUsed={handle:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
+let testInput=null;let bgmStage=0;let prevPortraitCam=null,hintUsed={steer:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
 const wake=[],splash=[],keys={};
 const STAGE_NUM={normal:1,emerald:2,sunset:3};
 function bestKey(){return 'boat-gymkhana-best-jump-'+settings.stage+'-'+settings.view}
@@ -4014,8 +4117,7 @@ function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goa
  cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));
- cs.fullScale=BGPhysics.leanFullScale(W);
- prevPortraitCam=null;leanSource='course';BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
+ prevPortraitCam=null;if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
 function progressOf(){if(finished)return 3;if(cp<11)return 0;if(cp<16)return 1;return 2}
 function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
  reset();playing=true;BoatUI.show('hud');
@@ -4034,43 +4136,43 @@ let safeProbe=null;function safePx(){const ui=document.getElementById('bg-ui');
  const v=n=>{safeProbe.style.width='var('+n+')';return safeProbe.getBoundingClientRect().width||0};
  return{l:v('--sal'),r:v('--sar'),t:v('--sat'),b:v('--sab')}}
 function portraitGeom(){return window.BoatPortraitUI?BoatPortraitUI.portraitGeometry(innerWidth,innerHeight,safePx(),settings.leverSide):null}
-function handleLean(dx){const travel=Math.max(60,Math.min(84,innerWidth*0.175)),a=Math.abs(dx);if(a<=6)return 0;const n=Math.min(1,(a-6)/(travel-6));return Math.sign(dx)*Math.pow(n,1.25)}
 function worldScreenPos(x,y){return lastCam&&lastCam.project?lastCam.project(x,y):lastCam?{x:(x-lastCam.camX)*lastCam.scale,y:(y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2}}
-function boatScreenPos(){return worldScreenPos(boat.x,boat.y)}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
- if(window.BoatMusic)BoatMusic.init();cs.fullScale=BGPhysics.leanFullScale(innerWidth);
- if(isPortraitHud()&&playing){const g=portraitGeom(),kind=BoatPortraitUI.classifyPointer(e.clientX,e.clientY,g);
-  if(kind==='lever'){BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY);hintUsed.lever=true}
-  else if(kind==='handle'&&cs.leanPtr===null){leanSource='handle';hintUsed.handle=true;cs.leanPtr=e.pointerId;
-   cs.originX=settings.leanOrigin==='center'?g.handle.cx:e.clientX;cs.originY=settings.leanOrigin==='center'?g.handle.cy:e.clientY;
-   cs.leanTarget=handleLean(e.clientX-cs.originX)}
-  else if(kind==='course'){const b=boatScreenPos();if(BGPhysics.leanPointerDown(cs,e.pointerId,e.clientX,e.clientY,b.x,b.y))leanSource='course'}
-  return}
- const r=BGPhysics.leverRect(innerWidth,innerHeight,settings.leverSide,safePx());
- if(e.clientX>=r.x-10&&e.clientX<=r.x+r.w+10&&e.clientY>=r.y-16&&e.clientY<=r.y+r.h+16)BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY);
- else{const b=boatScreenPos();if(BGPhysics.leanPointerDown(cs,e.pointerId,e.clientX,e.clientY,b.x,b.y))leanSource='course'}});
+function controlRectsNow(){return BGPhysics.controlRects(innerWidth,innerHeight,settings.leverSide,safePx(),isPortraitHud())}
+function disarmMonkey(){phys.holdT=0;phys.holdGrace=0;if(phys.phase==='armed'){phys.phase='idle';phys.armT=0}}
+cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(window.BoatMusic)BoatMusic.init();
+ if(!playing)return;
+ const rects=controlRectsNow();
+ const kind=BGPhysics.classifyControlPointer(e.clientX,e.clientY,rects,innerWidth,innerHeight);
+ if(kind==='steer'){if(BGPhysics.steerPointerDown(cs,e.pointerId,e.clientX,e.clientY,rects.steer))hintUsed.steer=true}
+ else if(kind==='throttle'){if(BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY,rects.throttle.h))hintUsed.lever=true}
+ /* dead: コース/ハンドル表示/デッキ空き。滑り込みでは掴まない */});
 cv.addEventListener('pointermove',e=>{
- if(isPortraitHud()&&playing){const g=portraitGeom();BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,g.lever.h);
-  if(cs.leanPtr===e.pointerId&&leanSource==='handle')cs.leanTarget=handleLean(e.clientX-cs.originX);
-  else BGPhysics.leanPointerMove(cs,e.pointerId,e.clientX,e.clientY);return}
- BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,BGPhysics.leverRect(innerWidth,innerHeight,settings.leverSide,safePx()).h);
- BGPhysics.leanPointerMove(cs,e.pointerId,e.clientX,e.clientY)});
-const ptrUp=e=>{BGPhysics.leverPointerUp(cs,e.pointerId);BGPhysics.leanPointerUp(cs,e.pointerId)};
-cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);cv.addEventListener('lostpointercapture',ptrUp);
-let lastPortraitOrient=innerHeight>=innerWidth;
+ if(e.pointerId===cs.leanPtr||e.pointerId===cs.steerStandbyPtr)BGPhysics.steerPointerMove(cs,e.pointerId,e.clientX,e.clientY);
+ else if(e.pointerId===cs.leverPtr||e.pointerId===cs.leverStandbyPtr)BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY)});
+const ptrEnd=(e,abnormal)=>{
+ BGPhysics.steerPointerUp(cs,e.pointerId);
+ const r=BGPhysics.leverPointerUp(cs,e.pointerId);
+ if(abnormal&&r==='released')disarmMonkey(); /* OS都合の切断を「放る」と誤認しない */};
+cv.addEventListener('pointerup',e=>ptrEnd(e,false));
+cv.addEventListener('pointercancel',e=>ptrEnd(e,true));
+cv.addEventListener('lostpointercapture',e=>ptrEnd(e,true));
+let lastPortraitOrient=innerHeight>=innerWidth,lastInnerW=innerWidth;
 addEventListener('resize',()=>{
- const p=innerHeight>=innerWidth;
- if(p===lastPortraitOrient)return; // URLバーの出入り等では入力・カメラを切らない
+ const p=innerHeight>=innerWidth,widthChanged=innerWidth!==lastInnerW;
+ lastInnerW=innerWidth;
+ if(p===lastPortraitOrient&&!widthChanged)return; /* 高さだけ(URLバー)では入力を切らない */
+ const flipped=p!==lastPortraitOrient;
  lastPortraitOrient=p;
- prevPortraitCam=null;cs.leanPtr=null;cs.leverPtr=null;cs.leanTarget=0; // lastCamは次フレームで更新（起点の画面中心フォールバック回避）
- /* 持ち替えでレバーが放れた扱いになりモンキーが誤発動しないよう武装を解く */
- phys.holdT=0;phys.holdGrace=0;if(phys.phase==='armed'){phys.phase='idle';phys.armT=0}
- const veil=document.querySelector('[data-bg-orient-veil]');
- if(veil){veil.classList.add('is-on');requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('is-on')))}
+ if(flipped)prevPortraitCam=null;
+ BGPhysics.cancelAllPointers(cs);disarmMonkey();
+ if(flipped){const veil=document.querySelector('[data-bg-orient-veil]');
+  if(veil){veil.classList.add('is-on');requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('is-on')))}}
 });
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(window.BoatMusic)BoatMusic.init()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;playing=false;const g=goalSnapshot;
  BoatUI.setResult({time:g.total,base:g.base,penalty:g.penalty,best:g.isBest?g.total:g.prev,isBest:g.isBest,
@@ -4087,7 +4189,8 @@ function finish(){if(finished)return;finished=true;const id=runId;
  clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),1800);}
 function step(dt){
  BGPhysics.keyInput(cs,keys);
- const input=testInput?testInput:(playing&&!finished?BGPhysics.updateControls(cs,dt):{lean:0,throttle:0});
+ const ctl=testInput?testInput:(playing?BGPhysics.updateControls(cs,dt):{lean:0,throttle:0});
+ const input=finished?{lean:0,throttle:0}:ctl;
  if(playing&&!started&&input.throttle!==0)started=true;
  if(started&&!finished)elapsed+=dt;
  const fx=Math.cos(boat.a),fy=Math.sin(boat.a);
@@ -4129,7 +4232,7 @@ function step(dt){
  BoatUI.setLever(cs.lever);
  if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,
   monkey:phys.phase==='sliding',spin:phys.lockT>0,reverse:phys.att.reverse});
- BoatUI.setSwipe(cs.leanPtr!==null?{x:cs.originX,y:cs.originY,active:true}:{active:false});
+ if(BoatUI.setSteer)BoatUI.setSteer(cs.steerKnob);
 }
 function draw(){
  const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
@@ -4147,13 +4250,16 @@ function draw(){
  if(isPortraitHud()&&playing&&window.BoatPortraitUI&&lastCam){const g=portraitGeom();
   const bs=worldScreenPos(boat.x,boat.y);
   const ts=targetC&&!finished?worldScreenPos(targetC.x,targetC.y):null;
-  BoatPortraitUI.setLean(cs.lean);if(BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36);BoatPortraitUI.setOrigin({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null,source:leanSource});
-  BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs,ts);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);
-  BoatPortraitUI.setHint(!finished&&!(hintUsed.handle&&hintUsed.lever));}
+  if(BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36);
+  BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs,ts);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);}
+ {const hint=document.querySelector('[data-bgp-hint]');
+  if(hint)hint.classList.toggle('is-on',playing&&!finished&&!(hintUsed.steer&&hintUsed.lever));}
  /* 横画面の次地点ガイド: 画面外・HUD下の目標だけ縁矢印＋距離 */
  if(playing&&!finished&&targetC&&W>H){
   const ts2=worldScreenPos(targetC.x,targetC.y),bs2=worldScreenPos(boat.x,boat.y);
-  const minX=settings.leverSide==='left'?118:64,maxX=settings.leverSide==='right'?W-118:W-64;
+  const rectsG=controlRectsNow();
+  const minX=settings.leverSide==='left'?118:rectsG.steer.x+rectsG.steer.w+27;
+  const maxX=settings.leverSide==='right'?W-118:rectsG.steer.x-27;
   const minY=124,maxY=H-46;
   if(ts2.x<minX||ts2.x>maxX||ts2.y<minY||ts2.y>maxY){
    const ax=clamp(ts2.x,minX,maxX),ay=clamp(ts2.y,minY,maxY);
@@ -4193,6 +4299,8 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
   if(q.get('sink'))phys.att.sink=+q.get('sink');
   if(q.get('pitch'))phys.att.pitch=+q.get('pitch')*Math.PI/180;
   if(q.get('monkey'))phys.phase='sliding';
+  if(q.get('steer')){cs.steerKnob=clamp(+q.get('steer')||0,-1,1);cs.lean=cs.steerKnob;cs.leanTarget=cs.steerKnob;if(BoatUI.setSteer)BoatUI.setSteer(cs.steerKnob)}
+  if(q.get('throttle')){cs.lever=clamp(+q.get('throttle')||0,-1,1);BoatUI.setLever(cs.lever)}
   if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,monkey:phys.phase==='sliding',spin:false,reverse:false});
   if(q.get('freeze')){playing=false;window.__shotHud=true;
    if(window.BoatPortraitUI&&BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36)}
