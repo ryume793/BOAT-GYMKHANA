@@ -3142,7 +3142,9 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       ctx.restore();
     }
 
-    drawCruiseLayer(ctx,state,'fish');
+    if (state.cruise && state.cruise.school.init) pcFishDrawOrder(state.cruise).forEach(function (f) {
+      localJacobian(f.x, f.y, function () { drawTropicalFish(ctx, f.x, f.y, f.a, f, key, f.depth); });
+    });
     /* スタートライン */
     if (state.startLine) {
       var sl = state.startLine;
@@ -3775,15 +3777,9 @@ function createCruise(seed) {
       slot: i, alive: false, respawnT: i * 2.5
     });
   }
-  for (i = 0; i < PC_CRUISE.fish; i++) {
-    fish.push({
-      ox: (rnd() - 0.5) * 150, oy: (rnd() - 0.5) * 96,
-      phase: rnd() * PC_TAU, scale: 0.78 + rnd() * 0.5,
-      kind: i % 3, scatter: 0, sx: 0, sy: 0
-    });
-  }
+  var fishParts = pcCreateFish(rnd); fish = fishParts.fish;
   return {
-    mode: 'approach', modeT: 99, dolphins: dolphins, fish: fish,
+    mode: 'approach', modeT: 99, dolphins: dolphins, fish: fish, pods: fishParts.pods,
     school: { x: 0, y: 0, a: 0, sp: 0, depth: 0.55, init: false },
     rings: [], rndState: (seed == null ? 20261218 : seed) >>> 0, t: 0
   };
@@ -3815,7 +3811,8 @@ function stepCruise(c, boat, kmh, dt) {
   dt = pcClamp(dt || 1 / 60, 0.0005, 1 / 20);
   c.t += dt; c.modeT += dt;
   var mode = cruiseModeOf(kmh || 0, c.mode, c.modeT);
-  if (mode !== c.mode) { c.mode = mode; c.modeT = 0; }
+  var modeChanged = mode !== c.mode;
+  if (modeChanged) { c.mode = mode; c.modeT = 0; }
   var fx = Math.cos(boat.a || 0), fy = Math.sin(boat.a || 0);
   var rx = -fy, ry = fx;
   var boatSp = Math.hypot(boat.vx || 0, boat.vy || 0);
@@ -3881,40 +3878,7 @@ function stepCruise(c, boat, kmh, dt) {
     if (bd > 950) { d.alive = false; d.respawnT = 3 + pcRand(c) * 5; }
   });
 
-  /* --- 熱帯魚の群れ --- */
-  var s = c.school;
-  if (!s.init) { s.x = boat.x + fx * 260 + rx * 180; s.y = boat.y + fy * 260 + ry * 180; s.init = true; }
-  var stx, sty, sWantSp, sWantDepth;
-  if (c.mode === 'approach') {
-    /* 船の横 150〜210 をゆっくり漂いながら付いてくる */
-    var drift = Math.sin(c.t * 0.13) * 46;
-    stx = boat.x + fx * (30 + drift) + rx * 178;
-    sty = boat.y + fy * (30 + drift) + ry * 178;
-    sWantSp = pcClamp(boatSp + 10, 24, 66); sWantDepth = 0.42;
-  } else {
-    var saway = Math.atan2(s.y - boat.y, s.x - boat.x);
-    stx = s.x + Math.cos(saway) * 420; sty = s.y + Math.sin(saway) * 420;
-    sWantSp = 138; sWantDepth = 0.82;
-  }
-  var sDist = Math.hypot(stx - s.x, sty - s.y);
-  s.a = pcTurnToward(s.a, Math.atan2(sty - s.y, stx - s.x), 1.6 * dt);
-  var sSpT = c.mode === 'approach' && sDist < 70 ? Math.max(16, boatSp * 0.8) : sWantSp;
-  s.sp += (sSpT - s.sp) * (1 - Math.exp(-dt / 0.7));
-  s.x += Math.cos(s.a) * s.sp * dt;
-  s.y += Math.sin(s.a) * s.sp * dt;
-  s.depth += (sWantDepth - s.depth) * (1 - Math.exp(-dt / 1.1));
-  c.fish.forEach(function (f) {
-    /* 逃げる瞬間だけ個々に散る（scatter 0→1→0） */
-    var want = c.mode === 'flee' ? 1 : 0;
-    f.scatter += (want - f.scatter) * (1 - Math.exp(-dt / (want ? 0.16 : 1.4)));
-    if (f.scatter > 0.02 && f.sx === 0 && f.sy === 0) {
-      var fa = pcRand(c) * PC_TAU;
-      f.sx = Math.cos(fa) * (60 + pcRand(c) * 90);
-      f.sy = Math.sin(fa) * (60 + pcRand(c) * 90);
-    }
-    if (f.scatter < 0.02) { f.sx = 0; f.sy = 0; }
-    f.phase += dt * (7 + s.sp * 0.09);
-  });
+  pcStepFish(c, boat, dt, fx, fy, rx, ry, boatSp, modeChanged);
   for (var i = c.rings.length - 1; i >= 0; i--) {
     c.rings[i].r += 34 * dt; c.rings[i].l -= dt / 1.15;
     if (c.rings[i].l <= 0) c.rings.splice(i, 1);
@@ -4029,7 +3993,7 @@ var PC_FISH_PAL = {
 function drawTropicalFish(ctx, x, y, a, f, stageKeyName, depth) {
   var pal = (PC_FISH_PAL[stageKeyName] || PC_FISH_PAL.normal)[f.kind % 3];
   var alpha = 1 - pcClamp(depth || 0, 0, 1) * 0.58;
-  var wag = Math.sin(f.phase || 0);
+  var wag = Math.sin(f.phase || 0) * (f.wagAmpK || 1);
   ctx.save();
   ctx.translate(x, y); ctx.rotate(a + wag * 0.10);
   ctx.scale(f.scale || 1, f.scale || 1);
@@ -4067,6 +4031,246 @@ function drawTropicalFish(ctx, x, y, a, f, stageKeyName, depth) {
   });
   ctx.restore();
 }
+/* ================================================================
+ * BOAT GYMKHANA — 熱帯魚ばらばら化（グラフィック班 / 実装断片）
+ * 貼り込み先: index.html の BoatGraphics IIFE 内、drawTropicalFish の直後
+ *            （drawCruiseLayer のコメント直前）。
+ * 依存（同スコープに既存）: pcClamp / pcTurnToward / pcRand / PC_TAU /
+ *            PC_CRUISE / drawTropicalFish。関数宣言なので createCruise /
+ *            stepCruise より後ろに置いても呼べる（PC_FISH_PODS は
+ *            createCruise 実行時＝スクリプト読込完了後に参照される）。
+ *
+ * 現行の問題: 群れ中心1点＋固定オフセット(ox,oy)の剛体回転で、
+ *   全個体の向き・尾振り周期・深度が同一。逃走も同位相の散開だけ。
+ * 変更: 18匹を3つの小群(pod×6匹)に分け、各個体が位置・速度・向き・
+ *   深度を持つエージェントにする。個体差は生成時にシード乱数で固定:
+ *   巡航速度倍率 / 追従の強さ / 加速 / 尾振り周期・振幅 / 周回半径・
+ *   向き・周期 / うねり(wander)の周期・振幅 / 深度オフセット・時定数 /
+ *   逃走速度・逃走方向の偏り。モード切替時は反応遅れも個体ごとに引く
+ *   （逃走0〜0.42秒、復帰0.15〜1.0秒）ので一斉に動かない。
+ * 群れらしさ: pod重心への弱い凝集＋平均速度への弱い整列＋近距離の
+ *   分離（重なり防止）。pod自体は船の左右・前後に分散し、漂い周期も
+ *   podごとに違う。停船時はpodが現在の方位からゆっくり周回する。
+ * 20km/h境界は不変: PC_CRUISE のヒステリシス（≤19.8接近/≥20.2逃走、
+ *   中心20、最低滞在0.8秒）は触らない。逃走方向は「船から離れる向き
+ *   ±個体の偏り±podの偏り」で、船へ向かって散る個体は出ない。
+ * 決定性: 実行中の乱数は pcRand（状態持ち）のみ。wander/周回は
+ *   sin(c.t*周期+位相) なので同じシード・同じ入力で再現する。
+ * 互換: c.school は全個体の重心・平均速度・平均深度として維持する
+ *   （描画・デバッグ・既存テストが参照しても壊れない）。f.scatter は
+ *   0..1 の逃走度として維持。旧 f.ox/oy/sx/sy は廃止。
+ * ================================================================ */
+var PC_FISH_PODS = [
+  { fore: 58,  lat: 152, side: 1 },   /* 右舷やや前方 */
+  { fore: -42, lat: 208, side: 1 },   /* 右舷やや後方・遠め */
+  { fore: 18,  lat: 178, side: -1 }   /* 左舷 */
+];
+function pcCreateFish(rnd) {
+  var pods = PC_FISH_PODS.map(function (p, i) {
+    return {
+      x: 0, y: 0, vx: 0, vy: 0, init: false, ang: null,
+      fore: p.fore, lat: p.lat, side: p.side,
+      driftW: 0.10 + rnd() * 0.10, driftPhase: rnd() * PC_TAU,
+      orbitW: (i === 1 ? -1 : 1) * (0.045 + rnd() * 0.04),
+      tau: 0.8 + rnd() * 0.5
+    };
+  });
+  var fish = [];
+  for (var i = 0; i < PC_CRUISE.fish; i++) {
+    fish.push({
+      pod: Math.floor(i / 6) % 3, kind: i % 3,   /* 各podに3色×2匹 */
+      init: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, sp: 0,
+      depth: 0.42 + (rnd() - 0.5) * 0.2,
+      phase: rnd() * PC_TAU, scale: 0.78 + rnd() * 0.5,
+      cruiseK: 0.82 + rnd() * 0.40,        /* 巡航速度倍率 0.82〜1.22 */
+      seekK: 0.55 + rnd() * 0.40,          /* 目標点への引かれ方 */
+      accelK: 0.75 + rnd() * 0.60,         /* 加速・旋回の鋭さ */
+      wagK: 0.78 + rnd() * 0.50,           /* 尾振り周期 */
+      wagAmpK: 0.75 + rnd() * 0.55,        /* 尾振り振幅 */
+      orbitR: 16 + rnd() * 46,             /* pod中心まわりの周回半径 */
+      orbitW: (rnd() < 0.5 ? -1 : 1) * (0.12 + rnd() * 0.26),
+      orbitPhase: rnd() * PC_TAU,
+      wanderW1: 0.35 + rnd() * 0.55, wanderW2: 0.9 + rnd() * 1.1,
+      wanderPhase: rnd() * PC_TAU, wanderAmp: 7 + rnd() * 13,
+      depthOff: (rnd() - 0.5) * 0.24,
+      depthW: 0.25 + rnd() * 0.5, depthTau: 0.7 + rnd() * 0.7,
+      fleeK: 0.85 + rnd() * 0.50,          /* 逃走速度倍率（基準138px/s） */
+      fleeBias: (rnd() - 0.5) * 1.1,
+      delay: 0, scatter: 0
+    });
+  }
+  return { fish: fish, pods: pods };
+}
+
+/* 熱帯魚の毎フレーム更新。stepCruise の旧「群れ」ブロックの置き換え。
+ * fx,fy=船首方向 / rx,ry=右舷方向 / boatSp=船速px/s。
+ * modeChanged は stepCruise 側で c.mode が切り替わったフレームだけ true。 */
+function pcStepFish(c, boat, dt, fx, fy, rx, ry, boatSp, modeChanged) {
+  var s = c.school, pods = c.pods, fish = c.fish;
+  if (!pods || !fish || !fish.length) return;   /* 旧stateでも落ちない */
+  if (modeChanged) {
+    fish.forEach(function (f) {
+      /* 反応の遅れを個体ごとに引く: 逃走は0〜0.42秒、復帰は0.15〜1.0秒 */
+      f.delay = c.mode === 'flee' ? pcRand(c) * 0.42 : 0.15 + pcRand(c) * 0.85;
+      f.fleeBias = (pcRand(c) - 0.5) * 1.15;
+    });
+  }
+
+  /* --- pod目標点（船の左右・前後に分散、漂い周期はpodごと） --- */
+  pods.forEach(function (p) {
+    var tx, ty;
+    if (boatSp < 14) {
+      /* 停船時: 現在の方位からゆっくり周回（目標が跳ばない） */
+      if (p.ang == null) p.ang = p.init ? Math.atan2(p.y - boat.y, p.x - boat.x) : 0.6;
+      p.ang += p.orbitW * dt;
+      tx = boat.x + Math.cos(p.ang) * p.lat;
+      ty = boat.y + Math.sin(p.ang) * p.lat;
+    } else {
+      p.ang = null;
+      var fore = p.fore + Math.sin(c.t * p.driftW + p.driftPhase) * 36;
+      var lat = p.side * (p.lat + Math.sin(c.t * p.driftW * 0.73 + p.driftPhase * 1.7) * 24);
+      tx = boat.x + fx * fore + rx * lat;
+      ty = boat.y + fy * fore + ry * lat;
+    }
+    if (!p.init) { p.x = tx; p.y = ty; p.vx = boat.vx || 0; p.vy = boat.vy || 0; p.init = true; }
+    var k = 1 - Math.exp(-dt / p.tau);
+    var nx = p.x + (tx - p.x) * k, ny = p.y + (ty - p.y) * k;
+    p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt;   /* 追従の先読み用 */
+    p.x = nx; p.y = ny;
+  });
+
+  /* --- 初期配置（pod周りに散らして置く。原点からの出現なし） --- */
+  fish.forEach(function (f) {
+    if (f.init) return;
+    var p = pods[f.pod];
+    f.x = p.x + Math.cos(f.orbitPhase) * f.orbitR;
+    f.y = p.y + Math.sin(f.orbitPhase) * f.orbitR;
+    f.vx = p.vx; f.vy = p.vy;
+    f.a = Math.hypot(f.vx, f.vy) > 3 ? Math.atan2(f.vy, f.vx) : 0;
+    f.init = true;
+  });
+  s.init = true;
+
+  /* --- pod重心・平均速度（弱い凝集・整列用。移動前に取る） --- */
+  var cen = pods.map(function () { return { x: 0, y: 0, vx: 0, vy: 0, n: 0 }; });
+  fish.forEach(function (f) {
+    var q = cen[f.pod];
+    q.x += f.x; q.y += f.y; q.vx += f.vx; q.vy += f.vy; q.n++;
+  });
+  cen.forEach(function (q) {
+    if (q.n) { q.x /= q.n; q.y /= q.n; q.vx /= q.n; q.vy /= q.n; }
+  });
+
+  fish.forEach(function (f, idx) {
+    if (f.delay > 0) f.delay -= dt;
+    var p = pods[f.pod], q = cen[f.pod];
+    var dvx, dvy, maxSp, accel;
+    var fleeing = c.mode === 'flee' && f.delay <= 0;
+    if (fleeing) {
+      /* 船から離れる向き±個体の偏り±podの偏り。全員が外向きに散る */
+      var away = Math.atan2(f.y - boat.y, f.x - boat.x) + f.fleeBias + (f.pod - 1) * 0.18;
+      maxSp = 138 * f.fleeK; accel = 270 * f.accelK;
+      dvx = Math.cos(away) * maxSp; dvy = Math.sin(away) * maxSp;
+      f.scatter = Math.min(1, f.scatter + dt / 0.35);
+    } else if (f.delay > 0) {
+      /* まだ気づいていない／まだ戻らない: 慣性で漂いながら減速 */
+      maxSp = 150; accel = 36 * f.accelK;
+      dvx = f.vx * 0.9; dvy = f.vy * 0.9;
+    } else {
+      /* 接近: pod中心まわりの周回点＋うねりを追う（軌道は個体ごと） */
+      var oa = f.orbitPhase + c.t * f.orbitW;
+      var wx = Math.sin(c.t * f.wanderW1 + f.wanderPhase) * f.wanderAmp
+             + Math.sin(c.t * f.wanderW2 + f.wanderPhase * 2.3) * f.wanderAmp * 0.45;
+      var wy = Math.cos(c.t * f.wanderW1 * 0.87 + f.wanderPhase * 1.31) * f.wanderAmp
+             + Math.cos(c.t * f.wanderW2 * 0.79 + f.wanderPhase) * f.wanderAmp * 0.45;
+      var tx = p.x + Math.cos(oa) * f.orbitR + wx;
+      var ty = p.y + Math.sin(oa) * f.orbitR + wy;
+      tx += (q.x - tx) * 0.12; ty += (q.y - ty) * 0.12;   /* 弱い凝集 */
+      dvx = p.vx + (tx - f.x) * f.seekK + (q.vx - f.vx) * 0.10;  /* 弱い整列 */
+      dvy = p.vy + (ty - f.y) * f.seekK + (q.vy - f.vy) * 0.10;
+      /* 船速20km/h=55.6px/sでも最遅個体(×0.82)が追いつける上限。
+       * 目標から大きく離れたとき（高速巡航の後に減速した等）は距離比例で
+       * 上限を上げ、数十秒置いていかれず数秒で戻る。通常の並走では効かない。 */
+      var far = Math.hypot(tx - f.x, ty - f.y) - 140;
+      maxSp = Math.max(26, (30 + boatSp * 0.85) * f.cruiseK,
+                       far > 0 ? Math.min(260, far * 0.6) : 0);
+      accel = 72 * f.accelK + (far > 0 ? Math.min(200, far * 0.5) : 0);
+      f.scatter = Math.max(0, f.scatter - dt / 1.6);
+    }
+    var dsp = Math.hypot(dvx, dvy);
+    if (dsp > maxSp) { dvx *= maxSp / dsp; dvy *= maxSp / dsp; }
+
+    /* 分離（28px以内で押し合う。重なり・団子化防止） */
+    var sx = 0, sy = 0;
+    for (var j = 0; j < fish.length; j++) {
+      if (j === idx) continue;
+      var o = fish[j], dx = f.x - o.x, dy = f.y - o.y, d2 = dx * dx + dy * dy;
+      if (d2 < 784 && d2 > 0.01) {
+        var d = Math.sqrt(d2), w = (28 - d) / 28;
+        sx += dx / d * w * w * 130; sy += dy / d * w * w * 130;
+      }
+    }
+    /* 船体回避（76pxから押し出し、中心間40pxが下限） */
+    var bx = f.x - boat.x, by = f.y - boat.y, bd = Math.hypot(bx, by);
+    if (bd < 76 && bd > 0.01) {
+      var bw = (76 - bd) / 76;
+      sx += bx / bd * bw * 180; sy += by / bd * bw * 180;
+    }
+
+    /* 希望速度へ加速上限つきで寄せる（個体ごとの鋭さ） */
+    var ax = (dvx - f.vx) * 1.9 + sx, ay = (dvy - f.vy) * 1.9 + sy;
+    var am = Math.hypot(ax, ay), aMax = accel + Math.hypot(sx, sy);
+    if (am > aMax) { ax *= aMax / am; ay *= aMax / am; }
+    f.vx += ax * dt; f.vy += ay * dt;
+    var sp = Math.hypot(f.vx, f.vy), cap = maxSp * 1.18 + 18;
+    if (sp > cap) { f.vx *= cap / sp; f.vy *= cap / sp; sp = cap; }
+    f.x += f.vx * dt; f.y += f.vy * dt; f.sp = sp;
+    if (sp > 4) {
+      f.a = pcTurnToward(f.a, Math.atan2(f.vy, f.vx),
+        (1.7 * f.accelK + (fleeing ? 1.6 : 0)) * dt);
+    }
+    if (bd < 40 && bd > 0.01) { f.x = boat.x + bx / bd * 40; f.y = boat.y + by / bd * 40; }
+
+    /* 深度（濃さ）も個体ごとに上下する。逃走で深く潜る */
+    var wantDepth = (c.mode === 'flee' ? 0.82 : 0.42) + f.depthOff
+                  + Math.sin(c.t * f.depthW + f.wanderPhase) * 0.045;
+    f.depth += (pcClamp(wantDepth, 0.16, 0.94) - f.depth) * (1 - Math.exp(-dt / f.depthTau));
+    /* 尾振り: 周期は個体ごと＋自分の速度で速くなる */
+    f.phase += dt * (5.2 + sp * 0.105) * f.wagK;
+
+    /* 置いていかれた個体だけpodへ回収（接近中のみ。逃走中は回収しない） */
+    if (c.mode === 'approach' && f.delay <= 0 && bd > 920) {
+      f.x = p.x + Math.cos(f.orbitPhase) * f.orbitR;
+      f.y = p.y + Math.sin(f.orbitPhase) * f.orbitR;
+      f.vx = p.vx; f.vy = p.vy;
+    }
+  });
+
+  /* school = 全個体の重心として維持（互換用） */
+  var mx = 0, my = 0, mvx = 0, mvy = 0, md = 0;
+  fish.forEach(function (f) { mx += f.x; my += f.y; mvx += f.vx; mvy += f.vy; md += f.depth; });
+  var n = fish.length || 1;
+  s.x = mx / n; s.y = my / n; s.vx = mvx / n; s.vy = mvy / n;
+  s.sp = Math.hypot(s.vx, s.vy);
+  if (s.sp > 3) s.a = Math.atan2(s.vy, s.vx);
+  s.depth = md / n;
+}
+
+/* 描画順: 深い個体から（浅い＝濃い個体が上に来る） */
+function pcFishDrawOrder(c) {
+  return c.fish.filter(function (f) { return f.init; })
+               .slice()
+               .sort(function (a, b) { return b.depth - a.depth; });
+}
+/* 真上ビュー用（ワールド座標のまま描く）。斜め上は投影が要るので
+ * drawOblique 側で pcFishDrawOrder + localJacobian を使う（パッチ仕様参照）。 */
+function pcDrawFish(ctx, c, key) {
+  if (!c.school.init) return;
+  pcFishDrawOrder(c).forEach(function (f) {
+    drawTropicalFish(ctx, f.x, f.y, f.a, f, key, f.depth);
+  });
+}
+
 /* 群れ＋波紋をワールド座標で描く。魚は水中なので航跡・ブイ・船の下、
  * イルカは水面なので航跡の上・ブイ/船と奥行き順（統合側で分ける）。
  * layer: 'fish' | 'dolphin' */
@@ -4077,14 +4281,7 @@ function drawCruiseLayer(ctx, state, layer) {
     : (PC_FISH_PAL[state.stage] ? state.stage : 'normal');
   var t = state.time || 0;
   if (layer === 'fish') {
-    var s = c.school;
-    if (!s.init) return;
-    var ca = Math.cos(s.a), sa = Math.sin(s.a);
-    c.fish.forEach(function (f) {
-      var ox = f.ox + f.sx * f.scatter, oy = f.oy + f.sy * f.scatter;
-      var x = s.x + ox * ca - oy * sa, y = s.y + ox * sa + oy * ca;
-      drawTropicalFish(ctx, x, y, s.a, f, key, s.depth);
-    });
+    pcDrawFish(ctx, c, key);
   } else {
     c.rings.forEach(function (r) {
       ctx.strokeStyle = 'rgba(255,255,255,' + (0.34 * Math.max(r.l, 0)).toFixed(3) + ')';
@@ -4119,16 +4316,21 @@ function drawCruiseLayer(ctx, state, layer) {
 </script>
 <script>
 /* ============================================================================
- * BOAT GYMKHANA — music.js（音楽班・実装用）
- * music-proposal/PROPOSAL.md の実装。単一 index.html へそのまま貼り込める
+ * BOAT GYMKHANA — beach-music.js（音楽班・ビーチサウンド版）
+ * impl-beach-music/README.md の実装。単一 index.html の現行音楽 <script> ブロックを
+ * そのまま置き換えられる（API 後方互換＋ returnPort 追加）。
  * 依存なし WebAudio コード（<script> 内に貼るか、このファイルを読み込む）。
  *
  * ■ API（window.BoatMusic）
  *   BoatMusic.init()            … ユーザー操作（タップ/クリック）のタイミングで呼ぶ。
  *                                 AudioContext 生成＋エンジン/水しぶき常駐ノード開始。
  *                                 何度呼んでも安全（再開も兼ねる）。
- *   BoatMusic.startStage(n)     … BGM開始/切替。n=1 通常132BPM / 2 南国116BPM / 3 夕焼100BPM。
+ *   BoatMusic.startStage(n)     … BGM開始/切替。n=1 通常138BPM / 2 南国124BPM / 3 夕焼112BPM。
  *                                 再生中の切替は次の小節頭で1小節クロスフェード。
+ *   BoatMusic.startCruise()     … クルージング72BPM（波のうねり＋疎なアルペジオ）。
+ *   BoatMusic.returnPort(n)     … 帰港: クルージングBGMを0.9秒で閉じ、柔らかいチャイムの後
+ *                                 n（選択中ステージ）BGMへ。途中の startStage/startCruise/
+ *                                 stopBgm/goal で予約は取り消される。
  *   BoatMusic.stopBgm(fadeSec)  … BGMだけ止める（既定フェード0.6秒）。
  *   BoatMusic.goal()            … ゴール: BGMフェードアウト＋エンジン/水しぶき停止＋
  *                                 小さなファンファーレ（鐘の音）。文字演出は出さない。
@@ -4150,7 +4352,10 @@ function drawCruiseLayer(ctx, state, layer) {
  *   BoatMusic.toggle() / isEnabled()
  *
  * ■ 挙動の約束（提案どおり）
- *   - 3ステージ共通モチーフ「ファ#→ラ→ファ#→ミ→レ」の編曲替え。
+ *   - 3ステージ共通モチーフ「ファ#→ラ→ファ#→ミ→レ」の編曲替え（ビーチサウンド）。
+ *     ループ内で層が発展する（序盤は疎→中盤で刻み追加→後半ハモリ/エコー/フィル）。
+ *   - モーター音と両立: BGMバスに150Hzハイパス（基音80〜200Hzを譲る）、ベース/シェイカー/
+ *     クラップは控えめ、全開時はBGMを約2.2dB引く。主旋律は500〜1000Hz帯に置く。
  *   - 先読みスケジューラ（25ms間隔で0.14秒先まで16分音符単位に予約）。
  *   - 角の立つ波形は直接鳴らさない（倍音合成＋ローパス＋減衰で丸める）。
  *   - SEの瞬間はBGMを約3dB下げる（ダッキング）。
@@ -4163,8 +4368,8 @@ function drawCruiseLayer(ctx, state, layer) {
   /* ---------------- 楽曲データ（試聴デモ make_demo.py と同じ編曲） ---------------- */
   // メロディ: [MIDIノート, 拍数] の列（0=休符）。共通モチーフの編曲替え。
   var STAGES = {
-    1: { // 通常の海 132BPM ニ長調: マリンバ風＋ベース8分＋裏拍コード＋キック/クラップ
-      bpm: 132, bars: 8, lead: 'pluck', leadVel: 0.40,
+    1: { // 通常の海 138BPM ニ長調: サーフギター風トレモロ旋律＋ウクレレ裏拍＋跳ねるベース
+      bpm: 138, bars: 8, lead: 'surf', leadVel: 0.34,
       roots: [50, 47, 43, 45, 50, 47, 43, 45],               // D Bm G A ×2
       chords: [[62, 66, 69], [59, 62, 66], [55, 59, 62], [57, 61, 64],
                [62, 66, 69], [59, 62, 66], [55, 59, 62], [57, 61, 64]],
@@ -4174,30 +4379,35 @@ function drawCruiseLayer(ctx, state, layer) {
                [76,1],[79,.5],[78,.5],[76,1],[74,.5],[71,.5], [73,1],[76,1],[74,2]],
       harmonyFromBar: 4 // 後半は3度下ハモリが薄く重なる
     },
-    2: { // 南国エメラルド 116BPM ホ長調: スティールパン風＋ウクレレ＋コンガ
-      bpm: 116, bars: 6, lead: 'steel', leadVel: 0.38,
-      roots: [40, 49, 45, 47, 40, 45],                        // E C#m A B E A
-      chords: [[64, 68, 71], [61, 64, 68], [57, 61, 64],
-               [59, 63, 66], [64, 68, 71], [57, 61, 64]],
+    2: { // 南国エメラルド 124BPM ホ長調: スティールパン＋ウクレレ＋コンガ（8小節へ発展）
+      bpm: 124, bars: 8, lead: 'steel', leadVel: 0.34,
+      roots: [52, 49, 45, 47, 52, 49, 45, 47],                // E C#m A B ×2（EはE3、モーター基音を避ける）
+      chords: [[64, 68, 71], [61, 64, 68], [57, 61, 64], [59, 63, 66],
+               [64, 68, 71], [61, 64, 68], [57, 61, 64], [59, 63, 66]],
       melody: [[80,.75],[83,.25],[80,.5],[76,.5],[78,1],[80,1],
                [76,.75],[80,.25],[76,.5],[73,.5],[76,2],
                [78,.75],[81,.25],[78,.5],[76,.5],[73,1],[75,1],
                [75,1.5],[78,.5],[71,2],
                [83,.75],[80,.25],[83,.5],[80,.5],[78,1],[76,1],
-               [78,.5],[80,.5],[83,1],[76,2]]
+               [78,.5],[80,.5],[83,1],[76,2],
+               [83,.75],[80,.25],[83,.5],[78,.5],[76,1],[78,1],
+               [80,.5],[78,.5],[76,1],[71,1],[76,1]],
+      echoFromBar: 6 // 後半はスティールパンの山びこ（付点8分遅れ・薄く・右寄せ）
     },
-    3: { // 夕焼けの海 100BPM: ローズ7th＋ナイロン弦アルペジオ＋ブラシ＋口笛風旋律
-      bpm: 100, bars: 6, lead: 'whistle', leadVel: 0.30,
-      roots: [47, 43, 50, 45, 47, 43],                        // Bm7 Gmaj7 Dadd9 Aadd9 …
-      chords: [[59, 62, 66, 69], [55, 59, 62, 66], [62, 66, 69, 76],
-               [57, 61, 64, 71], [59, 62, 66, 69], [55, 59, 62, 66]],
-      arp: [[71,74,78,74], [71,74,79,74], [69,74,78,76],
-            [69,73,76,71], [71,74,78,81], [79,78,74,71]],
+    3: { // 夕焼けの海 112BPM: ローズ7th＋ナイロン弦＋口笛旋律＋後半スティールパンの夕凪アクセント
+      bpm: 112, bars: 8, lead: 'whistle', leadVel: 0.27,
+      roots: [47, 43, 50, 45, 47, 43, 50, 45],                // Bm7 Gmaj7 Dadd9 Aadd9 ×2
+      chords: [[59, 62, 66, 69], [55, 59, 62, 66], [62, 66, 69, 76], [57, 61, 64, 71],
+               [59, 62, 66, 69], [55, 59, 62, 66], [62, 66, 69, 76], [57, 61, 64, 71]],
+      arp: [[71,74,78,74], [71,74,79,74], [69,74,78,76], [69,73,76,71],
+            [71,74,78,81], [71,74,79,74], [69,74,78,76], [69,73,76,81]],
       melody: [[78,2],[76,1],[74,1], [71,1.5],[74,.5],[79,2],
                [78,2],[76,1],[74,1], [73,1.5],[76,.5],[69,2],
-               [71,1],[74,1],[78,1],[76,1], [74,3],[0,1]]
+               [71,1],[74,1],[78,1],[76,1], [74,3],[0,1],
+               [78,1],[81,1],[79,1],[76,1], [74,3],[0,1]]
     },
-    4: { bpm:76,bars:8,lead:'whistle',leadVel:0.17,
+    4: { // クルージング 72BPM: 波のうねり＋ローズ/パッド＋疎なギター＋口笛（ドラムなし）
+      bpm:72,bars:8,lead:'whistle',leadVel:0.15,
       roots:[50,47,43,45,50,47,43,45],
       chords:[[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,71],[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,71]],
       arp:[[69,74,78,74],[71,74,78,74],[71,74,79,74],[69,73,76,71],[69,74,78,81],[71,74,78,74],[71,74,79,74],[69,73,76,74]],
@@ -4226,6 +4436,7 @@ function drawCruiseLayer(ctx, state, layer) {
   var dipT0 = -10, dipDepth = 0; // モンキー/着水時の回転数落ち込み
   var dropletTimer = null;
   var cruiseMix=0,cruiseTarget=0,dolphinState='none',dolphinNextAt=0,dolphinFleeDone=false;
+  var returnTimer = null; // 帰港→選択BGM の予約（start/stop/goal で取消）
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function mf(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
@@ -4247,9 +4458,13 @@ function drawCruiseLayer(ctx, state, layer) {
     master.connect(comp);
 
     duckGain = ctx.createGain(); duckGain.gain.value = 1; duckGain.connect(master);
+    // BGMハイパス150Hz: モーター基音（80〜200Hz）とキックの芯を譲り、重なりで濁らせない。
+    // ベースは2倍音以上で聞こえる（スマホスピーカーでも同様）ため痩せは小さい。
+    var bgmHp = ctx.createBiquadFilter(); bgmHp.type = 'highpass';
+    bgmHp.frequency.value = 150; bgmHp.Q.value = 0.5; bgmHp.connect(duckGain);
     for (var i = 0; i < 2; i++) {
       bgmBuses[i] = ctx.createGain(); bgmBuses[i].gain.value = (i === 0 ? 1 : 0);
-      bgmBuses[i].connect(duckGain);
+      bgmBuses[i].connect(bgmHp);
     }
     seBus = ctx.createGain(); seBus.gain.value = 1; seBus.connect(master);
 
@@ -4289,9 +4504,10 @@ function drawCruiseLayer(ctx, state, layer) {
     guitar:  [[1,1,1],[2,0.4,2.8],[3,0.15,4.8]],                     // ナイロン弦
     bass:    [[1,1,1],[2,0.35,2.5],[3,0.12,4.4]],
     chime:   [[1,1,1],[2.76,0.3,2]],                                 // 鐘（成功音）
-    pad:     [[1,1,1],[2,0.3,1]]
+    pad:     [[1,1,1],[2,0.3,1]],
+    surf:    [[1,1,1],[2,0.42,2.6],[3,0.18,4.2],[4.02,0.06,6]] // サーフギター風（明るいが丸い）
   };
-  var DECAY = { pluck:5.5, steel:3.6, rhodes:1.6, whistle:0, uke:11, guitar:4.2,
+  var DECAY = { pluck:5.5, steel:3.6, rhodes:1.6, whistle:0, uke:11, guitar:4.2, surf:4.6,
                 bass:3.2, chime:4.5, pad:0 };
 
   function tone(midi, t, dur, kind, vel, pan, dest, wet) {
@@ -4305,7 +4521,15 @@ function drawCruiseLayer(ctx, state, layer) {
     } else out.connect(dest);
     if (wet) { var w = ctx.createGain(); w.gain.value = wet; out.connect(w); w.connect(verbSend); }
 
-    var attack = kind === 'whistle' ? 0.06 : (kind === 'pad' ? Math.min(0.5, dur * 0.3) : 0.005);
+    var attack = kind === 'whistle' ? 0.06 : (kind === 'pad' ? Math.min(0.5, dur * 0.3) : (kind === 'surf' ? 0.008 : 0.005));
+    if (kind === 'surf' && dur > 0.25) { // ゆるいトレモロ（ビーチの揺れ。深さは控えめで耳に障らない）
+      var trLfo = ctx.createOscillator(); trLfo.frequency.value = 6.0;
+      var trDepth = ctx.createGain(); trDepth.gain.value = 0;
+      trDepth.gain.setValueAtTime(0, t);
+      trDepth.gain.linearRampToValueAtTime(vel * 0.16, t + Math.min(0.3, dur * 0.5));
+      trLfo.connect(trDepth); trDepth.connect(out.gain);
+      trLfo.start(t); trLfo.stop(t + dur + 0.05);
+    }
     var decayRate = DECAY[kind] || 4;
     parts.forEach(function (p) {
       var o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f * p[0];
@@ -4383,6 +4607,21 @@ function drawCruiseLayer(ctx, state, layer) {
     } else g.connect(dest);
     src.start(t, Math.random()); src.stop(t + 0.5);
   }
+  function wave(t, dur, vel, dest) {
+    // 波のうねり: 低域ノイズが膨らんで引く（クルージング/帰港用）。高域は出さない。
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    src.playbackRate.value = 0.7;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.4;
+    lp.frequency.setValueAtTime(380, t);
+    lp.frequency.exponentialRampToValueAtTime(950, t + dur * 0.45);
+    lp.frequency.exponentialRampToValueAtTime(360, t + dur);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(vel, 0.0002), t + dur * 0.45);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(lp); lp.connect(g); g.connect(dest);
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+  }
   function conga(t, freq, vel, pan, dest) {
     var o = ctx.createOscillator(), g = ctx.createGain();
     o.type = 'sine';
@@ -4409,68 +4648,82 @@ function drawCruiseLayer(ctx, state, layer) {
       var dur = Math.max(n.beats * beat * 1.15, 0.32);
       tone(n.midi, t, dur, st.lead, st.leadVel, stageNo === 2 ? -0.08 : -0.03, dest, 0.35);
       if (st.harmonyFromBar != null && bar >= st.harmonyFromBar) // 3度下ハモリ（薄く）
-        tone(n.midi - 4, t, dur, st.lead, st.leadVel * 0.38, 0.3, dest, 0.3);
+        tone(n.midi - 4, t, dur, st.lead, st.leadVel * 0.32, 0.3, dest, 0.3);
+      if (st.echoFromBar != null && bar >= st.echoFromBar) // 山びこエコー（付点8分・薄く・右）
+        tone(n.midi, t + beat * 0.75, dur, st.lead, st.leadVel * 0.16, 0.38, dest, 0.4);
     });
 
     if (stageNo === 1) {
-      var bassPat = [0, 0, 12, 0, 0, 7, 12, 7]; // 8分: ルート/オクターブ/5度
-      if (inBar % 2 === 0) {
-        var i = inBar / 2;
-        tone(root + bassPat[i], t, 0.3, 'bass', i % 2 === 0 ? 0.34 : 0.24, 0, dest, 0);
+      var layer1 = bar < 2 ? 0 : (bar < 4 ? 1 : 2); // ループ内発展: 疎→刻み→フル
+      var bassHits1 = { 0: [0, 0.30], 6: [0, 0.22], 8: [7, 0.24], 14: [12, 0.20] }; // 跳ねるベース（8分連打はモーターと競合するので疎に）
+      if (layer1 >= 1) bassHits1[10] = [0, 0.18];
+      if (bassHits1[inBar]) tone(root + bassHits1[inBar][0], t, 0.3, 'bass', bassHits1[inBar][1], 0, dest, 0);
+      if (inBar === 2 || inBar === 6 || inBar === 10 || inBar === 14) { // ウクレレ裏拍刻み
+        if (layer1 > 0 || inBar === 6 || inBar === 14)
+          chord.forEach(function (m, j) {
+            tone(m, t + j * 0.012, 0.3, 'uke', 0.07, -0.25 + j * 0.25, dest, 0.2);
+          });
       }
-      if (inBar === 2 || inBar === 6 || inBar === 10 || inBar === 14) // 裏拍コード刻み
-        chord.forEach(function (m, j) {
-          tone(m, t + j * 0.012, 0.34, 'pluck', 0.10, -0.25 + j * 0.25, dest, 0.2);
-        });
-      if (inBar % 4 === 0) kick(t, (inBar === 0 || inBar === 8) ? 0.42 : 0.32, dest);
-      if (inBar === 4 || inBar === 12) clap(t, 0.11, dest);
-      if (inBar % 2 === 0) shaker(t, inBar % 4 === 2 ? 0.075 : 0.04, inBar === 14,
-                                  inBar % 4 === 2 ? 0.3 : -0.3, dest);
+      if (inBar === 0 || inBar === 8) kick(t, inBar === 0 ? 0.36 : 0.30, dest);
+      if (layer1 >= 1 && (inBar === 4 || inBar === 12)) kick(t, 0.24, dest); // 中盤から4つ打ち（柔らかく）
+      if (inBar === 4 || inBar === 12) clap(t, 0.085, dest);
+      if (inBar % 2 === 0) shaker(t, inBar % 4 === 2 ? 0.05 : 0.032, inBar === 14,
+                                  inBar % 4 === 2 ? 0.3 : -0.3, dest); // 水しぶき帯域なので控えめ
+      if (layer1 >= 2 && (inBar === 3 || inBar === 11)) // 後半コンガの合いの手
+        conga(t, inBar === 3 ? 330 : 390, 0.10, -0.3, dest);
       if (bar === st.bars - 1 && inBar >= 12) // 最終小節コンガフィル
-        conga(t, 300 + (inBar - 12) * 70, 0.12, -0.2 + (inBar - 12) * 0.13, dest);
+        conga(t, 300 + (inBar - 12) * 70, 0.10, -0.2 + (inBar - 12) * 0.13, dest);
     } else if (stageNo === 2) {
-      var bassHits = { 0: [0, 0.38], 6: [0, 0.28], 10: [7, 0.30], 14: [12, 0.25] }; // 跳ねるベース
+      var layer2 = bar < 2 ? 0 : 1;
+      var bassHits = { 0: [0, 0.32], 6: [0, 0.24], 10: [7, 0.26], 14: [7, 0.20] }; // 跳ねるベース
       if (bassHits[inBar]) tone(root + bassHits[inBar][0], t, 0.42, 'bass', bassHits[inBar][1], 0, dest, 0);
       if ([0, 3, 6, 8, 11, 14].indexOf(inBar) >= 0) { // ウクレレ・シンコペーション
         chord.forEach(function (m, j) {
-          tone(m + 12, t + j * 0.016, 0.3, 'uke', 0.065, 0.28, dest, 0.2);
+          tone(m + 12, t + j * 0.016, 0.3, 'uke', 0.055, 0.28, dest, 0.2);
         });
-        var congaF = { 0: 240, 3: 330, 6: 240, 8: 390, 11: 330, 14: 460 };
-        conga(t, congaF[inBar], 0.20, -0.25, dest);
+        if (layer2 > 0 || [0, 6, 8, 14].indexOf(inBar) >= 0) {
+          var congaF = { 0: 240, 3: 330, 6: 240, 8: 390, 11: 330, 14: 460 };
+          conga(t, congaF[inBar], 0.16, -0.25, dest);
+        }
       }
-      shaker(t, inBar % 4 === 2 ? 0.055 : 0.03, false, 0.35, dest); // 16分で推進力
-      if (inBar === 0) kick(t, 0.27, dest);
-      if (inBar === 10) kick(t, 0.20, dest);
+      if (layer2 > 0 || inBar % 2 === 0) // 序盤は8分、中盤から16分シェイカーで推進力（音量は水しぶき優先で控えめ）
+        shaker(t, inBar % 4 === 2 ? 0.042 : 0.024, false, 0.35, dest);
+      if (inBar === 0) kick(t, 0.24, dest);
+      if (inBar === 10) kick(t, 0.17, dest);
     } else if(stageNo===4){ var barDur4=beat*4;
-      if(inBar===0){tone(root,t,barDur4,'bass',0.15,0,dest,0.1);chord.forEach(function(m,j){tone(m,t+j*0.03,barDur4,'rhodes',0.07,-0.2+j*0.13,dest,0.45);tone(m,t,barDur4,'pad',0.03,-0.3+j*0.2,dest,0.4)})}
-      if(inBar===8)tone(root+7,t,beat*2,'bass',0.08,0,dest,0.1);
-      if(inBar%2===0){var seq4=st.arp[bar];tone(seq4[(inBar/2)%4],t,0.7,'guitar',0.06,0.3,dest,0.35)}
-      if(inBar===4||inBar===12)brush(t,0.04,inBar===4?-0.2:0.2,dest);
+      if(inBar===0){tone(root,t,barDur4,'bass',0.12,0,dest,0.1);chord.forEach(function(m,j){tone(m,t+j*0.03,barDur4,'rhodes',0.06,-0.2+j*0.13,dest,0.45);tone(m,t,barDur4,'pad',0.026,-0.3+j*0.2,dest,0.4)})}
+      if(inBar===8)tone(root+7,t,beat*2,'bass',0.07,0,dest,0.1);
+      if(inBar%4===0){var seq4=st.arp[bar];tone(seq4[(inBar/4)%4],t,0.9,'guitar',0.05,0.3,dest,0.35)} // 疎なアルペジオ（4分）
+      if(bar%2===0&&inBar===0)wave(t,barDur4*2,0.05,dest); // 2小節に1回、波が寄せて引く
+      if(bar%2===1&&(inBar===4||inBar===12))brush(t,0.03,inBar===4?-0.2:0.2,dest);
     } else { // stage 3
       var barDur = beat * 4;
       if (inBar === 0) {
-        tone(root, t, barDur, 'bass', 0.28, 0, dest, 0.1);
+        tone(root, t, barDur, 'bass', 0.24, 0, dest, 0.1);
         chord.forEach(function (m, j) { // ローズ7th＋薄いパッド
-          tone(m, t + j * 0.03, barDur, 'rhodes', 0.115, -0.2 + j * 0.13, dest, 0.45);
-          tone(m, t, barDur, 'pad', 0.035, -0.3 + j * 0.2, dest, 0.4);
+          tone(m, t + j * 0.03, barDur, 'rhodes', 0.10, -0.2 + j * 0.13, dest, 0.45);
+          tone(m, t, barDur, 'pad', 0.03, -0.3 + j * 0.2, dest, 0.4);
         });
-        kick(t, 0.24, dest);
+        kick(t, 0.20, dest);
       }
-      if (inBar === 10) tone(root + 7, t, beat * 2, 'bass', 0.16, 0, dest, 0.1);
+      if (inBar === 10) tone(root + 7, t, beat * 2, 'bass', 0.14, 0, dest, 0.1);
       if (inBar % 2 === 0) { // ナイロン弦アルペジオ（8分）
         var seq = st.arp[bar], idx = (inBar / 2) % 4;
-        tone(seq[idx], t, 0.7, 'guitar', inBar % 4 === 0 ? 0.13 : 0.09, 0.3, dest, 0.35);
-        shaker(t, 0.022, false, -0.35, dest);
+        tone(seq[idx], t, 0.7, 'guitar', inBar % 4 === 0 ? 0.11 : 0.075, 0.3, dest, 0.35);
       }
-      if (inBar === 8) kick(t, 0.16, dest);
-      if (inBar === 4) brush(t, 0.075, -0.2, dest);
-      if (inBar === 12) brush(t, 0.09, 0.2, dest);
+      if (bar >= 4 && inBar === 12) tone(st.arp[bar][2], t, 0.8, 'steel', 0.10, -0.35, dest, 0.4); // 夕凪のスティールパン
+      if (bar >= 4 && inBar === 14) tone(st.arp[bar][3], t, 0.7, 'steel', 0.08, -0.35, dest, 0.4);
+      if (inBar === 8) kick(t, 0.13, dest);
+      if (inBar === 4) brush(t, 0.06, -0.2, dest);
+      if (inBar === 12) brush(t, 0.07, 0.2, dest);
     }
   }
 
   function schedulerTick() {
     if (!ctx || !playing || !enabled || autoSuspended) return;
     var st = STAGES[stageNo];
+    /* 時計が大きく跳んだら（音声割込み・タイマー間引き）過去分を一斉予約しない */
+    if (nextStepTime < ctx.currentTime - 0.25) nextStepTime = ctx.currentTime + 0.06;
     while (nextStepTime < ctx.currentTime + 0.14) { // 0.14秒先まで予約
       if (pendingStage && step % 16 === 0) { // 小節頭でクロスフェード切替
         var oldBus = bgmBuses[activeBus];
@@ -4491,8 +4744,10 @@ function drawCruiseLayer(ctx, state, layer) {
     }
   }
 
+  function cancelReturn() { if (returnTimer) { clearTimeout(returnTimer); returnTimer = null; } }
   function startCruise(){cruiseTarget=1;startStage(4)}
   function startStage(n) {
+    cancelReturn(); // 帰港予約より新しい開始指示を優先
     if(n!==4)cruiseTarget=0;
     init();
     resetEngineState();
@@ -4512,6 +4767,7 @@ function drawCruiseLayer(ctx, state, layer) {
   }
 
   function stopBgm(fadeSec) {
+    cancelReturn();
     playing = false; pendingStage = 0;
     if (!ctx) return;
     var f = fadeSec == null ? 0.6 : fadeSec;
@@ -4520,6 +4776,31 @@ function drawCruiseLayer(ctx, state, layer) {
       b.gain.setValueAtTime(b.gain.value, now());
       b.gain.linearRampToValueAtTime(0, now() + f);
     });
+  }
+
+  /* 帰港: クルージングBGMを閉じて小さなチャイム→選択ステージBGMへ。
+   * nextStage 省略時はチャイムだけ（BGMなし）。音OFFでも状態遷移は進め、
+   * ONに戻したとき選択BGMが鳴る（他画面と同じ扱い）。 */
+  function returnPort(nextStage) {
+    var alreadyReturning = !!returnTimer; // 連打でチャイムを重ねない（予約先だけ更新）
+    cruiseTarget = 0;
+    stopBgm(0.9);            // cancelReturn 込み。予約はこの後で張る
+    if (!ctx) return false;
+    setEngine({ throttle: 0, speed: 0, steer: 0, running: false, airborne: false });
+    if (ready() && !alreadyReturning) {
+      var t = now() + 0.05;
+      wave(t, 1.6, 0.045, seBus);                       // 港の波
+      [74, 78, 81].forEach(function (m, i) {            // D5 F#5 A5（ゴールより小さく・ゆっくり）
+        tone(m, t + 0.15 + i * 0.20, 1.1, 'chime', 0.13 + i * 0.01, 0, seBus, 0.45);
+      });
+    }
+    if (nextStage && STAGES[nextStage]) {
+      returnTimer = setTimeout(function () {
+        returnTimer = null;
+        startStage(nextStage);
+      }, 1050);
+    }
+    return true;
   }
 
   /* ---------------- ダッキング（SE時にBGMを約3dB下げる） ---------------- */
@@ -4546,8 +4827,8 @@ var ENG_TUNE = {
   biteGainFull: 0.032, // 2倍音の噛みつき成分上限
   exhGainFull: 0.042,  // 排気ノイズ上限
   splashGainMax: 0.17, // 水しぶき上限（モンキー中含む）
-  bgmTrimFull: 0.82,   // 全開時にBGMを下げる量（約-1.7dB。エンジンを上げずに前に出す）
-  stageTrim: { 1: 1.0, 2: 0.94, 3: 0.88, 4: 0.80 } // 静かな夕焼けBGMではエンジンを少し引く
+  bgmTrimFull: 0.78,   // 全開時にBGMを下げる量（約-2.2dB。エンジンを上げずに前に出す）
+  stageTrim: { 1: 1.0, 2: 0.92, 3: 0.86, 4: 0.78 } // 静かな夕焼け/クルージングBGMではエンジンを少し引く
 };
 
 /* 純粋な写像（テスト可能）。throttle は実入力域 -0.55..1（後進は
@@ -4838,7 +5119,7 @@ function setEngine(o) {
 
   // 連続音バスの開閉とBGMトリム（全開でBGM約-1.7dB、惰性/停止で戻す）
   eng.contBus.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.08 : 0.05);
-  var trim = on && !air ? 1 - (1 - (ENG_TUNE.bgmTrimFull*(1-cruiseMix)+0.94*cruiseMix)) * clamp(throttle, 0, 1) : 1;
+  var trim = on && !air ? 1 - (1 - (ENG_TUNE.bgmTrimFull*(1-cruiseMix)+0.92*cruiseMix)) * clamp(throttle, 0, 1) : 1;
   eng.bgmTrim.gain.setTargetAtTime(trim, t, 0.25);
 
   if (!on) { engSt.prevThr = throttle; engSt.prevCommitted = false; engSt.thrRate = 0; }
@@ -5156,7 +5437,7 @@ function monkeySuccess(dir) {
 
   function onVisibility() {
     if (!ctx) return;
-    if (document.hidden) { autoSuspended = true; ctx.suspend(); } // 背景・画面ロックで全停止
+    if (typeof document !== 'undefined' && document.hidden) { autoSuspended = true; ctx.suspend(); } // 背景・画面ロックで全停止
     else {
       autoSuspended = false;
       if (enabled) ctx.resume().then(function () {
@@ -5170,11 +5451,15 @@ function monkeySuccess(dir) {
       if (ctx) { autoSuspended = true; ctx.suspend(); }
     });
     global.addEventListener('pageshow', onVisibility);
+    document.addEventListener('freeze', function () { // Page Lifecycle（対応ブラウザのみ）
+      if (ctx) { autoSuspended = true; ctx.suspend(); }
+    });
+    document.addEventListener('resume', onVisibility); // freezeの対。visibilitychangeが来ない復帰でも止まったままにしない
   }
 
   var api = {
     init: init,
-    startStage: startStage, startCruise:startCruise,
+    startStage: startStage, startCruise:startCruise, returnPort: returnPort,
     setStage: startStage,
     stopBgm: stopBgm,
     goal: goal,
@@ -5193,12 +5478,12 @@ function monkeySuccess(dir) {
     toggle: function () { return setEnabled(!enabled); },
     isEnabled: function () { return enabled; },
     isPlaying: function () { return playing; },
-    currentStage: function () { return pendingStage || stageNo; }
+    currentStage: function () { return pendingStage || stageNo; },
+    _stages: STAGES // QA用（楽曲データ検証）
   };
   global.BoatMusic = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
-
 </script>
 <script>
 "use strict";
@@ -5273,12 +5558,12 @@ function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOri
  const pr=progressState();if(pr.states[settings.stage].locked)settings.stage='normal';
  if(BoatUI.setSettings)BoatUI.setSettings(settings);
  reset();playing=true;BoatUI.show('hud');
- if(window.BoatMusic){BoatMusic.init();if(settings.mode==='cruise'){bgmStage=4;BoatMusic.startCruise()}else{const n=STAGE_NUM[settings.stage];if(bgmStage!==n){bgmStage=n;BoatMusic.startStage(n)}}}}
+ if(window.BoatMusic){BoatMusic.init();if(settings.mode==='cruise'){bgmStage=4;BoatMusic.startCruise()}else{const n=STAGE_NUM[settings.stage];if(bgmStage!==n||(BoatMusic.isPlaying&&!BoatMusic.isPlaying())){bgmStage=n;BoatMusic.startStage(n)}}}}
 document.addEventListener('boat-ui:start',e=>startGame(e.detail.settings||BoatUI.getSettings()));
 document.addEventListener('boat-ui:retry',()=>startGame(BoatUI.getSettings()));
 document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.getSettings())});
 document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();newUnlockStage=null;BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
-document.addEventListener('boat-ui:cruise-end',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:cruise-end',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];if(BoatMusic.returnPort)BoatMusic.returnPort(bgmStage);else BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:next-stage',e=>{const s=Object.assign({},BoatUI.getSettings());if(goalSnapshot&&goalSnapshot.nextStage)s.stage=goalSnapshot.nextStage;s.mode='gymkhana';startGame(s)});
 document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=normalizeView(s0.view);refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
