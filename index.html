@@ -36,7 +36,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
   BoatUI.setLever(cs.lever) / setSteer(cs.steerKnob) で反映する。
   レバー位置・寸法は操作班 leverRect（64幅×画面高46%・下端12%）にセーフエリア分だけ内側。
   表示更新: BoatUI.setTime(秒) / setBest(秒|null) / setPenalty(秒)（0で消える）
-            BoatUI.setProgress(0..3)（現在区間。3で全完了）
+            BoatUI.setProgress(0..4)（現在区間: スラローム/ヘアピン/8の字/ジャンプ。4で全完了）
             BoatUI.setBests({normal, emerald, sunset})（カード下BEST。視点別に呼び直す）
             BoatUI.setResult({time, base, penalty, best, isBest, stageLabel, viewLabel})
             BoatUI.setLever(-1..1) / setSteer(-1..1)（操舵ノブ位置・ハンドル連動回転）
@@ -1030,8 +1030,10 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
     <div class="bg-progress" aria-label="進行">
       <span data-progress="0" class="is-current" title="スラローム">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 C8 18 8 7 13 7 C17 7 17 13 21 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.6"/><circle cx="8" cy="6" r="2.6" fill="currentColor"/><circle cx="17" cy="17" r="2.6" fill="currentColor"/></svg></span>
-      <span data-progress="1" title="8の字">8</span>
-      <span data-progress="2" class="bg-progress-goal" title="ジャンプでゴール" aria-label="ジャンプでゴール">
+      <span data-progress="1" title="ヘアピン" aria-label="ヘアピン">
+        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 20 V11 a7 7 0 0 0 -14 0 v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.4"/><path d="M1.8 11.5 L5 16.5 L8.2 11.5 Z" fill="currentColor"/><circle cx="19" cy="20" r="2.2" fill="currentColor"/></svg></span>
+      <span data-progress="2" title="8の字">8</span>
+      <span data-progress="3" class="bg-progress-goal" title="ジャンプでゴール" aria-label="ジャンプでゴール">
         <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21 L13 21 L13 10 Z" fill="currentColor"/><path d="M13 7 C17 4 19 6 20 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 2 V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 2 L23 3.6 L19 5.2 Z" fill="currentColor"/></svg></span>
     </div>
     <div class="bg-meter">
@@ -1092,12 +1094,12 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
     </div>
     <div class="bgp-minimap" data-bgp-minimap aria-hidden="true">
       <svg viewBox="0 0 150 370" preserveAspectRatio="none">
-        <polyline points="75,346 47,314 103,287 47,260 103,233 103,165 88,150 73,165 73,220 58,235 43,220 43,160 43,105 75,88 107,105 75,122 43,105 75,93 75,69"
+        <polyline data-bgp-mm-line points="75,346 47,314 103,287 47,260 103,233 103,165 88,150 73,165 73,220 58,235 43,220 43,160 43,105 75,88 107,105 75,122 43,105 75,93 75,69"
           fill="none" stroke="rgba(255,255,255,.45)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
         <circle data-bgp-mm-target cx="47" cy="314" r="11" fill="none" stroke="#ffd23e" stroke-width="4"/>
         <circle data-bgp-mm-ghost cx="75" cy="346" r="5" fill="rgba(190,235,255,.55)" style="display:none"/>
         <circle data-bgp-mm-boat cx="75" cy="346" r="7" fill="#fff" stroke="#17324a" stroke-width="2.5"/>
-        <path d="M75 69 V42" stroke="#ffd23e" stroke-width="4" stroke-linecap="round"/><path d="M75 42 L96 49 L75 56 Z" fill="#ffd23e"/>
+        <path data-bgp-mm-flag-pole d="M75 69 V42" stroke="#ffd23e" stroke-width="4" stroke-linecap="round"/><path data-bgp-mm-flag d="M75 42 L96 49 L75 56 Z" fill="#ffd23e"/>
       </svg>
     </div>
     <div class="bgp-arrow" data-bgp-arrow aria-hidden="true">
@@ -1346,7 +1348,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
         el.classList.toggle('is-current',n===i);
       });
     },
-    setGoal:function(total){$('[data-bg-time]').textContent=fmt(total);$('.bg-meter').classList.add('is-goal');root.classList.add('is-finishing');var f=$('[data-bg-goal-flash]');f.classList.remove('is-on');void f.offsetWidth;f.classList.add('is-on');this.setProgress(3)},
+    setGoal:function(total){$('[data-bg-time]').textContent=fmt(total);$('.bg-meter').classList.add('is-goal');root.classList.add('is-finishing');var f=$('[data-bg-goal-flash]');f.classList.remove('is-on');void f.offsetWidth;f.classList.add('is-on');this.setProgress(4)},
     clearGoal:function(){$('.bg-meter').classList.remove('is-goal');root.classList.remove('is-finishing');$('[data-bg-goal-flash]').classList.remove('is-on')},
     setLever:setLever,
     setSteer:setSteer,
@@ -1494,7 +1496,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
     var sat = safeTop == null ? 12 : safeTop; // ノッチ分だけHUDが下がる
     var underMap = !!(minimap && targetS.x > minimap.x - 18 &&
                       targetS.y < minimap.y + minimap.h + 18);
-    var underProgress = targetS.x < 150 && targetS.y < sat + 124;
+    var underProgress = targetS.x < 182 && targetS.y < sat + 124; // 進行アイコン4個ぶんの幅
     var underTopHud = targetS.y < sat + 76;
     var inside = !underMap && !underProgress && !underTopHud &&
                  targetS.x >= 28 && targetS.x <= W - 28 &&
@@ -1900,7 +1902,7 @@ const BGPhysics = (() => {
   const MK = {
     minSpeed: 203.5, gripHold: 0.25, releaseBelow: 0.25, gripAbove: 0.6,
     armWindow: 0.45, regripWindow: 0.65, regripAbove: 0.55, cancelBelow: -0.15,
-    rudderGain: 7.26, rudderGainBase: 4.72, avDamp: 2.09, avDampBase: 3.30, avMax: 2.86,
+    rudderGain: 8.2, rudderGainBase: 4.72, avDamp: 2.09, avDampBase: 3.30, avMax: 2.86, // rudderGain 8.2: 260-290px/s入口のモンキー「崖」解消(impl-course)。通常旋回(base)は不変
     dragLat: 1.98, dragLatBase: 3.52, dragLatOver: 4.95,
     thrustBand: 411.4, thrustBase: 308.6, dragFBaseBand: 0.308, dragFBase: 0.495,
     curveRate: 0.77, curveLoss: 0.11, bandLo: 10, bandHi: 70,
@@ -2152,6 +2154,10 @@ const BGPhysics = (() => {
   //    - 総延長は現行+約1100px。総タイム目安は現行+8〜12秒程度(要実測)。
   //      長すぎる場合はスラロームを1組減らすか、東進レーンのゲートCPを削る。
   // ============================================================
+  // ステージ別コース (impl-course 推奨): 通常=現行そのまま / 南国=圧縮+中継ジャンプ /
+  // 夕焼=壁締め(練習300・本番215)+中継ジャンプ+最終ジャンプ大型(J2m vz=415+0.55v)。
+  // 全ステージ CP18・WORLD同一・東ゴール。RAMPS は中継(任意)+最終(final:true)。
+  // 中継/通常最終の vz は現行 J0 (396+0.42v)。跳んでもゴールになるのは最終台だけ。
   const COURSE = {
     WORLD: { w: 3700, h: 1500 },
     CPS: [
@@ -2178,7 +2184,7 @@ const BGPhysics = (() => {
       { x: 2770, y: 750, r: 75, label: "🪽 跳んでゴール！", sub: "台にまっすぐ・速く入ろう" },
       { x: 3080, y: 750, jump: true },
     ],
-    RAMP: { x: 3010, y: 750, w: 150, h: 230 },
+    RAMP: { x: 3010, y: 750, w: 150, h: 230, final: true, vz0: 396, vzK: 0.42 },
     // 外壁ブイ(接触+3秒は既存仕様)。弧の角度は進入/出口レーンを塞がない範囲。
     WALL_BUOYS: [
       // 練習: マーク(2050,880) 半径340、東側 -40°/0°/+40°
@@ -2192,6 +2198,73 @@ const BGPhysics = (() => {
     ],
     BARRIER_X: 3190, // ジャンプで飛び越えるブイ列(既存2160+1030)
   };
+  COURSE.RAMPS = [COURSE.RAMP];
+  // エメラルド南国: リズム圧縮(スラローム浅く・ヘアピン/8の字/台を西へ)+東進レーン中継ジャンプ
+  const COURSE_EMERALD = {
+    WORLD: { w: 3700, h: 1500 },
+    CPS: [
+      { x: 560, y: 500, label: "🚩 スラローム", sub: "光るブイの横を通ろう", buoy: [560, 650] },
+      { x: 830, y: 1000, buoy: [830, 850] },
+      { x: 1100, y: 500, buoy: [1100, 650] },
+      { x: 1370, y: 1000, buoy: [1370, 850] },
+      // 練習ヘアピン(左回り) マーク(1900,880) 外壁340px
+      { x: 1900, y: 1030, r: 90, label: "↩️ ヘアピン", sub: "放って・倒して・握る", buoy: [1900, 880], hairpin: "practice" },
+      { x: 2050, y: 880, r: 90, buoy: [1900, 880], hairpin: "practice" },
+      { x: 1900, y: 730, r: 90, buoy: [1900, 880], hairpin: "practice" },
+      // 本番ヘアピン(右回り) マーク(1450,580) 外壁240px
+      { x: 1450, y: 730, r: 90, label: "↪️ 本番ヘアピン", sub: "放って・倒して・握る", buoy: [1450, 580], hairpin: "main" },
+      { x: 1300, y: 580, r: 90, buoy: [1450, 580], hairpin: "main" },
+      { x: 1450, y: 430, r: 90, buoy: [1450, 580], hairpin: "main" },
+      // 東進ゲート(中継ジャンプの着水目標)
+      { x: 1950, y: 430, r: 130 },
+      { x: 2500, y: 430, label: "♾️ 8の字", sub: "2つのブイを8の字に回ろう", buoy: [2500, 610] },
+      { x: 2670, y: 750, buoy: [2500, 610] },
+      { x: 2500, y: 1070, buoy: [2500, 890] },
+      { x: 2330, y: 750, buoy: [2500, 890] },
+      { x: 2500, y: 430, buoy: [2500, 610] },
+      { x: 2620, y: 750, r: 75, label: "🪽 跳んでゴール！", sub: "台にまっすぐ・速く入ろう" },
+      { x: 2930, y: 750, jump: true },
+    ],
+    RAMP: { x: 2860, y: 750, w: 150, h: 230, final: true, vz0: 396, vzK: 0.42 },
+    WALL_BUOYS: [
+      { x: 2160, y: 661, r: 26, wall: "practice" },
+      { x: 2240, y: 880, r: 26, wall: "practice" },
+      { x: 2160, y: 1099, r: 26, wall: "practice" },
+      { x: 1242, y: 460, r: 26, wall: "main" },
+      { x: 1210, y: 580, r: 26, wall: "main" },
+      { x: 1242, y: 700, r: 26, wall: "main" },
+    ],
+    BARRIER_X: 3040,
+  };
+  COURSE_EMERALD.RAMPS = [
+    { x: 1750, y: 430, w: 150, h: 230, mid: true, vz0: 396, vzK: 0.42 },
+    COURSE_EMERALD.RAMP,
+  ];
+  // 夕焼けの海: CP/台は現行、壁だけ締める(練習300/本番215=モンキー必須級)+中継+最終大型J2m
+  const COURSE_SUNSET = JSON.parse(JSON.stringify(COURSE));
+  COURSE_SUNSET.WALL_BUOYS = [
+    { x: 2280, y: 687, r: 26, wall: "practice" },
+    { x: 2350, y: 880, r: 26, wall: "practice" },
+    { x: 2280, y: 1073, r: 26, wall: "practice" },
+    { x: 1314, y: 472, r: 26, wall: "main" },
+    { x: 1285, y: 580, r: 26, wall: "main" },
+    { x: 1314, y: 688, r: 26, wall: "main" },
+  ];
+  COURSE_SUNSET.RAMP = { x: 3010, y: 750, w: 150, h: 230, final: true, vz0: 415, vzK: 0.55 };
+  COURSE_SUNSET.RAMPS = [
+    { x: 1850, y: 430, w: 150, h: 230, mid: true, vz0: 396, vzK: 0.42 },
+    COURSE_SUNSET.RAMP,
+  ];
+  const COURSES = { normal: COURSE, emerald: COURSE_EMERALD, sunset: COURSE_SUNSET };
+  function courseFor(stage) { return COURSES[stage] || COURSE; }
+  // 進行区間 0スラローム(CP0-3)/1ヘアピン(4-9)/2 8の字(10ゲート含む-15)/3ジャンプ(16-17)/4完了
+  function progressSection(cp, finished) {
+    if (finished) return 4;
+    if (cp < 4) return 0;
+    if (cp < 10) return 1;
+    if (cp < 16) return 2;
+    return 3;
+  }
 
   // ============================================================
   // 6. 自動操縦テスト方針 (tests/autopilot.test.js の流儀を拡張)
@@ -2239,7 +2312,7 @@ const BGPhysics = (() => {
     createControlState, steerPointerDown, steerPointerMove, steerPointerUp,
     leverPointerDown, leverPointerMove, leverPointerUp, cancelAllPointers,
     keyInput, updateControls,
-    createPhysState, stepBoat, stepAttitude, createAttitude, COURSE, monkeyScript, gripScript };
+    createPhysState, stepBoat, stepAttitude, createAttitude, COURSE, COURSES, courseFor, progressSection, monkeyScript, gripScript };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
 
@@ -3107,8 +3180,10 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     }
     drawWakeTopDown(ctx, state);
     drawCruiseLayer(ctx,state,'fish');
-    drawRampTopDown(ctx, state.ramp, state);
-    drawGoalLipTopDown(ctx, state.ramp, state);
+    (state.ramps || (state.ramp ? [state.ramp] : [])).forEach(function (rp) {
+      drawRampTopDown(ctx, rp, state);
+      if (rp.final || rp === state.ramp) drawGoalLipTopDown(ctx, rp, state);
+    });
     drawGoalSplashTopDown(ctx, state, false);
 
     if (state.target) {   // 次目標の控えめなリング(誘導ドットは出さない)
@@ -3326,9 +3401,8 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       ctx.restore();
     }
 
-    /* ジャンプ台: 側面の厚み＋上面デッキ（東端が高い）＋チェッカーリップ */
-    var ramp = state.ramp;
-    if (ramp) {
+    /* ジャンプ台: 側面の厚み＋上面デッキ（東端が高い）＋チェッカーリップ（最終台のみ） */
+    (state.ramps || (state.ramp ? [state.ramp] : [])).forEach(function (ramp) {
       var rw = ramp.w, rh = ramp.h;
       var rx0 = ramp.x - rw / 2, rx1 = ramp.x + rw / 2;
       var ry0 = ramp.y - rh / 2, ry1 = ramp.y + rh / 2;
@@ -3366,14 +3440,14 @@ function drawGoalLipTopDown(ctx, ramp, state) {
               proj(ccx - cs2 * 0.55, ramp.y + cs2, deckH(ccx)),
               proj(ccx - cs2 * 0.1, ramp.y, deckH(ccx))], '#ffc61a');
       }
-      /* 東端チェッカーリップ（上面帯） */
-      for (var li = 0; li < 8; li++) {
+      /* 東端チェッカーリップ（上面帯・最終台のみ） */
+      if (ramp.final || ramp === state.ramp) for (var li = 0; li < 8; li++) {
         var ly0 = ry0 + rh * li / 8, ly1 = ry0 + rh * (li + 1) / 8;
         poly([proj(rx1 - 22, ly0, deckH(rx1 - 22)), proj(rx1, ly0, deckH(rx1)),
               proj(rx1, ly1, deckH(rx1)), proj(rx1 - 22, ly1, deckH(rx1 - 22))],
              li % 2 ? '#17324a' : '#f4f8fa');
       }
-    }
+    });
 
     /* 次目標リング（地面に寝た金破線楕円） */
     if (state.target) {
@@ -5620,8 +5694,17 @@ function resize(){if(ctrlLockPtrs.size&&frozenGeom&&(innerHeight>=innerWidth)===
  DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
-const COURSE=BGPhysics.COURSE,WORLD=COURSE.WORLD,CPS=COURSE.CPS,RAMP=COURSE.RAMP;
+let COURSE=BGPhysics.COURSE,WORLD=COURSE.WORLD,CPS=COURSE.CPS,RAMP=COURSE.RAMP,RAMPS=COURSE.RAMPS;
 let buoys=[];
+function applyCourse(stage){COURSE=BGPhysics.courseFor(stage);WORLD=COURSE.WORLD;CPS=COURSE.CPS;RAMP=COURSE.RAMP;RAMPS=COURSE.RAMPS;buildBuoys();
+ /* 縦ミニマップのコース線・ゴール旗をステージのコースに追随 (WORLD同一・/10換算) */
+ try{const line=document.querySelector('[data-bgp-mm-line]');
+  if(line){const pts=[{x:240,y:750},...CPS.slice(0,-1),RAMP].map(p=>(p.y/10)+','+((WORLD.w-p.x)/10)).join(' ');
+   line.setAttribute('points',pts);
+   const fx=RAMP.y/10,fy=(WORLD.w-RAMP.x)/10;
+   const pole=document.querySelector('[data-bgp-mm-flag-pole]'),flag=document.querySelector('[data-bgp-mm-flag]');
+   if(pole)pole.setAttribute('d','M'+fx+' '+fy+' V'+(fy-27));
+   if(flag)flag.setAttribute('d','M'+fx+' '+(fy-27)+' L'+(fx+21)+' '+(fy-20)+' L'+fx+' '+(fy-13)+' Z')}}catch(e){}}
 function buildBuoys(){buoys=[];const seen=new Set();
  for(const c of CPS){if(!c.buoy)continue;const k=c.buoy.join(',');if(seen.has(k))continue;seen.add(k);
   buoys.push({x:c.buoy[0],y:c.buoy[1],r:26,wob:0,touch:false});}
@@ -5637,12 +5720,13 @@ let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
 let testInput=null;let bgmStage=0;let prevPortraitCam=null,hintUsed={steer:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
 const wake=[],splash=[],keys={};
 const STAGE_NUM={normal:1,emerald:2,sunset:3};
-function bestKey(){return 'boat-gymkhana-best-jump2-'+settings.stage+'-'+settings.view} /* 速度1.1倍で旧記録と比較不能のため版上げ。旧キーは消さない */
-function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump2-'+stage+'-'+view);return isFinite(v)&&v>=20&&v<=900?v:null}catch(e){return null}}
+function bestKey(){return 'boat-gymkhana-best-jump3-'+settings.stage+'-'+settings.view} /* コース差+モンキー舵効き8.2で旧記録と比較不能のためベスト/ゴースト同時版上げ。旧キーは消さない(解放維持に使う) */
+function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump3-'+stage+'-'+view);return isFinite(v)&&v>=20&&v<=900?v:null}catch(e){return null}}
 const STAGE_ORDER=['normal','emerald','sunset'];
 let cruiseState=null,ghostData=null,ghostRec=[],ghostLastT=-1,ghostPose=null,newUnlockStage=null;
 function hasRecord(stage){for(const v of['topdown','oblique'])if(getBest(stage,v))return true;
- try{for(const v of['topdown','oblique','firstperson']){const x=+localStorage.getItem('boat-gymkhana-best-jump-'+stage+'-'+v);if(isFinite(x)&&x>=20&&x<=900)return true}}catch(e){}return false}
+ /* 解放は維持: 旧キー(jump2/jump)の記録も「到達していた」証拠として読む。ベスト表示・ゴーストには使わない */
+ try{for(const k of['boat-gymkhana-best-jump2-','boat-gymkhana-best-jump-'])for(const v of['topdown','oblique','firstperson']){const x=+localStorage.getItem(k+stage+'-'+v);if(isFinite(x)&&x>=20&&x<=900)return true}}catch(e){}return false}
 function progressState(){let raw={};try{const j=JSON.parse(localStorage.getItem('boat-gymkhana-progress-v1')||'{}');if(j&&j.cleared&&typeof j.cleared==='object')raw=j.cleared}catch(e){}
  const rec={};STAGE_ORDER.forEach(st=>rec[st]=hasRecord(st));
  // 旧記録がある海域は、そこへ到達していた前提で手前もクリア済みに移行する
@@ -5656,9 +5740,9 @@ function progressState(){let raw={};try{const j=JSON.parse(localStorage.getItem(
  STAGE_ORDER.forEach((st,i)=>out[st]={cleared:cleared[st],locked:i>unlocked,isNew:st===newUnlockStage});
  return{cleared,unlocked,states:out}}
 function saveProgress(cleared){try{localStorage.setItem('boat-gymkhana-progress-v1',JSON.stringify({cleared}))}catch(e){}}
-function ghostKey(stage,view){return 'boat-gymkhana-ghost-v1-'+stage+'-'+view}
+function ghostKey(stage,view){return 'boat-gymkhana-ghost-v2-'+stage+'-'+view} /* best-jump3 と同時版上げ(片方だけは旧ゴースト復活の事故) */
 function loadGhost(stage,view){try{const j=JSON.parse(localStorage.getItem(ghostKey(stage,view))||'null');
- if(!j||j.v!==1||!isFinite(j.total)||j.total<20||j.total>900)return null;
+ if(!j||j.v!==2||!isFinite(j.total)||j.total<20||j.total>900)return null;
  if(!Array.isArray(j.pts)||j.pts.length<2||j.pts.length>4000)return null;
  const best=getBest(stage,view);if(best&&Math.abs(j.total-best)>0.05)return null;
  let prevT=-1;
@@ -5670,14 +5754,14 @@ function loadGhost(stage,view){try{const j=JSON.parse(localStorage.getItem(ghost
 function refreshBests(){const b={};for(const s of STAGE_ORDER)b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view));
  const pr=progressState();if(BoatUI.setStageStates)BoatUI.setStageStates(pr.states);
  if(BoatUI.setGhostAvailable)BoatUI.setGhostAvailable(settings.mode==='gymkhana'&&!!loadGhost(settings.stage,settings.view))}
-function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
+function reset(){applyCourse(settings.stage);runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
  boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
  phys=BGPhysics.createPhysState();prevMonkeys=0;
- cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
+ cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;RAMPS.forEach(r=>r._sounded=false);ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));clearScreenLock();
  prevPortraitCam=null;if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
-function progressOf(){if(finished)return 3;if(cp<11)return 0;if(cp<16)return 1;return 2}
+function progressOf(){return BGPhysics.progressSection(cp,finished)} /* 0スラローム/1ヘアピン/2 8の字/3ジャンプ/4完了 */
 function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever,mode:s.mode==='cruise'?'cruise':'gymkhana',ghost:s.ghost!==false};
  const pr=progressState();if(pr.states[settings.stage].locked)settings.stage='normal';
  if(BoatUI.setSettings)BoatUI.setSettings(settings);
@@ -5689,10 +5773,10 @@ document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.get
 document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();newUnlockStage=null;BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:cruise-end',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];if(BoatMusic.returnPort)BoatMusic.returnPort(bgmStage);else BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:next-stage',e=>{const s=Object.assign({},BoatUI.getSettings());if(goalSnapshot&&goalSnapshot.nextStage)s.stage=goalSnapshot.nextStage;s.mode='gymkhana';startGame(s)});
-document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=normalizeView(s0.view);refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=normalizeView(s0.view);applyCourse(settings.stage);refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
 try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
-document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=normalizeView(s.view);settings.stage=s.stage;settings.mode=s.mode==='cruise'?'cruise':'gymkhana';settings.ghost=s.ghost!==false;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=normalizeView(s.view);settings.stage=s.stage;applyCourse(settings.stage);settings.mode=s.mode==='cruise'?'cruise':'gymkhana';settings.ghost=s.ghost!==false;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
 function isPortraitHud(){return viewH()>=viewW()}
 let safeProbe=null,safeCache=null,safeCacheKey='';
 function safePx(){const key=viewW()+'x'+viewH();
@@ -5787,7 +5871,7 @@ function finish(){if(finished||settings.mode!=='gymkhana'||location.hash==='#sho
  pr.cleared[settings.stage]=true;saveProgress(pr.cleared);
  const idx=STAGE_ORDER.indexOf(settings.stage),nextStage=!wasCleared&&idx<2?STAGE_ORDER[idx+1]:null;
  newUnlockStage=nextStage;
- if(isBest&&ghostRec.length>1){try{localStorage.setItem(ghostKey(settings.stage,settings.view),JSON.stringify({v:1,total,pts:ghostRec}))}catch(e){try{localStorage.removeItem(ghostKey(settings.stage,settings.view))}catch(_){}}}
+ if(isBest&&ghostRec.length>1){try{localStorage.setItem(ghostKey(settings.stage,settings.view),JSON.stringify({v:2,total,pts:ghostRec}))}catch(e){try{localStorage.removeItem(ghostKey(settings.stage,settings.view))}catch(_){}}}
  if(isBest)try{localStorage.setItem(bestKey(),total)}catch(e){}
  goalSnapshot={base,penalty:pen,total,prev,isBest,stage:settings.stage,view:settings.view,nextStage,
   unlockedLabel:nextStage?{emerald:'南国',sunset:'夕焼'}[nextStage]:null,
@@ -5832,11 +5916,15 @@ function step(dt){
       ghostRec.push([Math.round(gt0*1000)/1000,...pose.slice(1)]);ghostRec.push([Math.round((gt0+3)*1000)/1000,...pose.slice(1)]);ghostLastT=gt0+3}
      BoatUI.setPenalty(penalty);if(window.BoatMusic)BoatMusic.buoyHit()}}
    b.touch=true}}
- const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
- if(!air&&!finished&&(settings.mode==='cruise'||(c&&c.jump))&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
-  if(!rampSounded&&sp>132){rampSounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
-  if(boat.x>RAMP.x+18&&sp>203.5&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>154){air=true;jumped=true;boat.vz=396+sp*.42;
-   if(settings.mode==='gymkhana'){goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}else if(window.BoatMusic&&BoatMusic.jumpTakeoff)BoatMusic.jumpTakeoff()}}
+ const c=CPS[cp];
+ for(const rp of RAMPS){if(boat.x<rp.x-180)rp._sounded=false;
+  /* 最終台はジムカーナではjump CPのときだけ(早すぎるゴール防止)。中継台とクルージングは常時跳べるがゴールにならない */
+  const usable=settings.mode==='cruise'||!rp.final||(c&&c.jump);
+  if(!air&&!finished&&usable&&boat.x>rp.x-60&&boat.x<rp.x+rp.w/2+26&&Math.abs(boat.y-rp.y)<rp.h/2){
+   if(!rp._sounded&&sp>132){rp._sounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
+   if(boat.x>rp.x+18&&sp>203.5&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>154){air=true;jumped=true;boat.vz=(rp.vz0??396)+sp*(rp.vzK??.42);
+    if(rp.final&&settings.mode==='gymkhana'){goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}
+    else if(window.BoatMusic&&BoatMusic.jumpTakeoff)BoatMusic.jumpTakeoff();break}}}
  if(settings.mode==='gymkhana'&&c&&started&&!finished&&!c.jump){
   if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){cp++;BoatUI.setProgress(progressOf());
    if(window.BoatMusic)BoatMusic.checkpoint()}}
@@ -5868,10 +5956,11 @@ function step(dt){
 }
 let hintEl=null;const reducedMq=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
 function draw(){
- const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
+ const c=CPS[cp];
  for(const b of buoys)b.next=!!(c&&c.buoy&&b.x===c.buoy[0]&&b.y===c.buoy[1]);
- const targetC=settings.mode==='cruise'?null:(cp>=16?{x:RAMP.x,y:RAMP.y,r:90}:c);
- const state={stage:settings.stage,time:simT,boat,buoys:settings.mode==='cruise'?[]:buoys,ramp:RAMP,wake,splash,goalFx,ghost:ghostPose,cruise:settings.mode==='cruise'?cruiseState:null,phase:phys.phase,dir:phys.dir,
+ const jumpCp=CPS.findIndex(x=>x.jump);
+ const targetC=settings.mode==='cruise'?null:(cp>=jumpCp-1?{x:RAMP.x,y:RAMP.y,r:90}:c);
+ const state={stage:settings.stage,time:simT,boat,buoys:settings.mode==='cruise'?[]:buoys,ramp:RAMP,ramps:RAMPS,wake,splash,goalFx,ghost:ghostPose,cruise:settings.mode==='cruise'?cruiseState:null,phase:phys.phase,dir:phys.dir,
   reducedMotion:!!(reducedMq&&reducedMq.matches),
   target:targetC&&!finished?{x:targetC.x,y:targetC.y,r:targetC.r||120}:null,
   world:WORLD,
@@ -5924,7 +6013,7 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
  settings.view=normalizeView(q.get('view')||settings.view);
  if(['left','right'].includes(q.get('lever')))settings.leverSide=q.get('lever');
  if(q.get('mode')==='cruise')settings.mode='cruise';
- if(q.get('ghost')){ghostData={v:1,total:99,pts:[[0,760,620,-0.2,0,0.25,0.8],[99,760,620,-0.2,0,0.25,0.8]]};settings.ghost=true}
+ if(q.get('ghost')){ghostData={v:2,total:99,pts:[[0,760,620,-0.2,0,0.25,0.8],[99,760,620,-0.2,0,0.25,0.8]]};settings.ghost=true}
  if(['center','floating'].includes(q.get('origin')))settings.leanOrigin=q.get('origin');
  BoatUI.setSettings(settings);reset();
  if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'));if(q.get('screen')==='result'&&q.get('unlock'))BoatUI.setResult({time:52.34,base:49.34,penalty:3,best:52.34,isBest:true,stageLabel:'通常',viewLabel:'真上',unlockedLabel:q.get('unlock')==='sunset'?'夕焼':'南国',nextLabel:q.get('unlock')==='sunset'?'夕焼':'南国'})}
@@ -5956,7 +6045,7 @@ requestAnimationFrame(frame);
   .then(n=>{if(typeof n!=='number')throw new Error('bad');return n})};
  call('app_hit').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)})
   .catch(()=>call('app_get').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)}).catch(()=>{}));})();
-if(location.hash.includes('test'))window.__bg={boat,CPS,step,reset,get cp(){return cp},setCp:v=>{cp=v},get penalty(){return penalty},
+if(location.hash.includes('test'))window.__bg={boat,get CPS(){return CPS},get COURSE(){return COURSE},get RAMP(){return RAMP},get RAMPS(){return RAMPS},step,reset,applyCourse,progressOf,getBest,get cp(){return cp},setCp:v=>{cp=v},get penalty(){return penalty},
  get air(){return air},get finished(){return finished},get elapsed(){return elapsed},get goalFx(){return goalFx},get goalSnapshot(){return goalSnapshot},
  get cs(){return cs},get phys(){return phys},BGPhysics,
  startGame,settings:()=>settings,progressState,loadGhost,get ghostPose(){return ghostPose},get cruiseState(){return cruiseState},setTestInput:v=>{testInput=v},setPlaying:v=>{playing=v}};
