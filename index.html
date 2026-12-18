@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>BOAT GYMKHANA</title>
-<meta name="description" content="ブイを回って、ヘアピン、8の字、ジャンプ。最後は枠の中でピタッと止めるボートジムカーナ。">
+<meta name="description" content="ブイを回って、ヘアピン、8の字。最後はジャンプ台を跳んだ瞬間がゴールのボートジムカーナ。">
 <link rel="icon" href="favicon.ico?v=20261218a" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=20261218a">
 <link rel="apple-touch-icon" href="icon-180.png?v=20261218a">
@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   BoatUI.setLever(cs.lever) / setSwipe({x:cs.originX, y:cs.originY, active}) で反映する。
   レバー位置・寸法は操作班 leverRect（64幅×画面高46%・下端12%）にセーフエリア分だけ内側。
   表示更新: BoatUI.setTime(秒) / setBest(秒|null) / setPenalty(秒)（0で消える）
-            BoatUI.setProgress(0..4)（現在区間。4で全完了）
+            BoatUI.setProgress(0..3)（現在区間。3で全完了）
             BoatUI.setBests({normal, emerald, sunset})（カード下BEST。視点別に呼び直す）
             BoatUI.setResult({time, base, penalty, best, isBest, stageLabel, viewLabel})
             BoatUI.setLever(-1..1) / setSwipe({x, y, active})（起点リング位置px・省略で船中心）
@@ -211,7 +211,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-flag{position:absolute;left:14px;top:12px;width:86px;height:56px;border:2px solid rgba(0,0,0,.35);
   background:conic-gradient(#111 25%,#fff 0 50%,#111 0 75%,#fff 0);background-size:22px 22px}
 .bg-flag::before{content:"";position:absolute;left:-5px;top:-4px;bottom:-46px;width:4px;background:#e8eef2;border-radius:2px}
-.bg-result-p{position:absolute;right:14px;bottom:6px;font-size:34px;font-weight:900;color:rgba(255,255,255,.9)}
+.bg-title-a .bg-logo-sub .bg-goal-line{color:var(--gold);font-size:20px;font-weight:900;letter-spacing:.08em}
+@media (orientation:landscape){.bg-title-a .bg-logo-sub .bg-goal-line{font-size:18px}.bg-title-a .bg-title-tagline{font-size:17px}}
+.bg-progress span.bg-progress-goal.is-current{animation:bg-goal-ring 1.1s ease-in-out infinite}
+@keyframes bg-goal-ring{0%,100%{box-shadow:0 0 0 3px rgba(255,210,62,.35)}50%{box-shadow:0 0 0 6px rgba(255,210,62,.55)}}
+.bg-goal-flash{position:absolute;left:50%;top:74%;transform:translate(-50%,-50%) scale(.6);font-size:clamp(48px,11vw,72px);font-weight:900;letter-spacing:.06em;color:var(--gold);text-shadow:0 4px 0 rgba(3,32,56,.55),0 10px 30px rgba(0,0,0,.45);opacity:0;pointer-events:none;z-index:30;white-space:nowrap}
+.bg-goal-flash.is-on{opacity:1;animation:bg-goal-pop .32s ease-out forwards}
+@keyframes bg-goal-pop{0%{transform:translate(-50%,-50%) scale(.6)}70%{transform:translate(-50%,-50%) scale(1.08)}100%{transform:translate(-50%,-50%) scale(1)}}
+@media (orientation:portrait){.bg-goal-flash{top:21%}}
+#bg-ui[data-view="firstperson"] .bg-goal-flash{top:38%}
+@media (orientation:portrait){#bg-ui[data-view="firstperson"] .bg-goal-flash{top:21%}}
+.bg-meter.is-goal{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,210,62,.45),0 8px 20px rgba(0,0,0,.35)}
+.bg-meter.is-goal .bg-meter-time{color:var(--gold);animation:bg-time-pop .32s ease-out}
+@keyframes bg-time-pop{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+#bg-ui.is-finishing [data-bg-action="restart"]{opacity:.4;pointer-events:none}
+#bg-ui[data-screen="result"] .bg-result-frame,#bg-ui[data-screen="result"] .bg-result-col{animation:bg-result-in .3s ease-out}
+@keyframes bg-result-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bg-progress span.bg-progress-goal.is-current,.bg-goal-flash.is-on,.bg-meter.is-goal .bg-meter-time,#bg-ui[data-screen="result"] .bg-result-frame,#bg-ui[data-screen="result"] .bg-result-col{animation:none}.bg-goal-flash.is-on{transform:translate(-50%,-50%)}}
 .bg-result-col{display:flex;flex-direction:column;gap:12px;width:min(430px,52vw)}
 .bg-result-panel{position:relative;border-radius:22px;background:var(--navy);
   border:2px solid rgba(201,162,75,.65);padding:16px 22px 14px;text-align:center;
@@ -606,9 +622,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       </h1>
       <p class="bg-logo-sub">
         <span>スラローム <b>→</b> 8の字</span>
-        <span>ジャンプ <b>→</b> 停止</span>
+        <span class="bg-goal-line">跳んだ瞬間ゴール！</span>
       </p>
-      <p class="bg-title-tagline">ブイを回れ。台を跳べ。枠で止まれ。</p>
+      <p class="bg-title-tagline">ブイを回れ。速く跳べ。</p>
       <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
     </div>
 
@@ -741,9 +757,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <span data-progress="0" class="is-current" title="スラローム">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 C8 18 8 7 13 7 C17 7 17 13 21 12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.6"/><circle cx="8" cy="6" r="2.6" fill="currentColor"/><circle cx="17" cy="17" r="2.6" fill="currentColor"/></svg></span>
       <span data-progress="1" title="8の字">8</span>
-      <span data-progress="2" title="ジャンプ">
-        <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 L14 20 L14 9 Z" fill="currentColor"/><path d="M14 6 C18 3 20 5 21 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></span>
-      <span data-progress="3" title="停止">P</span>
+      <span data-progress="2" class="bg-progress-goal" title="ジャンプでゴール" aria-label="ジャンプでゴール">
+        <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 21 L13 21 L13 10 Z" fill="currentColor"/><path d="M13 7 C17 4 19 6 20 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M19 2 V9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19 2 L23 3.6 L19 5.2 Z" fill="currentColor"/></svg></span>
     </div>
     <div class="bg-meter">
       <span class="bg-meter-time" data-bg-time>0.00</span>
@@ -751,6 +766,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <span class="bg-meter-best"><small>BEST</small><b data-bg-best>--</b></span>
       <span class="bg-penalty" data-bg-penalty>+3秒</span>
     </div>
+    <div class="bg-goal-flash" data-bg-goal-flash aria-hidden="true">ゴール！</div>
     <div class="bg-hud-btns">
       <button type="button" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
       <button type="button" data-bg-action="restart" aria-label="リスタート">↺</button>
@@ -762,11 +778,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     </div>
     <div class="bgp-minimap" data-bgp-minimap aria-hidden="true">
       <svg viewBox="0 0 370 150" preserveAspectRatio="none">
-        <polyline points="24,75 56,47 83,103 110,47 137,103 205,103 220,88 205,73 150,73 135,58 150,43 210,43 265,43 282,75 265,107 248,75 265,43 277,75 308,75 341,75"
+        <polyline points="24,75 56,47 83,103 110,47 137,103 205,103 220,88 205,73 150,73 135,58 150,43 210,43 265,43 282,75 265,107 248,75 265,43 277,75 301,75"
           fill="none" stroke="rgba(255,255,255,.45)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
         <circle data-bgp-mm-target cx="56" cy="47" r="11" fill="none" stroke="#ffd23e" stroke-width="4"/>
         <circle data-bgp-mm-boat cx="24" cy="75" r="7" fill="#fff" stroke="#17324a" stroke-width="2.5"/>
-        <text x="341" y="34" font-size="17" font-weight="900" fill="#ffd23e" text-anchor="middle">P</text>
+        <path d="M301 75 V48" stroke="#ffd23e" stroke-width="4" stroke-linecap="round"/><path d="M301 48 L322 55 L301 62 Z" fill="#ffd23e"/>
       </svg>
     </div>
     <div class="bgp-arrow" data-bgp-arrow aria-hidden="true">
@@ -805,9 +821,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   <section class="bg-screen bg-screen--result" aria-label="結果">
     <div class="bg-result-frame">
       <svg viewBox="0 0 238 218" style="--buoy:#e8382f" aria-hidden="true">
-        <use href="#bg-boat" transform="translate(122 128) rotate(-14) scale(1.25)"/>
+        <g fill="#ffffff"><path d="M70 168 C38 150 22 112 30 76 C52 104 74 122 96 132 Z" opacity=".55"/><path d="M168 168 C200 150 216 112 208 76 C186 104 164 122 142 132 Z" opacity=".55"/><path d="M84 176 C58 164 44 138 48 108 C66 130 84 142 100 148 Z" opacity=".8"/><path d="M154 176 C180 164 194 138 190 108 C172 130 154 142 138 148 Z" opacity=".8"/><circle cx="34" cy="64" r="5" opacity=".9"/><circle cx="52" cy="44" r="4" opacity=".8"/><circle cx="204" cy="64" r="5" opacity=".9"/><circle cx="186" cy="44" r="4" opacity=".8"/><ellipse cx="119" cy="188" rx="76" ry="13" opacity=".5"/></g>
+        <use href="#bg-boat" transform="translate(119 104) rotate(-16) scale(1.25)"/>
       </svg>
-      <span class="bg-flag"></span><span class="bg-result-p">P</span>
+      <span class="bg-flag"></span>
     </div>
     <div class="bg-result-col">
       <div class="bg-result-panel" data-bg-result-panel>
@@ -978,6 +995,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
         el.classList.toggle('is-current',n===i);
       });
     },
+    setGoal:function(total){$('[data-bg-time]').textContent=fmt(total);$('.bg-meter').classList.add('is-goal');root.classList.add('is-finishing');var f=$('[data-bg-goal-flash]');f.classList.remove('is-on');void f.offsetWidth;f.classList.add('is-on');this.setProgress(3)},
+    clearGoal:function(){$('.bg-meter').classList.remove('is-goal');root.classList.remove('is-finishing');$('[data-bg-goal-flash]').classList.remove('is-on')},
     setLever:setLever,
     setSwipe:function(o){
       o=o||{};
@@ -1131,7 +1150,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       var mm = q('[data-bgp-minimap]'); if (!mm) return;
       var b = q('[data-bgp-mm-boat]'), t = q('[data-bgp-mm-target]');
       if (b && boatW) { b.setAttribute('cx', boatW.x / 10); b.setAttribute('cy', boatW.y / 10); }
-      if (t && targetW) { t.setAttribute('cx', targetW.x / 10); t.setAttribute('cy', targetW.y / 10); }
+      if (t) { t.style.display = targetW ? '' : 'none'; if (targetW) { t.setAttribute('cx', targetW.x / 10); t.setAttribute('cy', targetW.y / 10); } }
       if (boatS) { // 船がミニマップの下に来たら薄くしてコースを優先（実矩形で判定）
         var r = mm.getBoundingClientRect();
         var m = { x: r.left, y: r.top, w: r.width, h: r.height };
@@ -1173,7 +1192,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 //  3. ボタン bl/br/bt/bb を廃し、BGPhysics.bindControlsDOM() のアナログ入力に置換。
 //     キーボードは lean/throttle 目標値への変換として残す(下記 keyInput)。
 //  4. コースは BGPhysics.COURSE に置換。cp番号ハードコード(cp===10/11/4/9)は
-//     c.jump / c.stop / c.label 判定に置換すること(ヘアピン追加で番号がずれる)。
+//     c.jump / c.label 判定に置換すること(ヘアピン追加で番号がずれる)。
 //  5. 描画側は phys.trim(舳先上下)/input.lean(船体ロール・ドライバー寄り)/
 //     phys.driftDeg(水しぶき量)だけ受け取る。文字・色の成功表示は出さない。
 "use strict";
@@ -1343,7 +1362,7 @@ const BGPhysics = (() => {
   // 4. モンキーターン判定: 放る → 倒す → 握り直す (専用ボタンなし)
   //    状態: idle → armed(放った直後の窓) → sliding(mk>0) → 終了(内部グレード確定)
   //    - 放る: throttle>=0.6 を0.25秒以上保持した状態から throttle<=0.25 へ落ちる。
-  //      速度>=185px/s(約12ノット)必須。低速域(発進・停止枠)は現行感触のまま。
+  //      速度>=185px/s(約12ノット)必須。低速域(発進)は現行感触のまま。
   //      レバーの中立バネで自然に発生。保持時間条件はレバー小刻み操作での連発稼ぎ防止。
   //    - 倒す: armed窓0.45秒以内に |lean|>=0.55。先に倒してから放っても可(放る時点で
   //      倒れていれば即sliding)。倒した向きが旋回方向。
@@ -1508,7 +1527,7 @@ const BGPhysics = (() => {
   //      左右両回りを1か所ずつ置く(指の感覚が左右で違うため)。
   //    - 東進レーン y=430 は8の字の上CP(2650,430)にそのまま接続。8の字以降は既存配置を
   //      +1030px東へ平行移動(相対配置・寸法は不変)。ジャンプ台(3010,750)、
-  //      バリアブイ列x=3190、停止枠(3410,750)。
+  //      バリアブイ列x=3190。跳んだ瞬間がゴール。
   //    - ヘアピンCP半径は90px(既存120より絞り、大回りで誤魔化せない)。
   //      南/頂点/北の3CPを順に通す形にし、マーク横切りショートカットを防ぐ。
   //    - 総延長は現行+約1100px。総タイム目安は現行+8〜12秒程度(要実測)。
@@ -1537,12 +1556,10 @@ const BGPhysics = (() => {
       { x: 2650, y: 1070, buoy: [2650, 890] },
       { x: 2480, y: 750, buoy: [2650, 890] },
       { x: 2650, y: 430, buoy: [2650, 610] },
-      { x: 2770, y: 750, r: 75, label: "🪽 ジャンプ！", sub: "台にまっすぐ・速く入ろう" },
+      { x: 2770, y: 750, r: 75, label: "🪽 跳んでゴール！", sub: "台にまっすぐ・速く入ろう" },
       { x: 3080, y: 750, jump: true },
-      { x: 3410, y: 750, label: "🅿️ 枠の中で停止", sub: "枠に入ってピタッと止まろう", stop: true },
     ],
     RAMP: { x: 3010, y: 750, w: 150, h: 230 },
-    BOX: { x: 3410, y: 750, w: 230, h: 210 },
     // 外壁ブイ(接触+3秒は既存仕様)。弧の角度は進入/出口レーンを塞がない範囲。
     WALL_BUOYS: [
       // 練習: マーク(2050,880) 半径340、東側 -40°/0°/+40°
@@ -1578,14 +1595,14 @@ const BGPhysics = (() => {
   //         倒し過ぎ継続(ドリフト>70°維持)=スピン発生・0.5秒ロック後に再加速可能。
   //    C. コース完走(既存autopilot拡張):
   //       - ジャンプ復帰のハードコード座標(1850/1980/2020)を RAMP/CPS 参照に置換してから使う。
-  //       - 通常自動操縦(目標CPへの操舵+距離/角度でスロットル)で完走・ジャンプ滞空・停止枠。
+  //       - 通常自動操縦(目標CPへの操舵+距離/角度でスロットル)で完走・ジャンプ滞空ゴール。
   //         ペナルティは調整目標0秒、回帰下限として<=+6秒をassert(悪化検知)。
   //       - ヘアピン専用自動操縦: 進入CP手前(マークまで約350px)かつ速度>=200で
   //         MONKEY_SCRIPT を実行し、ドリフト角35°で握り直す。両ヘアピンの3CP通過、
   //         外壁ブイ無接触、少なくとも1回grade perfect/great をassert。
   //         対照として握りっぱなし自動操縦では本番ヘアピンで外壁接触か大幅減速になることも確認
   //         (テクニックに意味があることの担保)。
-  //    D. 回帰: 発進・後進・停止枠の低速操作が現行と同等(到達時間/停止距離を現行値±10%)。
+  //    D. 回帰: 発進・後進・低速操作が現行と同等(到達時間/停止距離を現行値±10%)。
   //       lean=0.3の緩旋回半径 > lean=1の旋回半径(アナログが効いている)。
   //    E. 実機確認(自動化不可): 844x390で両親指同時操作、レバー左右の持ち替え、
   //       バネ復帰の速さ、舳先沈み/水しぶきで船が隠れないか、成功が文字なしで伝わるか。
@@ -1627,11 +1644,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
  *     boat:  {x, y, vx, vy, a, av, z},          // a=船首角(rad, 0=東,+が時計回り) z=ジャンプ高度
  *     buoys: [{x, y, r, wob, barrier, next}],   // r省略時26。next=trueで控えめに明滅(次ブイ)
  *     ramp:  {x, y, w, h},                      // ジャンプ台(中心座標)。西→東へ高くなる
- *     box:   {x, y, w, h},                      // 停止枠(中心座標)
+ *     goalFx:{t,x,y,a,sp},                     // 任意: 跳んだ瞬間の両舷水しぶき
  *     wake:  [{x, y, l, s}],                    // 航跡粒子 l=残り寿命(最大1.4) s=半径
  *     splash:[{x, y, l, z}],                    // しぶき粒子(任意)
  *     target:{x, y, r},                         // 任意: 次目標の控えめなリング
- *     stopHold: 0..1,                           // 任意: 停止ホールド進捗(枠の縁が満ちる)
  *     throttle: -1..1,                          // 任意: 一人称の船首沈み/浮き
  *     roll, pitch,                              // 任意: 一人称の傾き(rad)。省略時はboatから推定
  *     world: {w, h},                            // 任意: 真上カメラの端クランプ用
@@ -2021,6 +2037,178 @@ ctx.fillStyle = '#f2f6f8';
     ctx.restore();
   }
 
+/* 粒子上限（iOS安全枠。詳細は graphics.md の予算表） */
+var GOAL_FX_CAPS = { topDown: 168, firstPerson: 120, life: 1.35 };
+
+function goalFxOf(state) {
+  var fx = state && state.goalFx;
+  if (!fx || fx.t == null || fx.t < 0 || fx.t > GOAL_FX_CAPS.life) return null;
+  return fx;
+}
+/* 最低ジャンプ速度185でも「ドカーン」になるよう下限を厚く取る */
+function goalPower(fx) { return 0.85 + 0.45 * clamp(((fx.sp || 185) - 185) / 150, 0, 1); }
+function goalEaseOut(u) { u = clamp(u, 0, 1); return 1 - Math.pow(1 - u, 3); }
+
+/* ---------- 真上：両舷カーテン＋泡リング（front=false）／水滴（front=true） ----------
+ * ワールド座標（呼び出し側でカメラ変換済み）。高さ z は船体と同じ
+ * 「画面上方向へ z*0.5 ずらす」約束で表す（drawBoatTopDown の y - z*0.5 と一致）。
+ * 東向きなら北舷の水柱は上へ伸び、南舷は下へ広がる＝斜め上から見た立体感になる。 */
+function drawGoalSplashTopDown(ctx, state, front) {
+  var fx = goalFxOf(state); if (!fx) return;
+  var st = stageOf(state), age = fx.t, pw = goalPower(fx);
+  var ca = Math.cos(fx.a || 0), sa = Math.sin(fx.a || 0);
+  var rx = -sa, ry = ca;                       // 右舷方向
+  var side, i;
+
+  if (!front) {
+    /* 泡リング2重（台の周りの水面が一気に白くなる） */
+    for (i = 0; i < 2; i++) {
+      var ru = clamp((age - i * 0.14) / 0.85, 0, 1);
+      if (ru <= 0 || ru >= 1) continue;
+      var rr = (55 + 250 * goalEaseOut(ru)) * pw;
+      ctx.strokeStyle = st.foam + (0.5 * (1 - ru)).toFixed(3) + ')';
+      ctx.lineWidth = 7 - 5 * ru; ctx.lineCap = 'round';
+      ellipse(ctx, fx.x, fx.y, rr, rr * 0.46, fx.a || 0); ctx.stroke();
+    }
+    /* 両舷カーテン（楕円シート3層。船体両側から外へ膨らむ） */
+    var su = goalEaseOut(age / 0.42);
+    var sheetFade = clamp(1 - age / 1.05, 0, 1);
+    if (sheetFade > 0) {
+      for (side = -1; side <= 1; side += 2) {
+        for (var layer = 0; layer < 3; layer++) {
+          var spread = (62 + layer * 42) * su * pw;
+          var a0 = (0.50 - layer * 0.11) * sheetFade * (state.reducedMotion ? 0.6 : 1);
+          var cx = fx.x - ca * (18 + layer * 16) + rx * side * spread;
+          var cy = fx.y - sa * (18 + layer * 16) + ry * side * spread - (side < 0 ? 26 : 4) * su;
+          ctx.fillStyle = st.foam + a0.toFixed(3) + ')';
+          ellipse(ctx, cx, cy, 104 - layer * 14, 42 - layer * 6, fx.a || 0);
+          ctx.fill();
+        }
+      }
+    }
+    return;
+  }
+
+  /* 水滴＋泡塊（決定的放物線）。上限168＝両舷84ずつ */
+  var total = state.reducedMotion ? 84 : GOAL_FX_CAPS.topDown;
+  for (i = 0; i < total; i++) {
+    side = (i % 2 === 0) ? -1 : 1;
+    var delay = hash(i, 401) * 0.10;
+    var lt = age - delay;
+    var life = 0.55 + hash(i, 409) * 0.55;
+    if (lt < 0 || lt > life) continue;
+    var vz = (240 + hash(i, 419) * 340) * pw;
+    var z = vz * lt - 450 * lt * lt;                    // 重力900（船と同じ）
+    var along = 52 - hash(i, 421) * 118                  // 根元：船首〜船尾
+              + ((fx.sp || 240) * 0.62 - (20 + hash(i, 431) * 190)) * lt;
+    var lat = side * (38 + (230 + hash(i, 433) * 340) * pw * lt);
+    var px = fx.x + ca * along + rx * lat;
+    var py = fx.y + sa * along + ry * lat;
+    var fade = Math.pow(1 - lt / life, 0.7);
+    if (z <= 0 && lt > 0.18) {
+      /* 着水して泡になる（水面の楕円。船首方向に潰れる） */
+      ctx.fillStyle = st.foam + (0.4 * fade).toFixed(3) + ')';
+      ellipse(ctx, px, py, 7 + hash(i, 439) * 9, 3.5 + hash(i, 443) * 4, fx.a || 0);
+      ctx.fill();
+    } else {
+      var rad = (4.2 + hash(i, 449) * 8.6) * (1 + Math.max(z, 0) / 240);
+      ctx.fillStyle = st.foam + (0.92 * fade).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.arc(px, py - Math.max(z, 0) * 0.32, rad, 0, TAU);
+      ctx.fill();
+    }
+  }
+}
+
+/* ---------- 一人称：画面座標の両舷カーテン ----------
+ * カメラは船上にあるため、真の両舷エミッタは近クリップ（NEAR=26）の内側／後方で
+ * ワールド投影できない。船首フォアグラウンド（drawBowFirstPerson）の両舷しぶきと
+ * 同じ流儀で、船首の左右下端を根元にした画面座標の水柱にする。
+ * 中央（進行方向・バリアブイ列）は塞がない。画面シェイクはしない（酔い対策）。 */
+function drawGoalSplashFP(ctx, W, H, state) {
+  var fx = goalFxOf(state); if (!fx) return;
+  var st = stageOf(state), age = fx.t, pw = goalPower(fx);
+  var portrait = H > W;
+  var baseDX = W * (portrait ? 0.17 : 0.15);   // 根元の中心からの横距離
+  var baseY = H * 0.87;
+  var side, i;
+
+  /* カーテンシート（両側3層の扇） */
+  var su = goalEaseOut(age / 0.40);
+  var sheetFade = clamp(1 - age / 1.0, 0, 1);
+  if (sheetFade > 0) {
+    for (side = -1; side <= 1; side += 2) {
+      for (var layer = 0; layer < 3; layer++) {
+        var reachX = W * (0.20 + layer * 0.09) * su * pw;
+        var reachY = H * (portrait ? 0.34 : 0.52) * (1 - layer * 0.16) * su * pw;
+        var bx = W / 2 + side * baseDX;
+        ctx.fillStyle = st.foam +
+          ((0.40 - layer * 0.09) * sheetFade * (state.reducedMotion ? 0.6 : 1)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.moveTo(bx, baseY);
+        ctx.quadraticCurveTo(bx + side * reachX * 0.35, baseY - reachY,
+                             bx + side * reachX, baseY - reachY * 0.72);
+        ctx.quadraticCurveTo(bx + side * reachX * 1.06, baseY - reachY * 0.30,
+                             bx + side * reachX * 0.72, baseY + H * 0.05);
+        ctx.quadraticCurveTo(bx + side * reachX * 0.30, baseY + H * 0.06, bx, baseY);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+  }
+
+  /* 水滴（画面座標の放物線）。上限120＝両舷60ずつ */
+  var total = state.reducedMotion ? 60 : GOAL_FX_CAPS.firstPerson;
+  var rScale = clamp(Math.min(W, H) / 390, 0.8, 1.3);
+  for (i = 0; i < total; i++) {
+    side = (i % 2 === 0) ? -1 : 1;
+    var lt = age - hash(i, 503) * 0.09;
+    var life = 0.60 + hash(i, 509) * 0.55;
+    if (lt < 0 || lt > life) continue;
+    var vx = side * W * (0.16 + hash(i, 521) * 0.40) * pw;
+    var vy = -H * (0.55 + hash(i, 523) * 0.80) * pw;
+    var px = W / 2 + side * baseDX * (0.7 + hash(i, 527) * 0.6) + vx * lt;
+    var py = baseY + vy * lt + H * 0.78 * lt * lt;      // 重力（画面高比例）
+    if (px < -16 || px > W + 16 || py > H + 16) continue;
+    var fade = Math.pow(1 - lt / life, 0.7);
+    ctx.fillStyle = st.foam + (0.92 * fade).toFixed(3) + ')';
+    ctx.beginPath();
+    ctx.arc(px, py, (3 + hash(i, 529) * 7) * rScale, 0, TAU);
+    ctx.fill();
+  }
+}
+
+/* ---------- ゴールの目印：台の東端チェッカーリップ ----------
+ * デッキ東端（高い側）の細帯だけ市松にする。文字・旗ポールは足さない。
+ * 真上：drawRampTopDown の直後に呼ぶ（ワールド座標）。 */
+function drawGoalLipTopDown(ctx, ramp, state) {
+  if (!ramp) return;
+  var bob = Math.sin(((state && state.time) || 0) * 1.6 + ramp.x * 0.01) * 1.5;
+  var x1 = ramp.x + ramp.w / 2 - 30;                  // 東端チューブの内側
+  var y0 = ramp.y - ramp.h / 2 + 24, hh = ramp.h - 48;
+  var cols = 2, rows = 8, cw = 13, ch = hh / rows;
+  ctx.save(); ctx.translate(0, bob * 0.35);
+  for (var c = 0; c < cols; c++) for (var r = 0; r < rows; r++) {
+    ctx.fillStyle = ((c + r) % 2) ? 'rgba(18,24,32,0.92)' : 'rgba(255,255,255,0.95)';
+    ctx.fillRect(x1 + c * cw, y0 + r * ch, cw, ch + 0.5);
+  }
+  ctx.restore();
+}
+/* 一人称：drawRampFP の末尾で呼ぶ。デッキ東端に沿う市松を太線分で投影。 */
+function drawGoalLipFP(ctx, ramp, state, cam) {
+  if (!ramp) return;
+  var x = ramp.x + ramp.w / 2 - 22;
+  var y0 = ramp.y - ramp.h / 2 + 26, y1 = ramp.y + ramp.h / 2 - 26;
+  var rows = 8, mid = project(cam, x, ramp.y, 34);
+  ctx.lineCap = 'butt';
+  ctx.lineWidth = clamp(15 * (mid ? mid.s : 0.4), 2, 26);
+  for (var r = 0; r < rows; r++) {
+    ctx.strokeStyle = (r % 2) ? 'rgba(18,24,32,0.92)' : 'rgba(255,255,255,0.95)';
+    groundLine(ctx, cam, x, y0 + (y1 - y0) * r / rows,
+               x, y0 + (y1 - y0) * (r + 1) / rows, 34, 34);
+  }
+}
+
+
   /* 浮きポンツーン・ジャンプ台(ワールド座標。中心 x,y、w=東西長、h=南北幅)
    * 西が低く東が高い。暗い濡れデッキ+橙チューブ+黄シェブロン。 */
   function drawRampTopDown(ctx, ramp, state) {
@@ -2092,40 +2280,6 @@ ctx.fillStyle = '#f2f6f8';
     ctx.fillStyle = 'rgba(20,22,26,0.38)';
     [-0.32, 0.05, 0.36].forEach(function (u) {
       ctx.fillRect(w * u - 2.5, -h / 2 + 20, 5, h - 40);
-    });
-    ctx.restore();
-  }
-
-  // 停止枠(ワールド座標)。四隅ポール+白ロープ。stopHoldで縁が緑に満ちる
-  function drawBoxTopDown(ctx, box, state) {
-    if (!box) return;
-    var st = stageOf(state), t = (state && state.time) || 0;
-    var x0 = box.x - box.w / 2, y0 = box.y - box.h / 2;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    ctx.fillRect(x0, y0, box.w, box.h);
-    ctx.strokeStyle = 'rgba(2,30,55,0.35)'; ctx.lineWidth = 7;
-    ctx.strokeRect(x0 + 3, y0 + 6, box.w, box.h);
-    ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.strokeRect(x0, y0, box.w, box.h);
-    var hold = clamp((state && state.stopHold) || 0, 0, 1);
-    if (hold > 0) {
-      var per = 2 * (box.w + box.h), len = per * hold;
-      ctx.strokeStyle = '#52e88a'; ctx.lineWidth = 7;
-      ctx.setLineDash([len, per]); ctx.lineDashOffset = 0;
-      ctx.strokeRect(x0, y0, box.w, box.h); ctx.setLineDash([]);
-    }
-    // 四隅のポール(浮き球)
-    [[x0, y0], [x0 + box.w, y0], [x0 + box.w, y0 + box.h], [x0, y0 + box.h]].forEach(function (c, i) {
-      var bob = Math.sin(t * 2 + i * 1.6) * 1.5;
-      ctx.fillStyle = 'rgba(2,30,55,0.3)';
-      ellipse(ctx, c[0] + 4, c[1] + 7, 13, 8, 0); ctx.fill();
-      ctx.strokeStyle = st.foam + '0.4)'; ctx.lineWidth = 2;
-      ellipse(ctx, c[0], c[1] + 4, 17, 10, 0); ctx.stroke();
-      var pg = ctx.createRadialGradient(c[0] - 4, c[1] - 6 + bob, 2, c[0], c[1] + bob, 14);
-      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#ffb03a'); pg.addColorStop(1, '#d96a12');
-      ctx.fillStyle = pg;
-      ctx.beginPath(); ctx.arc(c[0], c[1] + bob, 12, 0, TAU); ctx.fill();
     });
     ctx.restore();
   }
@@ -2323,9 +2477,10 @@ ctx.fillStyle = '#f2f6f8';
         ctx.fillRect(sl.x, sl.y0 + (sl.y1 - sl.y0) / 8 * i, 24, (sl.y1 - sl.y0) / 8);
       }
     }
-    drawBoxTopDown(ctx, state.box, state);
     drawWakeTopDown(ctx, state);
     drawRampTopDown(ctx, state.ramp, state);
+    drawGoalLipTopDown(ctx, state.ramp, state);
+    drawGoalSplashTopDown(ctx, state, false);
 
     if (state.target) {   // 次目標の控えめなリング(誘導ドットは出さない)
       var tg = state.target, pulse = 0.5 + 0.5 * Math.sin((state.time || 0) * 3.4);
@@ -2340,6 +2495,7 @@ ctx.fillStyle = '#f2f6f8';
       if (inView(buoys[i].x, buoys[i].y)) drawBuoyTopDown(ctx, buoys[i], state);
 
     drawBoatTopDown(ctx, boat, state);
+    drawGoalSplashTopDown(ctx, state, true);
     ctx.restore();
     return { camX: camX, camY: camY, scale: scale };
   }
@@ -2667,38 +2823,7 @@ ctx.fillStyle = '#f2f6f8';
     ctx.strokeStyle = st.foam + '0.35)'; ctx.lineWidth = 2.4;
     groundLine(ctx, cam, x0 - 14, y0 - 8, x1 + 10, y0 - 8, 0, 0);
     groundLine(ctx, cam, x0 - 14, y1 + 8, x1 + 10, y1 + 8, 0, 0);
-  }
-
-  // 停止枠・一人称(ロープ+四隅ポール。遠くから枠の向きが読める)
-  function drawBoxFP(ctx, box, state, cam) {
-    if (!box) return;
-    var st = stageOf(state), t = state.time || 0;
-    var x0 = box.x - box.w / 2, x1 = box.x + box.w / 2;
-    var y0 = box.y - box.h / 2, y1 = box.y + box.h / 2;
-    var hold = clamp(state.stopHold || 0, 0, 1);
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = hold > 0 ? 'rgba(82,232,138,0.95)' : 'rgba(255,255,255,0.92)';
-    ctx.lineWidth = 3.4;
-    groundLine(ctx, cam, x0, y0, x1, y0, 3, 3);
-    groundLine(ctx, cam, x1, y0, x1, y1, 3, 3);
-    groundLine(ctx, cam, x1, y1, x0, y1, 3, 3);
-    groundLine(ctx, cam, x0, y1, x0, y0, 3, 3);
-    [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].forEach(function (c, i) {
-      var base = project(cam, c[0], c[1], 0);
-      if (!base || base.x < -80 || base.x > cam.W + 80) return;
-      var top = project(cam, c[0], c[1], 62);
-      if (!top) return;
-      ctx.strokeStyle = 'rgba(240,246,250,0.95)';
-      ctx.lineWidth = clamp(4.4 * base.s, 1.4, 7);
-      ctx.beginPath(); ctx.moveTo(base.x, base.y); ctx.lineTo(top.x, top.y); ctx.stroke();
-      var bob = Math.sin(t * 2 + i * 1.6) * 2 * base.s;
-      var pg = ctx.createRadialGradient(top.x - 3 * base.s, top.y - 4 * base.s, 1, top.x, top.y, 13 * base.s);
-      pg.addColorStop(0, '#ffffff'); pg.addColorStop(0.55, '#ffb03a'); pg.addColorStop(1, '#d96a12');
-      ctx.fillStyle = pg;
-      ctx.beginPath(); ctx.arc(top.x, top.y + bob, clamp(12 * base.s, 2.4, 30), 0, TAU); ctx.fill();
-      ctx.strokeStyle = st.foam + '0.4)'; ctx.lineWidth = clamp(2.2 * base.s, 1, 4);
-      ellipse(ctx, base.x, base.y, 18 * base.s, 6 * base.s, 0); ctx.stroke();
-    });
+    drawGoalLipFP(ctx, ramp, state, cam);
   }
 
   /* 船首フォアグラウンド(画面下18〜22%。白デッキ+赤レール+風防の下縁+両舷しぶき)
@@ -2853,7 +2978,6 @@ ctx.fillStyle = '#f2f6f8';
     // 遠い順に描く(台・枠・ブイを距離ソート)
     var items = [];
     if (state.ramp) items.push({ d: Math.hypot(state.ramp.x - cam.x, state.ramp.y - cam.y), k: 'ramp' });
-    if (state.box) items.push({ d: Math.hypot(state.box.x - cam.x, state.box.y - cam.y), k: 'box' });
     var buoys = state.buoys || [];
     for (i = 0; i < buoys.length; i++) {
       var bd = Math.hypot(buoys[i].x - cam.x, buoys[i].y - cam.y);
@@ -2863,7 +2987,6 @@ ctx.fillStyle = '#f2f6f8';
     for (i = 0; i < items.length; i++) {
       var it = items[i];
       if (it.k === 'ramp') drawRampFP(ctx, state.ramp, state, cam);
-      else if (it.k === 'box') drawBoxFP(ctx, state.box, state, cam);
       else drawBuoyFP(ctx, it.b, state, cam);
     }
 
@@ -2895,6 +3018,7 @@ ctx.fillStyle = '#f2f6f8';
       ctx.beginPath(); ctx.arc(sp2.x, sp2.y, clamp(4 * sp2.s, 1, 9), 0, TAU); ctx.fill();
     }
 
+    drawGoalSplashFP(ctx, W, H, state);
     drawBowFirstPerson(ctx, W, H, state, cam);
     ctx.restore();
     return { cam: cam, targetScreen: targetScreen };
@@ -2909,7 +3033,8 @@ ctx.fillStyle = '#f2f6f8';
     drawBoatTopDown: drawBoatTopDown,
     drawBuoyTopDown: drawBuoyTopDown,
     drawRampTopDown: drawRampTopDown,
-    drawBoxTopDown: drawBoxTopDown,
+    drawGoalSplashTopDown: drawGoalSplashTopDown,
+    drawGoalSplashFP: drawGoalSplashFP,
     drawWakeTopDown: drawWakeTopDown,
     drawBowFirstPerson: drawBowFirstPerson
   };
@@ -3281,6 +3406,7 @@ ctx.fillStyle = '#f2f6f8';
 
   function startStage(n) {
     init();
+    goalActive = false; goalLanded = false; goalFinalDone = false; silenceJumpGoal();
     if (!ctx) return;
     n = STAGES[n] ? n : 1;
     if (playing) { if (n !== stageNo) pendingStage = n; return; }
@@ -3454,6 +3580,7 @@ ctx.fillStyle = '#f2f6f8';
   }
 
   function jumpLand() {
+    if (jumpGoalLand()) return;
     if (!ready()) return;
     dipT0 = now(); dipDepth = 0.35;
     duck(0.8);
@@ -3493,7 +3620,154 @@ ctx.fillStyle = '#f2f6f8';
     tone(86, t + 0.14, 0.8, 'chime', 0.18, 0, seBus, 0.35);
   }
 
+  /* ---------------- ジャンプ瞬間ゴール ----------------
+   * t0=飛び出し=タイマー停止の同一フレームで呼ぶ。jumpTakeoff()/goal() と併用しない。
+   * 最終音は結果画面を出す瞬間に jumpGoalResult() で鳴らす(着水+400ms等の可変遷移に追随)。
+   * opts.resultIn を渡すと固定秒数で予約する。どちらでも跳び出し+1.78秒が上限フォールバック。 */
+  var goalActive = false, goalLanded = false, goalResultAt = 0, goalBus = null;
+  var goalFinalAt = 0, goalFinalBus = null, goalFinalDone = false;
+
+  function silenceJumpGoal() { // 予約済みの最終音ごと即座に消す(リトライ/音OFF時)
+    if (goalBus && ctx) {
+      var b = goalBus;
+      b.gain.cancelScheduledValues(now());
+      b.gain.setTargetAtTime(0, now(), 0.03);
+      setTimeout(function () { try { b.disconnect(); } catch (e) {} }, 200);
+    }
+    goalBus = null; goalFinalBus = null;
+  }
+
+  function playGoalFinal(t, dest) {
+    tone(86, t, 1.4, 'chime', 0.24, 0, dest, 0.45);           // D6 最終音
+    tone(90, t + 0.02, 1.0, 'chime', 0.08, 0.18, dest, 0.45); // F#6 きらめき(小さく)
+  }
+
+  function jumpGoalResult() { // 結果画面を出す瞬間に呼ぶ。最終音をパネル出現に同着させる
+    if (!goalActive || goalFinalDone) return false;
+    goalFinalDone = true;
+    if (goalFinalAt && now() >= goalFinalAt) return false; // フォールバックが既に鳴った
+    if (goalFinalBus && ctx) { // 予約済みフォールバックを消して、今鳴らす
+      goalFinalBus.gain.cancelScheduledValues(now());
+      goalFinalBus.gain.setTargetAtTime(0, now(), 0.02);
+    }
+    goalFinalBus = null;
+    if (!ready() || !goalBus) return true; // 音OFF/消音済みなら鳴らさない
+    playGoalFinal(now() + 0.01, goalBus);
+    return true;
+  }
+
+  function splashSide(t, panFrom, panTo, vel, dur, bright) {
+    // 本体(中域)+高域の2層。どちらもローパスで丸め、アタック12ms以上で刺さらない
+    [[1100, 0.45, 5200, vel, 0.014, dur],
+     [3400, 0.40, 6200, vel * 0.55, 0.020, dur * 0.65]].forEach(function (L) {
+      var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      src.playbackRate.value = 0.92 + Math.random() * 0.16;
+      var bp = ctx.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = L[0] * bright; bp.Q.value = L[1];
+      var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = L[2];
+      var g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(L[3], 0.0002), t + L[4]);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + L[5]);
+      src.connect(bp); bp.connect(lp); lp.connect(g);
+      var wet = ctx.createGain(); wet.gain.value = 0.16; // 大きさは残響で、音量では稼がない
+      g.connect(wet); wet.connect(verbSend);
+      if (ctx.createStereoPanner) {
+        var p = ctx.createStereoPanner();
+        p.pan.setValueAtTime(panFrom, t);
+        p.pan.linearRampToValueAtTime(panTo, t + L[5]); // しぶきが外へ飛ぶ動き
+        g.connect(p); p.connect(goalBus);
+      } else g.connect(goalBus);
+      src.start(t, Math.random() * 1.5); src.stop(t + L[5] + 0.05);
+    });
+  }
+
+  function goalThump(t, f0, f1, vel, dur) { // 低いドン(丸い sine のみ)
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(f1, t + dur * 0.7);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vel, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(goalBus); o.start(t); o.stop(t + dur + 0.05);
+  }
+
+  function goalWind(t) { // 上昇する風切り(爽快感)。しぶきより弱く
+    var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(650, t);
+    bp.frequency.exponentialRampToValueAtTime(2600, t + 0.3);
+    var g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.10, t + 0.28);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.8);
+    src.connect(bp); bp.connect(g); g.connect(goalBus);
+    src.start(t, Math.random()); src.stop(t + 0.85);
+  }
+
+  function jumpGoal(opts) {
+    if (goalActive) return false;               // 二重呼び出し防止
+    goalActive = true; goalLanded = false; goalFinalDone = false;
+    var resultIn = clamp((opts && opts.resultIn) || 1.78, 0.9, 2.2);
+    stopBgm(0.12);                               // タイマー停止の宣言として短く切る
+    if (!ctx) return true;
+    setEngine({ throttle: 0, speed: 0, steer: 0, running: false, airborne: true });
+    if (!ready()) return true;                   // 音OFFでも状態だけ進める(着水音の差し替え用)
+    var t = now() + 0.01;                        // 遅らせない。表示・しぶき視覚と同着
+    goalResultAt = t + resultIn;
+    goalBus = ctx.createGain(); goalBus.gain.value = 1; goalBus.connect(seBus);
+
+    goalThump(t, 132, 49, 0.34, 0.42);           // ドカーンの芯
+    splashSide(t, -0.55, -0.90, 0.160, 0.85, 0.96);        // 左の水柱
+    splashSide(t + 0.016, 0.55, 0.90, 0.155, 0.95, 1.04);  // 右の水柱(16msずらし)
+    goalWind(t);
+    tone(74, t + 0.06, 1.0, 'chime', 0.17, -0.12, goalBus, 0.35); // D5
+    tone(78, t + 0.20, 1.0, 'chime', 0.18,  0.12, goalBus, 0.35); // F#5
+    tone(81, t + 0.34, 1.1, 'chime', 0.19,  0,    goalBus, 0.40); // A5
+    // 最終音は専用バスに予約。jumpGoalResult() が来たら予約を消してその瞬間に鳴らし直す
+    goalFinalBus = ctx.createGain(); goalFinalBus.gain.value = 1;
+    goalFinalBus.connect(goalBus);
+    goalFinalAt = t + Math.max(0.62, resultIn - 0.02);
+    playGoalFinal(goalFinalAt, goalFinalBus);
+
+    // 落ちてくる水滴の粒(左右交互。結果が早ければ途中で打ち切る)
+    [[0.28,-0.70,2100],[0.40,0.75,2600],[0.52,-0.80,1800],[0.64,0.70,3000],
+     [0.78,-0.65,2400],[0.92,0.80,2000],[1.06,-0.75,2800],[1.20,0.65,2200]
+    ].forEach(function (d, i) {
+      if (d[0] > resultIn - 0.15) return;
+      var tt = t + d[0], o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(d[2], tt);
+      o.frequency.exponentialRampToValueAtTime(d[2] + 700, tt + 0.05);
+      g.gain.setValueAtTime(0.0001, tt);
+      g.gain.exponentialRampToValueAtTime(0.016 + (i % 3) * 0.006, tt + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.075);
+      o.connect(g);
+      if (ctx.createStereoPanner) {
+        var p = ctx.createStereoPanner(); p.pan.value = d[1];
+        g.connect(p); p.connect(goalBus);
+      } else g.connect(goalBus);
+      o.start(tt); o.stop(tt + 0.1);
+    });
+    return true;
+  }
+
+  function jumpGoalLand() { // ゴール後の着水: 弱いしぶきのみ(成功音・ダッキングなし)
+    if (!goalActive || goalLanded) return false;
+    goalLanded = true;
+    if (!ready() || !goalBus) return true;       // 音OFF/消音済みでも通常着水音は出さない
+    var t = now() + 0.01;
+    var k = (goalResultAt && t > goalResultAt) ? 0.5 : 1; // 結果表示後の着水は半分に
+    dipT0 = t; dipDepth = 0.2;
+    splashSide(t, -0.25, -0.75, 0.10 * k, 0.80, 0.90);
+    splashSide(t + 0.014, 0.25, 0.75, 0.10 * k, 0.85, 0.94);
+    goalThump(t, 98, 55, 0.13 * k, 0.30);
+    return true;
+  }
+
   function goal() {
+    if (goalActive) return;
     stopBgm(1.2); // ゴールでBGMフェードアウトして停止
     if (!ctx) return;
     setEngine({ throttle: 0, speed: 0, steer: 0, running: false });
@@ -3510,6 +3784,7 @@ ctx.fillStyle = '#f2f6f8';
     enabled = !!on;
     if (!ctx) return enabled;
     if (!enabled) {
+      silenceJumpGoal();
       if (eng) { // 常駐音を即座に止める（BGMの再生状態は覚えておく）
         var t = now();
         eng.gain.gain.setTargetAtTime(0, t, 0.03);
@@ -3551,6 +3826,8 @@ ctx.fillStyle = '#f2f6f8';
     setStage: startStage,
     stopBgm: stopBgm,
     goal: goal,
+    jumpGoal: jumpGoal,
+    jumpGoalResult: jumpGoalResult,
     setEngine: setEngine,
     monkeySuccess: monkeySuccess,
     rampRumble: rampRumble,
@@ -3576,40 +3853,41 @@ let W=0,H=0,DPR=1;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
-const COURSE=BGPhysics.COURSE,WORLD=COURSE.WORLD,CPS=COURSE.CPS,RAMP=COURSE.RAMP,BOX=COURSE.BOX;
+const COURSE=BGPhysics.COURSE,WORLD=COURSE.WORLD,CPS=COURSE.CPS,RAMP=COURSE.RAMP;
 let buoys=[];
 function buildBuoys(){buoys=[];const seen=new Set();
  for(const c of CPS){if(!c.buoy)continue;const k=c.buoy.join(',');if(seen.has(k))continue;seen.add(k);
   buoys.push({x:c.buoy[0],y:c.buoy[1],r:26,wob:0,touch:false});}
  for(const b of COURSE.WALL_BUOYS)buoys.push({x:b.x,y:b.y,r:b.r,wob:0,touch:false,wall:b.wall});
- for(let y=430;y<=1070;y+=107)buoys.push({x:COURSE.BARRIER_X,y,r:26,wob:0,touch:false,barrier:true});
+ for(let y=430;y<=1070;y+=92)buoys.push({x:COURSE.BARRIER_X,y,r:26,wob:0,touch:false,barrier:true});
 }
 buildBuoys();
 const boat={x:240,y:750,vx:0,vy:0,a:0,av:0,z:0,vz:0};
 let phys=BGPhysics.createPhysState();
 let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right'};
 let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
-let testInput=null;let bgmStage=0;let prevPortraitCam=null,leanSource='course',hintUsed={handle:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,stopHold=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false;
+let testInput=null;let bgmStage=0;let prevPortraitCam=null,leanSource='course',hintUsed={handle:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
 const wake=[],splash=[],keys={};
 const STAGE_NUM={normal:1,emerald:2,sunset:3};
-function bestKey(){return 'boat-gymkhana-best-'+settings.stage+'-'+settings.view}
-function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-'+stage+'-'+view);return v>0?v:null}catch(e){return null}}
+function bestKey(){return 'boat-gymkhana-best-jump-'+settings.stage+'-'+settings.view}
+function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump-'+stage+'-'+view);return v>0?v:null}catch(e){return null}}
 function refreshBests(){const b={};for(const s of['normal','emerald','sunset'])b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view))}
-function reset(){boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
+function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
+ boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
  phys=BGPhysics.createPhysState();prevMonkeys=0;
- cp=0;penalty=0;started=false;finished=false;elapsed=0;stopHold=0;air=false;jumped=false;rampSounded=false;
+ cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));
  cs.fullScale=BGPhysics.leanFullScale(W);
  prevPortraitCam=null;leanSource='course';BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
-function progressOf(){if(finished)return 4;if(cp<11)return 0;if(cp<16)return 1;if(cp<18)return 2;return 3}
+function progressOf(){if(finished)return 3;if(cp<11)return 0;if(cp<16)return 1;return 2}
 function startGame(s){settings={stage:s.stage,view:s.view,leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
  reset();playing=true;BoatUI.show('hud');
  if(window.BoatMusic){BoatMusic.init();const n=STAGE_NUM[settings.stage];if(bgmStage!==n){bgmStage=n;BoatMusic.startStage(n)}}}
 document.addEventListener('boat-ui:start',e=>startGame(e.detail.settings||BoatUI.getSettings()));
 document.addEventListener('boat-ui:retry',()=>startGame(BoatUI.getSettings()));
 document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.getSettings())});
-document.addEventListener('boat-ui:stage',()=>{playing=false;refreshBests();BoatUI.show('select')});
+document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=s0.view;refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
 try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
@@ -3647,15 +3925,19 @@ addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(window.BoatMusic)B
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 addEventListener('contextmenu',e=>e.preventDefault());
-function finish(){finished=true;const total=elapsed+penalty;const prev=getBest(settings.stage,settings.view);
+function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;playing=false;const g=goalSnapshot;
+ BoatUI.setResult({time:g.total,base:g.base,penalty:g.penalty,best:g.isBest?g.total:g.prev,isBest:g.isBest,
+  stageLabel:{normal:'通常の海',emerald:'エメラルド南国',sunset:'夕焼けの海'}[g.stage],
+  viewLabel:g.view==='firstperson'?'一人称':'真上'});
+ if(window.BoatMusic&&BoatMusic.jumpGoalResult)BoatMusic.jumpGoalResult();}
+function onLanded(){if(!finished)return;const id=runId;clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),400)}
+function finish(){if(finished)return;finished=true;const id=runId;
+ const base=elapsed,pen=penalty,total=base+pen,prev=getBest(settings.stage,settings.view);
  const isBest=!prev||total<prev;if(isBest)try{localStorage.setItem(bestKey(),total)}catch(e){}
- bgmStage=0;if(window.BoatMusic)BoatMusic.goal();
- BoatUI.setProgress(4);
- setTimeout(()=>{if(!finished)return;playing=false;
-  BoatUI.setResult({time:total,base:elapsed,penalty,best:isBest?total:prev,isBest,
-   stageLabel:{normal:'通常の海',emerald:'エメラルド南国',sunset:'夕焼けの海'}[settings.stage],
-   viewLabel:settings.view==='firstperson'?'一人称':'真上'});
-  BoatUI.show('result')},900);}
+ goalSnapshot={base,penalty:pen,total,prev,isBest,stage:settings.stage,view:settings.view};
+ bgmStage=0;BoatUI.setGoal(total);
+ if(window.BoatMusic&&BoatMusic.jumpGoal)BoatMusic.jumpGoal();
+ clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),1800);}
 function step(dt){
  BGPhysics.keyInput(cs,keys);
  const input=testInput?testInput:(playing&&!finished?BGPhysics.updateControls(cs,dt):{lean:0,throttle:0});
@@ -3666,7 +3948,9 @@ function step(dt){
   boat.x=clamp(boat.x,50,WORLD.w-50);boat.y=clamp(boat.y,50,WORLD.h-50);
  }else{boat.vz-=900*dt;boat.z+=boat.vz*dt;boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
   if(boat.z<=0){boat.z=0;air=false;if(window.BoatMusic)BoatMusic.jumpLand();
-   for(let i=0;i<26;i++)splash.push({x:boat.x,y:boat.y,vx:(Math.random()-.5)*260,vy:(Math.random()-.5)*260,l:.6})}}
+   const rx=-Math.sin(boat.a),ry=Math.cos(boat.a);
+   for(let i=0;i<44;i++){const side=i%2?1:-1;splash.push({x:boat.x+rx*side*30,y:boat.y+ry*side*30,vx:boat.vx*.25+rx*side*(120+Math.random()*220),vy:boat.vy*.25+ry*side*(120+Math.random()*220),l:.75})}
+   onLanded()}}
  const sp=hyp(boat.vx,boat.vy);
  if(phys.monkeys>prevMonkeys){prevMonkeys=phys.monkeys;if(window.BoatMusic)BoatMusic.monkeySuccess(phys.dir||1)}
  if(sp>40&&!air)wake.push({x:boat.x-fx*34,y:boat.y-fy*34,l:1.4,s:8+sp*.03});
@@ -3682,38 +3966,37 @@ function step(dt){
    if(!b.touch){boat.vx*=.78;boat.vy*=.78;b.wob=1;phys.invalid=true;
     if(started&&!finished){penalty+=3;BoatUI.setPenalty(penalty);if(window.BoatMusic)BoatMusic.buoyHit()}}
    b.touch=true}}
- const c=CPS[cp];
- if(!air&&c&&c.jump&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
+ const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
+ if(!air&&!finished&&c&&c.jump&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
   if(!rampSounded&&sp>120){rampSounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
-  if(boat.x>RAMP.x+18&&sp>185&&fx>0.55){air=true;jumped=true;boat.vz=360+sp*.42;
-   if(window.BoatMusic)BoatMusic.jumpTakeoff()}}
- if(c&&started&&!finished){
-  if(c.stop){const inBox=Math.abs(boat.x-BOX.x)<BOX.w/2-26&&Math.abs(boat.y-BOX.y)<BOX.h/2-26;
-   if(inBox&&sp<26&&!air){stopHold+=dt;if(stopHold>0.8)finish()}else stopHold=0;
-  }else if(c.jump){if(jumped&&boat.x>COURSE.BARRIER_X+70){cp++;BoatUI.setProgress(progressOf())}}
-  else if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){cp++;BoatUI.setProgress(progressOf());
+  if(boat.x>RAMP.x+18&&sp>185&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>140){air=true;jumped=true;boat.vz=360+sp*.42;
+   goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}}
+ if(c&&started&&!finished&&!c.jump){
+  if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){cp++;BoatUI.setProgress(progressOf());
    if(window.BoatMusic)BoatMusic.checkpoint()}}
  if(window.BoatMusic)BoatMusic.setEngine({throttle:input.throttle,speed:clamp(sp/320,0,1),
   steer:input.lean,running:playing&&started&&!finished,airborne:air});
- BoatUI.setTime(elapsed+penalty);
+ if(!finished)BoatUI.setTime(elapsed+penalty);
  BoatUI.setLever(cs.lever);
  BoatUI.setSwipe(cs.leanPtr!==null?{x:cs.originX,y:cs.originY,active:true}:{active:false});
 }
 function draw(){
- const c=CPS[cp];
+ const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
  for(const b of buoys)b.next=!!(c&&c.buoy&&b.x===c.buoy[0]&&b.y===c.buoy[1]);
- const state={stage:settings.stage,time:simT,boat,buoys,ramp:RAMP,box:BOX,wake,splash,
-  target:c&&!finished?{x:c.x,y:c.y,r:c.stop?70:(c.r||120)}:null,
-  stopHold:clamp(stopHold/0.8,0,1),world:WORLD,
+ const targetC=cp>=16?{x:RAMP.x,y:RAMP.y,r:90}:c;
+ const state={stage:settings.stage,time:simT,boat,buoys,ramp:RAMP,wake,splash,goalFx,
+  reducedMotion:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),
+  target:targetC&&!finished?{x:targetC.x,y:targetC.y,r:targetC.r||120}:null,
+  world:WORLD,
   roll:cs.lean*0.28,pitch:phys.trim*0.05,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
  if(isPortraitTop()&&playing&&window.BoatPortraitUI){state.camera=BoatPortraitUI.portraitCamera(boat,c,W,H,prevPortraitCam,1/60);prevPortraitCam=state.camera}
  if(settings.view==='firstperson'&&playing)BoatGraphics.drawFirstPerson(ctx,W,H,state);
  else lastCam=BoatGraphics.drawTopDown(ctx,W,H,state)||lastCam;
  if(isPortraitTop()&&playing&&window.BoatPortraitUI&&lastCam){const g=portraitGeom();
   const bs={x:(boat.x-lastCam.camX)*lastCam.scale,y:(boat.y-lastCam.camY)*lastCam.scale};
-  const ts=c?{x:(c.x-lastCam.camX)*lastCam.scale,y:(c.y-lastCam.camY)*lastCam.scale}:null;
+  const ts=targetC&&!finished?{x:(targetC.x-lastCam.camX)*lastCam.scale,y:(targetC.y-lastCam.camY)*lastCam.scale}:null;
   BoatPortraitUI.setLean(cs.lean);BoatPortraitUI.setOrigin({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null,source:leanSource});
-  BoatPortraitUI.setMinimap(boat,c,bs);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);
+  BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);
   BoatPortraitUI.setHint(!(hintUsed.handle&&hintUsed.lever));}
  if(settings.view==='firstperson'&&playing){ // minimap (small)
   const mw=Math.min(150,W*.2),mh=mw*WORLD.h/WORLD.w,mx=12,my=64;
@@ -3721,12 +4004,12 @@ function draw(){
   if(ctx.roundRect)ctx.roundRect(mx,my,mw,mh,10);else ctx.rect(mx,my,mw,mh);ctx.fill();
   const sx=mw/WORLD.w,sy=mh/WORLD.h;
   ctx.fillStyle='#e63946';for(const b of buoys){ctx.beginPath();ctx.arc(mx+b.x*sx,my+b.y*sy,2.2,0,7);ctx.fill()}
-  if(c){ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx+c.x*sx,my+c.y*sy,6+Math.sin(simT*5)*1.5,0,7);ctx.stroke()}
+  if(c&&!finished){ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx+c.x*sx,my+c.y*sy,6+Math.sin(simT*5)*1.5,0,7);ctx.stroke()}
   ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+boat.x*sx,my+boat.y*sy,4.5,0,7);ctx.fill();
  }
 }
 let last=performance.now();
-function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;simT+=dt;
+function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;simT+=dt;if(goalFx&&location.hash!=='#shot'){goalFx.t+=dt;if(goalFx.t>1.6)goalFx=null}
  if(playing){step(dt/2);step(dt/2)}else if(window.BoatMusic)BoatMusic.setEngine({throttle:0,speed:0,steer:0,running:false,airborne:false});
  draw();requestAnimationFrame(frame)}
 {const s0=BoatUI.getSettings();settings={stage:s0.stage,view:s0.view,leanOrigin:s0.leanOrigin,leverSide:s0.leverSide};}reset();refreshBests();
@@ -3734,7 +4017,8 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);setting
  settings.view=q.get('view')||'topdown';settings.leverSide=q.get('lever')||settings.leverSide;settings.leanOrigin=q.get('origin')||settings.leanOrigin;
  BoatUI.setSettings(settings);reset();
  if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'))}
- else{playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud')}}
+ else{playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud');
+  if(q.get('goal')){boat.x=RAMP.x+35;boat.y=RAMP.y;boat.vx=300;boat.vy=0;boat.a=0;boat.z=95;cp=17;air=true;jumped=true;started=true;elapsed=24.1;goalFx={t:.45,x:RAMP.x+18,y:RAMP.y,a:0,sp:300};finished=true;BoatUI.setGoal(24.1)}}}
 requestAnimationFrame(frame);
 // play counter (standard equipment)
 (function(){const SB_URL='https://dyclzavipuynrpaqaxje.supabase.co';
@@ -3749,7 +4033,7 @@ requestAnimationFrame(frame);
  call('app_hit').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)})
   .catch(()=>call('app_get').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)}).catch(()=>{}));})();
 if(location.hash.includes('test'))window.__bg={boat,CPS,step,reset,get cp(){return cp},get penalty(){return penalty},
- get air(){return air},get finished(){return finished},get elapsed(){return elapsed},
+ get air(){return air},get finished(){return finished},get elapsed(){return elapsed},get goalFx(){return goalFx},get goalSnapshot(){return goalSnapshot},
  get cs(){return cs},get phys(){return phys},BGPhysics,
  startGame,settings:()=>settings,setTestInput:v=>{testInput=v},setPlaying:v=>{playing=v}};
 
