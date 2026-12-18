@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   組み込み: このファイル全体を canvas の後ろ（body内）に貼る。root は #bg-ui（position:fixed）。
   画面遷移: BoatUI.show('title'|'select'|'hud'|'result')
   設定取得: BoatUI.getSettings() -> {stage, view, origin, lever, leanOrigin, leverSide}
-            stage: normal|emerald|sunset（描画班と同名）/ view: topdown|firstperson
+            stage: normal|emerald|sunset（描画班と同名）/ view: topdown|oblique（旧firstpersonはobliqueへ移行）
             origin=leanOrigin: center|floating / lever=leverSide: left|right
             （localStorage: boat-gymkhana-ui と操作班の boat-gymkhana-controls 両方へ保存）
   イベント（#bg-uiから bubbles。preventDefault()で既定の画面遷移を止められる）:
@@ -201,15 +201,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-lever .bg-lv-down{bottom:5px;color:#ff9a8f}
 .bg-lever .bg-lv-n{top:50%;transform:translateY(-50%);text-align:left;padding-left:9px;color:rgba(255,255,255,.85);font-size:12px}
 
-/* ---------- 速度計A: 円弧バー＋中央大数字（レバーの真上／真上縦はデッキ中央） ---------- */
+/* ---------- 速度計A: 円弧バー＋中央大数字（レバーの真上／縦はデッキ中央） ---------- */
 .bg-speed{position:absolute;z-index:8;width:88px;height:88px;pointer-events:none;
   top:calc(var(--sat) + 54px);right:var(--sar);
   border-radius:50%;background:rgba(6,38,66,.88);border:2px solid rgba(201,162,75,.65);
   box-shadow:0 8px 20px rgba(0,0,0,.35);--bg-speed-c:#7fd4ff}
 #bg-ui[data-lever="left"] .bg-speed{right:auto;left:var(--sal)}
-/* 一人称・横でレバー左はミニマップと重なるため右下へずらす */
-#bg-ui[data-view="firstperson"][data-lever="left"] .bg-speed{
-  left:calc(var(--sal) + 72px);top:calc(var(--sat) + 123px)}
 .bg-speed svg{position:absolute;inset:0;width:100%;height:100%}
 .bg-speed-track{fill:none;stroke:rgba(255,255,255,.18);stroke-width:8;stroke-linecap:round}
 .bg-speed-arc{fill:none;stroke:var(--bg-speed-c);stroke-width:8;stroke-linecap:round}
@@ -231,38 +228,31 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 @media (orientation:landscape) and (max-height:360px){
   .bg-speed{width:72px;height:72px;top:calc(var(--sat) + 50px)}
   .bg-speed-num{font-size:28px}.bg-speed-unit{top:calc(50% + 12px)}
-  #bg-ui[data-view="firstperson"][data-lever="left"] .bg-speed{top:calc(var(--sat) + 112px)}
 }
 @media (orientation:portrait){
-  /* 一人称・縦: レバーの真上 */
-  #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-speed{
-    width:84px;height:84px;top:auto;bottom:calc(max(12dvh,var(--sab)) + 199px)}
-  #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-speed-num{font-size:32px}
-  #bg-ui[data-screen="hud"][data-view="firstperson"][data-lever="left"] .bg-speed{
-    left:var(--sal);top:auto}
   /* 真上・縦: デッキ中央スロット（ハンドルとレバーの間） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed{
+  #bg-ui[data-screen="hud"] .bg-speed{
     width:min(96px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-handle-d) - 86px));
     height:auto;aspect-ratio:1;top:calc(100dvh - var(--bgp-deck-h) + 18px);right:auto;
     left:calc((var(--sal) + var(--bgp-handle-d) + 100dvw - var(--sar) - 76px) / 2);
     transform:translateX(-50%)}
-  #bg-ui[data-screen="hud"][data-view="topdown"][data-lever="left"] .bg-speed{
+  #bg-ui[data-screen="hud"][data-lever="left"] .bg-speed{
     left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-handle-d)) / 2)}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed-num{font-size:36px}
+  #bg-ui[data-screen="hud"] .bg-speed-num{font-size:36px}
 }
 @media (orientation:portrait){
-  /* 真上縦はtranslateX(-50%)併用のパルス（跳ね防止） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed.is-pulse{animation:bg-speed-pulse-c .18s ease-out}
+  /* 縦はtranslateX(-50%)併用のパルス（跳ね防止） */
+  #bg-ui[data-screen="hud"] .bg-speed.is-pulse{animation:bg-speed-pulse-c .18s ease-out}
   @keyframes bg-speed-pulse-c{0%{transform:translateX(-50%) scale(1)}
     45%{transform:translateX(-50%) scale(1.06)}100%{transform:translateX(-50%) scale(1)}}
 }
 @media (orientation:portrait) and (max-width:385px){
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed-num{font-size:30px}
+  #bg-ui[data-screen="hud"] .bg-speed-num{font-size:30px}
 }
 @media (orientation:portrait) and (max-height:700px){
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed{
+  #bg-ui[data-screen="hud"] .bg-speed{
     width:76px;height:76px;top:calc(100dvh - var(--bgp-deck-h) + 10px)}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed-num{font-size:28px}
+  #bg-ui[data-screen="hud"] .bg-speed-num{font-size:28px}
 }
 
 /* ---------- 結果 ---------- */
@@ -284,10 +274,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-goal-flash.is-on{opacity:1;animation:bg-goal-pop .32s ease-out forwards}
 @keyframes bg-goal-pop{0%{transform:translate(-50%,-50%) scale(.6)}70%{transform:translate(-50%,-50%) scale(1.08)}100%{transform:translate(-50%,-50%) scale(1)}}
 @media (orientation:portrait){.bg-goal-flash{top:21%}}
-#bg-ui[data-view="firstperson"] .bg-goal-flash{top:38%}
-@media (orientation:portrait){#bg-ui[data-view="firstperson"] .bg-goal-flash{top:21%}}
-/* 縦・真上は右上の縦ミニマップ（下端 sat+230）に被らないよう、その下に出す */
-@media (orientation:portrait){#bg-ui[data-view="topdown"] .bg-goal-flash{top:calc(var(--sat) + 258px)}}
+/* 縦は右上の縦ミニマップ（下端 sat+230）に被らないよう、その下に出す */
+@media (orientation:portrait){#bg-ui .bg-goal-flash{top:calc(var(--sat) + 282px)}}
 /* 向き反転時の短いヴェール（世界が船の周りで切り替わるポップを隠す） */
 .bg-orient-veil{position:absolute;inset:0;background:#063a5e;opacity:0;pointer-events:none;z-index:40;transition:opacity .16s ease-out}
 .bg-orient-veil.is-on{opacity:.55;transition:none}
@@ -518,13 +506,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   padding-bottom:calc(var(--sab) + var(--bg-footer-reserve))}
 
 
-/* 縦追加要素は既定で非表示（横向き・タイトル・一人称では現行のまま） */
+/* 縦追加要素は既定で非表示 */
 .bgp-deck,.bgp-minimap,.bgp-arrow,.bgp-origin,.bgp-hint{display:none}
 
 @media (orientation:portrait){
-  /* 真上HUDのときだけ縦レイアウト。オーバーレイ案内はこの画面では消す */
-  #bg-ui[data-screen="hud"][data-view="topdown"]::after{display:none}
-  #bg-ui[data-screen="hud"][data-view="topdown"]{
+  /* 縦HUDレイアウト（真上・斜め上共通）。オーバーレイ案内は消す */
+  #bg-ui[data-screen="hud"]::after{display:none}
+  #bg-ui[data-screen="hud"]{
     --sal:max(20px,env(safe-area-inset-left)); --sar:max(20px,env(safe-area-inset-right));
     --sat:max(12px,env(safe-area-inset-top));  --sab:max(10px,env(safe-area-inset-bottom));
     --bgp-deck-h:clamp(248px,34.2dvh,288px);
@@ -535,52 +523,52 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   }
 
   /* --- 上部HUD：1段目=タイム計器＋音/リスタート、2段目=進行＋ミニマップ --- */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-meter{
+  #bg-ui[data-screen="hud"] .bg-meter{
     top:calc(var(--sat) + 6px);left:var(--sal);transform:none;width:190px;height:52px}
   /* ペナルティは計器右上角のバッジ（進行アイコンと重ねない） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-penalty{
+  #bg-ui[data-screen="hud"] .bg-penalty{
     left:auto;right:-10px;top:-10px;transform:none;padding:3px 8px;font-size:14px}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-penalty.is-pop{animation:bgp-pop .25s ease-out}
+  #bg-ui[data-screen="hud"] .bg-penalty.is-pop{animation:bgp-pop .25s ease-out}
   @keyframes bgp-pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-hud-btns{top:calc(var(--sat) + 6px)}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-hud-btns button{width:44px;height:44px}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-progress{
+  #bg-ui[data-screen="hud"] .bg-hud-btns{top:calc(var(--sat) + 6px)}
+  #bg-ui[data-screen="hud"] .bg-hud-btns button{width:44px;height:44px}
+  #bg-ui[data-screen="hud"] .bg-progress{
     top:calc(var(--sat) + 66px);left:var(--sal);padding:5px}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-progress span{width:30px;height:30px}
+  #bg-ui[data-screen="hud"] .bg-progress span{width:30px;height:30px}
   /* スラローム図も上へ進む向きに（ジャンプ図は旗が上なのでそのまま） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-progress span[data-progress="0"] svg{transform:rotate(-90deg)}
+  #bg-ui[data-screen="hud"] .bg-progress span[data-progress="0"] svg{transform:rotate(-90deg)}
 
-  /* ミニマップ：縦真上と同じくゴールが上（1500x3700を回転）。船が下に来たら薄くなる */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-minimap{
+  /* ミニマップ：ゴールが上（1500x3700を回転）。船が下に来たら薄くなる */
+  #bg-ui[data-screen="hud"] .bgp-minimap{
     display:block;position:absolute;top:calc(var(--sat) + 66px);right:var(--sar);
     width:66px;height:164px;border-radius:14px;overflow:hidden;pointer-events:none;
     background:rgba(6,38,66,.78);border:2px solid rgba(201,162,75,.55);
     transition:opacity .25s}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-minimap.is-dim{opacity:.32}
+  #bg-ui[data-screen="hud"] .bgp-minimap.is-dim{opacity:.32}
   .bgp-minimap svg{display:block;width:100%;height:100%}
 
   /* 次目標が画面外／デッキの下／HUDの下にあるときの縁矢印 */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-arrow{
+  #bg-ui[data-screen="hud"] .bgp-arrow{
     position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;
     background:var(--gold);color:#17324a;pointer-events:none;z-index:10; /* 初回ヒント(z9)より上 */
     box-shadow:0 6px 16px rgba(0,0,0,.4)}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-arrow.is-on{display:flex;
+  #bg-ui[data-screen="hud"] .bgp-arrow.is-on{display:flex;
     align-items:center;justify-content:center}
   .bgp-arrow svg{transform:rotate(var(--bgp-arrow-a,0deg))}
 
   /* 起点リング（現行 .bg-swipe の縦版。デッキ内では出さない＝JS側で制御） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-swipe{display:none}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-origin{
+  #bg-ui[data-screen="hud"] .bg-swipe{display:none}
+  #bg-ui[data-screen="hud"] .bgp-origin{
     display:block;position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;
     border:3px dashed rgba(255,255,255,.8);border-radius:50%;opacity:0;
     transition:opacity .15s;pointer-events:none;z-index:7}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-origin.is-on{opacity:.95}
-  #bg-ui[data-screen="hud"][data-view="topdown"][data-origin="floating"] .bgp-origin{border-style:solid}
+  #bg-ui[data-screen="hud"] .bgp-origin.is-on{opacity:.95}
+  #bg-ui[data-screen="hud"][data-origin="floating"] .bgp-origin{border-style:solid}
   .bgp-origin::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;
     margin:-4.5px;border-radius:50%;background:rgba(255,255,255,.9)}
 
   /* --- 下部デッキ：ハンドル＋レバー。空き部分はパームレスト（入力無効） --- */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-deck{
+  #bg-ui[data-screen="hud"] .bgp-deck{
     display:block;position:absolute;left:0;right:0;bottom:0;height:var(--bgp-deck-h);
     border-radius:24px 24px 0 0;border-top:2px solid rgba(201,162,75,.65);
     background:linear-gradient(180deg,rgba(8,44,74,.94),rgba(5,30,54,.97));
@@ -609,27 +597,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   .bgp-lean-boat svg{display:block;width:100%}
 
   /* レバー（既存要素を縦寸法へ。左右は既存 data-lever ルールのまま） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-lever{
+  #bg-ui[data-screen="hud"] .bg-lever{
     width:var(--bgp-lever-w);height:var(--bgp-lever-h);
     bottom:calc(var(--sab) + 28px);z-index:5}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-lever-knob{
+  #bg-ui[data-screen="hud"] .bg-lever-knob{
     width:54px;height:54px;margin:-27px 0 0 -27px;
     transform:translateY(calc(var(--bg-lever-v,0) * (26px - var(--bgp-lever-h) / 2)))}
 
   /* 初回だけの操作ヒント（覚えたらJSで消す。走行中の常時表示はしない） */
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-hint{
+  #bg-ui[data-screen="hud"] .bgp-hint{
     position:absolute;left:50%;bottom:calc(var(--bgp-deck-h) + 12px);
     transform:translateX(-50%);padding:8px 18px;border-radius:999px;white-space:nowrap;
     background:rgba(6,38,66,.92);border:2px solid var(--gold);
     font-size:15px;font-weight:900;pointer-events:none;z-index:9}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-hint.is-on{display:block}
+  #bg-ui[data-screen="hud"] .bgp-hint.is-on{display:block}
 }
 /* 狭い縦画面（320px級）: 計器を縮めて右上ボタン・ペナルティバッジと重ねない */
 @media (orientation:portrait) and (max-width:360px){
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-meter{width:164px}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-meter-time{font-size:28px}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-meter-best b{font-size:14px}
-  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-penalty{right:-6px}
+  #bg-ui[data-screen="hud"] .bg-meter{width:164px}
+  #bg-ui[data-screen="hud"] .bg-meter-time{font-size:28px}
+  #bg-ui[data-screen="hud"] .bg-meter-best b{font-size:14px}
+  #bg-ui[data-screen="hud"] .bg-penalty{right:-6px}
 }
 @media (prefers-reduced-motion:reduce){
   #bg-ui .bgp-minimap{transition:none}
@@ -639,11 +627,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 /* 縦: 選択/結果も崩さない */
 @media (orientation:portrait) and (max-width:430px){#bg-ui{--bg-footer-reserve:92px}}
 @media (orientation:portrait) and (max-width:340px){#bg-ui{--bg-footer-reserve:112px}}
-@media (orientation:portrait){
- #bg-ui[data-screen="hud"][data-view="firstperson"]::after{content:none;display:none}
- #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-meter{top:calc(var(--sat) + 54px);width:210px}
- #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-progress span{width:28px;height:28px}
-}
 @media (orientation:portrait){
  #bg-ui[data-screen="select"]::after,#bg-ui[data-screen="result"]::after{content:none;display:none}
  .bg-screen--select{gap:8px}
@@ -660,99 +643,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
  .bg-result-frame{flex:0 0 150px;width:min(300px,86vw);height:150px}
  .bg-result-col{width:min(360px,92vw)}
  .bg-result-time{font-size:52px}
-}
-
-/* ---------- 一人称: 次の地点ガイド ---------- */
-.bg-guide{
-  position:absolute;left:0;top:0;width:58px;height:58px;margin:-29px 0 0 -29px;
-  z-index:12;pointer-events:none;visibility:hidden;opacity:0;
-  --bg-guide-a:0deg;--bg-guide-s:1;--bg-guide-o:1;
-  --bg-guide-pill-x:0px;--bg-guide-pill-y:40px;
-  --bg-guide-stem-len:0px;--bg-guide-stem-a:0deg;--bg-guide-stem-o:0;
-  will-change:transform;
-}
-#bg-ui[data-screen="hud"][data-view="firstperson"] .bg-guide.is-on{
-  visibility:visible;opacity:var(--bg-guide-o);
-}
-.bg-guide-stem{
-  position:absolute;left:50%;top:50%;width:3px;height:var(--bg-guide-stem-len);
-  border-radius:2px;transform-origin:50% 0;
-  transform:translateX(-50%) rotate(var(--bg-guide-stem-a));
-  background:linear-gradient(180deg,rgba(255,210,62,.95),rgba(255,210,62,.08));
-  opacity:var(--bg-guide-stem-o);z-index:0;
-}
-.bg-guide-disc{
-  position:absolute;inset:0;z-index:1;
-  transform:scale(var(--bg-guide-s));
-  filter:drop-shadow(0 6px 14px rgba(0,0,0,.42));
-}
-.bg-guide-disc::before{
-  content:"";position:absolute;inset:3px;border-radius:50%;
-  background:radial-gradient(circle at 35% 28%,rgba(38,96,140,.92),rgba(6,38,66,.88) 68%);
-  border:2px solid rgba(201,162,75,.9);
-}
-.bg-guide.is-goal .bg-guide-disc::after{
-  content:"";position:absolute;inset:-4px;border-radius:50%;
-  background:conic-gradient(#f4f8fa 0 12.5%,#17324a 0 25%,#f4f8fa 0 37.5%,
-    #17324a 0 50%,#f4f8fa 0 62.5%,#17324a 0 75%,#f4f8fa 0 87.5%,#17324a 0);
-  -webkit-mask-image:radial-gradient(circle,transparent 61%,#000 62%);
-          mask-image:radial-gradient(circle,transparent 61%,#000 62%);
-  opacity:.95;
-}
-.bg-guide-disc svg{position:absolute;inset:0;width:100%;height:100%}
-.bg-guide-track{fill:none;stroke:rgba(255,255,255,.22);stroke-width:5}
-.bg-guide-arc{
-  fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;
-  stroke-dasharray:170;stroke-dashoffset:170;
-  transform:rotate(-90deg);transform-origin:32px 32px;transform-box:view-box;
-}
-.bg-guide.is-goal .bg-guide-arc{stroke:#ff8a2a}
-.bg-guide-tick{stroke:rgba(255,255,255,.9);stroke-width:3;stroke-linecap:round}
-.bg-guide-rot{
-  transform:rotate(var(--bg-guide-a));
-  transform-origin:32px 32px;transform-box:view-box;
-}
-.bg-guide-chevron{
-  fill:var(--gold);stroke:rgba(23,50,74,.85);stroke-width:2;
-  stroke-linejoin:round;
-}
-.bg-guide.is-goal .bg-guide-chevron{fill:#ff8a2a}
-.bg-guide.is-aligned .bg-guide-chevron{fill:#fff}
-.bg-guide.is-aligned .bg-guide-disc::before{
-  box-shadow:0 0 0 3px rgba(255,210,62,.55),0 0 22px rgba(255,210,62,.75);
-}
-.bg-guide-core{fill:#fff}
-.bg-guide-dist{
-  position:absolute;left:50%;top:50%;z-index:2;white-space:nowrap;
-  transform:translate(-50%,-50%)
-    translate(var(--bg-guide-pill-x),var(--bg-guide-pill-y));
-  min-width:46px;height:24px;padding:0 8px;border-radius:999px;
-  display:flex;align-items:center;justify-content:center;gap:1px;
-  background:var(--navy);border:2px solid rgba(201,162,75,.75);
-  box-shadow:0 5px 14px rgba(0,0,0,.38);
-  font-size:16px;font-weight:900;line-height:1;
-  font-variant-numeric:tabular-nums;transition:opacity .15s;
-}
-.bg-guide-dist small{font-size:11px;font-weight:900;color:var(--gold)}
-.bg-guide.is-goal .bg-guide-dist{background:var(--gold);color:#17324a}
-.bg-guide.is-goal .bg-guide-dist small{color:#17324a}
-.bg-guide.is-near .bg-guide-dist{opacity:0}
-.bg-guide.is-near .bg-guide-disc::before{animation:bg-guide-pulse 1.1s ease-in-out infinite}
-.bg-guide.is-monkey .bg-guide-disc{filter:drop-shadow(0 6px 14px rgba(0,0,0,.42)) saturate(.85)}
-.bg-guide.is-monkey .bg-guide-disc::before{animation:none}
-@keyframes bg-guide-pulse{
-  0%,100%{box-shadow:0 0 0 2px rgba(255,210,62,.25)}
-  50%{box-shadow:0 0 0 6px rgba(255,210,62,.5)}
-}
-@media (orientation:portrait){
-  .bg-guide{width:54px;height:54px;margin:-27px 0 0 -27px}
-}
-@media (orientation:landscape) and (max-height:430px){
-  .bg-guide{width:54px;height:54px;margin:-27px 0 0 -27px}
-}
-@media (prefers-reduced-motion:reduce){
-  .bg-guide.is-near .bg-guide-disc::before{animation:none}
-  .bg-guide-dist{transition:none}
 }
 
 </style>
@@ -894,12 +784,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 
     <div class="bg-settings">
       <div class="bg-set-group">
-        <div class="bg-set-label">視点</div>
-        <div class="bg-seg" role="radiogroup" aria-label="視点">
+        <div class="bg-set-label">角度</div>
+        <div class="bg-seg" role="radiogroup" aria-label="角度">
           <button type="button" role="radio" aria-checked="true" data-setting="view" data-value="topdown">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L17 12 L14 21 L10 21 L7 12 Z" fill="currentColor" opacity=".9"/><circle cx="4" cy="6" r="2.2" fill="currentColor"/><circle cx="20" cy="15" r="2.2" fill="currentColor"/></svg>真上</button>
-          <button type="button" role="radio" aria-checked="false" data-setting="view" data-value="firstperson">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10 H22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7 22 L12 11 L17 22 Z" fill="currentColor" opacity=".9"/></svg>一人称</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="view" data-value="oblique">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="9" ry="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 5 L15 12 L13.4 17 L10.6 17 L9 12 Z" fill="currentColor" opacity=".9"/></svg>斜め上</button>
         </div>
       </div>
       <div class="bg-set-group">
@@ -973,23 +863,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     <div class="bgp-arrow" data-bgp-arrow aria-hidden="true">
       <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3 L20 17 L12 12.5 L4 17 Z" fill="currentColor"/></svg>
     </div>
-        <!-- 一人称: 次の地点ガイド（金環シェブロン＋距離ピル） -->
-    <div class="bg-guide" data-bg-guide aria-hidden="true">
-      <div class="bg-guide-stem"></div>
-      <div class="bg-guide-disc">
-        <svg viewBox="0 0 64 64" aria-hidden="true">
-          <circle class="bg-guide-track" cx="32" cy="32" r="27"/>
-          <circle class="bg-guide-arc" cx="32" cy="32" r="27"/>
-          <path class="bg-guide-tick" d="M32 1.5 V8"/>
-          <g class="bg-guide-rot">
-            <path class="bg-guide-chevron" d="M32 15 L46 39 L32 31.5 L18 39 Z"/>
-          </g>
-          <circle class="bg-guide-core" cx="32" cy="32" r="3.2"/>
-        </svg>
-      </div>
-      <div class="bg-guide-dist"><b data-bg-guide-dist>42</b><small>m</small></div>
-    </div>
-
 <div class="bgp-origin" data-bgp-origin aria-hidden="true"></div>
     <div class="bgp-deck" aria-hidden="true">
       <div class="bgp-handle">
@@ -1075,9 +948,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   var $=function(s){return root.querySelector(s)};
   var $$=function(s){return Array.prototype.slice.call(root.querySelectorAll(s))};
   var settings={stage:'normal',view:'topdown',origin:'center',lever:'right'};
+  function normalizeView(v){return v==='oblique'||v==='firstperson'?'oblique':'topdown'}
   try{
     var saved=JSON.parse(localStorage.getItem('boat-gymkhana-ui')||'{}');
-    var VALID={stage:['normal','emerald','sunset'],view:['topdown','firstperson'],origin:['center','floating'],lever:['left','right']};
+    var VALID={stage:['normal','emerald','sunset'],view:['topdown','oblique'],origin:['center','floating'],lever:['left','right']};
+    if(saved.view)saved.view=normalizeView(saved.view);
     Object.keys(settings).forEach(function(k){if(VALID[k].indexOf(saved[k])>=0)settings[k]=saved[k]});
     var ctl=JSON.parse(localStorage.getItem('boat-gymkhana-controls')||'{}');
     if(!saved.origin&&VALID.origin.indexOf(ctl.leanOrigin)>=0)settings.origin=ctl.leanOrigin;
@@ -1109,7 +984,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   }
   $$('[data-setting]').forEach(function(b){
     b.addEventListener('click',function(){
-      settings[b.dataset.setting]=b.dataset.value;applySettings();
+      settings[b.dataset.setting]=b.dataset.setting==='view'?normalizeView(b.dataset.value):b.dataset.value;applySettings();
       emit('boat-ui:settings',{settings:snapshot()});
     });
   });
@@ -1171,9 +1046,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     show:show,
     getSettings:snapshot,
     setSettings:function(s){
-      s=s||{};Object.assign(settings,s);
-      if(s.leanOrigin)settings.origin=s.leanOrigin;
-      if(s.leverSide)settings.lever=s.leverSide;
+      s=s||{};
+      if(['normal','emerald','sunset'].indexOf(s.stage)>=0)settings.stage=s.stage;
+      if(s.view!=null)settings.view=normalizeView(s.view);
+      var org=s.origin||s.leanOrigin,lev=s.lever||s.leverSide;
+      if(['center','floating'].indexOf(org)>=0)settings.origin=org;
+      if(['left','right'].indexOf(lev)>=0)settings.lever=lev;
       applySettings();
     },
     setSound:setSound,
@@ -1243,302 +1121,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   };
   applySettings();setSound(soundOn);
 })();
-</script>
-
-<script>
-/* BOAT GYMKHANA 一人称 次の地点ガイド（金環シェブロン＋距離ピル）
-   compute(o) は純粋関数（状態は平滑化用のみ）。update(o) が描画まで行う。
-   o = {playing, finished, air, started, W, H, dt, boat, target, kind,
-        targetKey, cam, safe:{l,r,t,b}, leverSide, monkey, penalty,
-        reducedMotion, minimap}  target={x,y,r,distX?,distY?,distR?} */
-(function (root) {
-  'use strict';
-  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-  var lerp = function (a, b, t) { return a + (b - a) * t; };
-  var wrapPi = function (a) {
-    while (a > Math.PI) a -= Math.PI * 2;
-    while (a < -Math.PI) a += Math.PI * 2;
-    return a;
-  };
-  var lerpAngle = function (a, b, t) { return a + wrapPi(b - a) * t; };
-  var alpha = function (dt, tau) { return 1 - Math.exp(-dt / tau); };
-
-  var state = { mode: null, x: 0, y: 0, theta: 0, angle: 0, behind: false,
-                lastKey: null, popT: 0, rectKey: '', rects: null,
-                lastDist: null, lastArc: -1, el: null, distEl: null, arcEl: null };
-
-  function reset() {
-    state.mode = null; state.lastKey = null; state.popT = 0;
-    state.lastDist = null; state.lastArc = -1;
-  }
-
-  /* 相対方位と前方/右成分。θ=0真前、+90°右、±180°真後ろ */
-  function rel(boat, target) {
-    var dx = target.x - boat.x, dy = target.y - boat.y;
-    var fx = Math.cos(boat.a || 0), fy = Math.sin(boat.a || 0);
-    var f = dx * fx + dy * fy, r = dx * -fy + dy * fx;
-    return { dx: dx, dy: dy, f: f, r: r, theta: Math.atan2(r, f),
-             dist: Math.hypot(dx, dy) };
-  }
-
-  /* cam（drawFirstPersonの戻り）でCP中心を投影。ロール回転まで適用 */
-  function projectTarget(cam, target, W, H) {
-    if (!cam || !cam.focal) return null;
-    var fx = cam.fx != null ? cam.fx : Math.cos(cam.a || 0);
-    var fy = cam.fy != null ? cam.fy : Math.sin(cam.a || 0);
-    var rx = cam.rx != null ? cam.rx : -fy, ry = cam.ry != null ? cam.ry : fx;
-    var dx = target.x - cam.x, dy = target.y - cam.y;
-    var f = dx * fx + dy * fy, r = dx * rx + dy * ry;
-    if (f <= 26) return null; // NEAR と同値
-    if (cam.hfov && Math.abs(Math.atan2(r, f)) > cam.hfov / 2 + 0.03) return null;
-    var u = r / f; var x = W / 2 + cam.focal * u / (1 + (cam.k || 0) * u * u);
-    var y = cam.horizon + (cam.eye / f) * cam.focal;
-    var a = -(cam.roll || 0), cx = W / 2, cy = H * 0.52;
-    var px = x - cx, py = y - cy;
-    return { x: cx + px * Math.cos(a) - py * Math.sin(a),
-             y: cy + px * Math.sin(a) + py * Math.cos(a), f: f, r: r };
-  }
-
-  /* 後方用: 方位ベクトル (sinθ,-cosθ) と安全フレームの交点 */
-  function perimeter(theta, frame, C) {
-    var dx = Math.sin(theta), dy = -Math.cos(theta), t = Infinity;
-    if (dx > 1e-6) t = Math.min(t, (frame.r - C.x) / dx);
-    if (dx < -1e-6) t = Math.min(t, (frame.l - C.x) / dx);
-    if (dy > 1e-6) t = Math.min(t, (frame.b - C.y) / dy);
-    if (dy < -1e-6) t = Math.min(t, (frame.t - C.y) / dy);
-    if (!isFinite(t)) t = 0;
-    return { x: C.x + dx * t, y: C.y + dy * t };
-  }
-
-  /* HUD/レバー/船首矩形からの回避。escape方向へだけ逃がす */
-  function resolve(p, rects, radius, frame) {
-    var q = { x: p.x, y: p.y };
-    for (var pass = 0; pass < 3; pass++) {
-      (rects || []).forEach(function (r) {
-        var l = r.x - radius, rr = r.x + r.w + radius;
-        var t = r.y - radius, b = r.y + r.h + radius;
-        if (q.x > l && q.x < rr && q.y > t && q.y < b) {
-          if (r.escape === 'up' && r.roundUp) {
-            // 船首の肩: 中央ほど高く、左右へ寄るほど下がる曲線で逃がす
-            var u = clamp(Math.abs(q.x - (r.x + r.w / 2)) / (r.w / 2 + radius), 0, 1);
-            var topY = t + (frame.b - t) * Math.pow(u, 3);
-            if (q.y > topY) q.y = topY;
-          }
-          else if (r.escape === 'up') q.y = t;
-          else if (r.escape === 'down') q.y = b;
-          else if (r.escape === 'left') q.x = l;
-          else if (r.escape === 'right') q.x = rr;
-        }
-      });
-      q.x = clamp(q.x, frame.l, frame.r);
-      q.y = clamp(q.y, frame.t, frame.b);
-    }
-    return q;
-  }
-
-  function compute(o) {
-    if (!o || !o.playing || o.finished || o.air || !o.target || !o.boat) {
-      state.mode = null;
-      return { visible: false };
-    }
-    var W = o.W, H = o.H, boat = o.boat, target = o.target;
-    var dt = clamp(o.dt || 1 / 60, 0.001, 0.05);
-    var safe = o.safe || {};
-    var frame = { l: (safe.l || 16) + 30, r: W - (safe.r || 16) - 30,
-                  t: (safe.t || 10) + 82, b: H - (safe.b || 10) - 32 };
-    var C = { x: W / 2, y: H * (W >= H ? 0.47 : 0.44) };
-    var q = rel(boat, target);
-    var monkey = !!o.monkey;
-    var goal = o.kind === 'goal';
-
-    /* 距離: CPリング縁まで。10単位=1m。台はゴール判定点基準（distX/distR） */
-    var distC = (target.distX != null)
-      ? Math.hypot(target.distX - boat.x, (target.distY || target.y) - boat.y)
-      : q.dist;
-    var edgeDist = Math.max(0, distC - (target.distR != null
-      ? target.distR : (target.r || 120)));
-    var distM = Math.ceil(edgeDist / 10);
-    var arc = clamp(1 - edgeDist / 650, 0, 1);
-    var near = edgeDist < 130;
-
-    var anchor = projectTarget(o.cam, target, W, H);
-    var prevMode = state.mode;
-    var inMargin = prevMode === 'in' ? 22 : 48; // ヒステリシス
-    var mode = (anchor &&
-      anchor.x >= inMargin && anchor.x <= W - inMargin &&
-      anchor.y >= frame.t + inMargin) ? 'in' : 'edge';
-    // アンカーyに上限なし: 至近前方は画面下へ抜けてもinのまま船首上に留める
-
-    /* 角速度リード: 回り切った先でシェブロンを落ち着かせる（edgeのみ） */
-    var lead = monkey ? 0.12 : 0.05;
-    var thetaLead = q.theta - clamp(boat.av || 0, -2.6, 2.6) * lead;
-    var behind = Math.abs(wrapPi(q.theta)) > Math.PI / 2;
-
-    var pos;
-    if (mode === 'in') {
-      pos = { x: clamp(anchor.x, frame.l, frame.r),
-              y: clamp(anchor.y - 50, frame.t, frame.b) };
-    } else if (anchor) { // 前方・画面外: 消えた側の縁に留まる
-      // yは下部へ沈めない（真横→前方で円盤が上下に揺れるのを防ぐ）
-      pos = { x: clamp(anchor.x, frame.l, frame.r),
-              y: clamp(anchor.y - 50, frame.t, Math.min(frame.b, H * 0.62)) };
-    } else {              // 後方: 方位盤として縁を回る
-      pos = perimeter(thetaLead, frame, C);
-    }
-    pos = resolve(pos, o.occlusions, 30, frame);
-
-    if (state.lastKey !== null && state.lastKey !== o.targetKey && !o.reducedMotion) {
-      state.popT = 0.18;
-    }
-    state.popT = Math.max(0, state.popT - dt);
-
-    if (prevMode === 'edge' && mode === 'edge' && behind && state.behind) {
-      state.theta = lerpAngle(state.theta, thetaLead,
-                              alpha(dt, monkey ? 0.12 : 0.09));
-      pos = resolve(perimeter(state.theta, frame, C), o.occlusions, 30, frame);
-      state.x = pos.x; state.y = pos.y;
-    } else if (prevMode) {
-      var tau = mode === 'in' ? 0.04 : (monkey ? 0.11 : 0.09);
-      if (o.reducedMotion) tau *= 0.6;
-      var a = alpha(dt, tau);
-      state.x = lerp(state.x, pos.x, a);
-      state.y = lerp(state.y, pos.y, a);
-      state.theta = thetaLead;
-    } else {
-      state.x = pos.x; state.y = pos.y; state.theta = thetaLead;
-      state.angle = mode === 'in' ? Math.PI : thetaLead;
-    }
-
-    var angleDes = mode === 'in'
-      ? Math.atan2(anchor.x - pos.x, -(anchor.y - pos.y))
-      : thetaLead;
-    state.angle = lerpAngle(state.angle, angleDes,
-                            alpha(dt, monkey ? 0.10 : 0.07));
-
-    var stem = null;
-    if (mode === 'in' && anchor) {
-      var sdx = anchor.x - state.x, sdy = anchor.y - state.y;
-      var len = Math.min(Math.hypot(sdx, sdy), H - state.y + 40);
-      stem = { len: len,
-               angDeg: -Math.atan2(sdx, sdy) * 180 / Math.PI,
-               opacity: clamp((len - 20) / 36, 0, 1) * (near ? 0.45 : 0.9) };
-    }
-
-    var pill;
-    if (mode === 'in') pill = { x: 0, y: 40 };
-    else {
-      var ix = C.x - state.x, iy = C.y - state.y;
-      var il = Math.hypot(ix, iy) || 1;
-      pill = { x: ix / il * 42, y: iy / il * 42 };
-    }
-
-    var scale = mode === 'edge' ? 1.04 : 1;
-    if (near) scale = 1.10; else if (edgeDist > 520) scale = 0.94;
-    if (monkey) scale *= 0.95;
-    if (state.popT > 0) scale *= 1 + 0.16 * (state.popT / 0.18);
-
-    var aligned = goal && Math.abs(wrapPi(q.theta)) < 0.07 &&
-                  Math.abs(boat.y - target.y) < 46;
-
-    state.mode = mode; state.behind = behind; state.lastKey = o.targetKey;
-    return { visible: true, mode: mode, x: state.x, y: state.y,
-             angleDeg: state.angle * 180 / Math.PI,
-             thetaDeg: wrapPi(q.theta) * 180 / Math.PI,
-             distM: distM, edgeDist: edgeDist, arc: arc, near: near,
-             goal: goal, monkey: monkey, aligned: aligned,
-             scale: scale, opacity: monkey ? 0.92 : (o.started === false ? 0.88 : 1),
-             stem: stem, pill: pill };
-  }
-
-  /* 回避矩形を測る（リサイズ/向き/レバー/ペナルティ変化時のみ） */
-  function buildOcclusions(o) {
-    var safe = o.safe || {};
-    var key = [o.W, o.H, o.leverSide, safe.l, safe.r, safe.t, safe.b,
-               o.penalty > 0 ? 1 : 0, o.minimap === false ? 0 : 1].join('|');
-    if (state.rects && state.rectKey === key) return state.rects;
-    var rects = [];
-    if (typeof document !== 'undefined') {
-      var add = function (sel, escape) {
-        var el = document.querySelector(sel);
-        if (!el) return;
-        var r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
-          rects.push({ x: r.left, y: r.top, w: r.width, h: r.height,
-                       escape: escape });
-        }
-      };
-      add('#bg-ui .bg-progress', 'down');
-      add('#bg-ui .bg-meter', 'down');
-      add('#bg-ui .bg-hud-btns', 'down');
-      if (o.penalty > 0) add('#bg-ui .bg-penalty', 'down');
-      add('#bg-ui .bg-lever', o.leverSide === 'left' ? 'right' : 'left');
-      add('#bg-ui .bg-speed', o.leverSide === 'left' ? 'right' : 'left');
-    }
-    if (o.minimap !== false) { // 一人称ミニマップ（canvas描画と同式）
-      var mw = Math.min(150, o.W * 0.2);
-      rects.push({ x: 12, y: 64, w: mw, h: mw * 1500 / 3700, escape: 'down' });
-    }
-    rects.push({ x: o.W * 0.14, y: o.H * 0.75, w: o.W * 0.72, h: o.H * 0.25,
-                 escape: 'up', roundUp: true }); // 船首（上辺は曲線）
-    if (rects.length > 2) { state.rectKey = key; state.rects = rects; }
-    return rects;
-  }
-
-  function render(v) {
-    if (typeof document === 'undefined') return;
-    if (!state.el) {
-      state.el = document.querySelector('[data-bg-guide]');
-      if (state.el) {
-        state.distEl = state.el.querySelector('[data-bg-guide-dist]');
-        state.arcEl = state.el.querySelector('.bg-guide-arc');
-      }
-    }
-    var el = state.el;
-    if (!el) return;
-    if (!v || !v.visible) { el.classList.remove('is-on'); return; }
-    el.classList.add('is-on');
-    el.classList.toggle('is-edge', v.mode === 'edge');
-    el.classList.toggle('is-goal', !!v.goal);
-    el.classList.toggle('is-monkey', !!v.monkey);
-    el.classList.toggle('is-near', !!v.near);
-    el.classList.toggle('is-aligned', !!v.aligned);
-    el.style.transform = 'translate3d(' + v.x.toFixed(1) + 'px,' +
-                         v.y.toFixed(1) + 'px,0)';
-    el.style.setProperty('--bg-guide-a', v.angleDeg.toFixed(1) + 'deg');
-    el.style.setProperty('--bg-guide-s', v.scale.toFixed(3));
-    el.style.setProperty('--bg-guide-o', v.opacity);
-    el.style.setProperty('--bg-guide-pill-x', v.pill.x.toFixed(1) + 'px');
-    el.style.setProperty('--bg-guide-pill-y', v.pill.y.toFixed(1) + 'px');
-    el.style.setProperty('--bg-guide-stem-len',
-                         v.stem ? v.stem.len.toFixed(1) + 'px' : '0px');
-    el.style.setProperty('--bg-guide-stem-a',
-                         v.stem ? v.stem.angDeg.toFixed(1) + 'deg' : '0deg');
-    el.style.setProperty('--bg-guide-stem-o', v.stem ? v.stem.opacity : 0);
-    if (state.distEl && state.lastDist !== v.distM) {
-      state.lastDist = v.distM;
-      state.distEl.textContent = v.distM;
-    }
-    if (state.arcEl && Math.abs(state.lastArc - v.arc) >= 0.01) {
-      state.lastArc = v.arc;
-      state.arcEl.style.strokeDashoffset = (170 * (1 - v.arc)).toFixed(1);
-    }
-  }
-
-  function update(o) {
-    if (!o) { reset(); render(null); return null; }
-    if (!o.occlusions) {
-      o = Object.assign({}, o, { occlusions: buildOcclusions(o) });
-    }
-    var v = compute(o);
-    render(v);
-    return v;
-  }
-
-  var api = { compute: compute, update: update, render: render,
-              reset: reset, _state: state };
-  root.BoatFPGuide = api;
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-})(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
 <script>
@@ -1793,7 +1375,7 @@ const BGPhysics = (() => {
   // ============================================================
   // 2. アナログ体重移動(lean: -1左倒し 〜 +1右倒し)
   //    - center  : pointerdown時の船の画面座標を起点に固定(船が動いても起点は追従しない。
-  //                追従すると船の移動分が入力に混ざるため)。一人称では船は画面中央固定で同義。
+  //                追従すると船の移動分が入力に混ざるため)。斜め上でも投影した船位置が起点。
   //    - floating: 触れた場所が起点。|dx|がフルスケールx1.3を超えたら起点が指に引きずられ、
   //                切り返しが即効く(浮動ジョイスティック方式)。centerでも同じ引きずりを適用。
   //    - フルスケール: clamp(W*0.11, 64, 110)px (844幅で約93px)。デッドゾーン0.08を除いて再正規化。
@@ -1893,7 +1475,7 @@ const BGPhysics = (() => {
       throttle: cs.keyThrottle !== null ? cs.keyThrottle : throttleFromLever(cs.lever),
     };
   }
-  // DOM結線断片(統合時に使用)。getBoatScreenPos: ()=>({x,y}) 真上=船の画面座標、一人称=画面中央。
+  // DOM結線断片(統合時に使用)。getBoatScreenPos: ()=>({x,y}) 真上/斜め上とも船の投影座標。
   // レバー要素は leverRect() の位置に置き、ノブを cs.lever で上下させる(描画班)。
   function bindControlsDOM(cs, opts) {
     const el = opts.surface, leverEl = opts.leverEl;
@@ -2301,7 +1883,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
  *
  * 使い方(毎フレームどちらか1つを呼ぶ。HUD・操作盤・ミニマップは呼び出し側):
  *   BoatGraphics.drawTopDown(ctx, W, H, state);      // 真上(横=東が右/縦=東が上)
- *   BoatGraphics.drawFirstPerson(ctx, W, H, state);  // 一人称(船上・疑似3D投影)
+ *   BoatGraphics.drawOblique(ctx, W, H, state);     // 斜め上(水平線少し・弱い一点透視)
  *
  * state の形(現行index.htmlの変数をほぼそのまま渡せる):
  *   {
@@ -2314,15 +1896,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
  *     wake:  [{x, y, l, s}],                    // 航跡粒子 l=残り寿命(最大1.4) s=半径
  *     splash:[{x, y, l, z}],                    // しぶき粒子(任意)
  *     target:{x, y, r},                         // 任意: 次目標の控えめなリング
- *     throttle: -1..1,                          // 任意: 一人称の船首沈み/浮き
- *     roll, pitch,                              // 任意: 一人称の傾き(rad)。省略時はboatから推定
+ *     throttle: -1..1,                          // 任意: 船首沈み/浮き
+ *     roll, pitch,                              // 任意: 傾き(rad)
  *     world: {w, h},                            // 任意: 真上カメラの端クランプ用
  *     camera:{cx, cy, scale, rotation, anchorX, anchorY}
  *                                               // 任意: 真上カメラ上書き
  *   }
  *
  * 個別部品も公開: drawBoatTopDown / drawBuoyTopDown / drawRampTopDown /
- *   drawWakeTopDown / drawSeaTopDown / drawBowFirstPerson / STAGES
+ *   drawWakeTopDown / drawSeaTopDown / STAGES
  *   (座標系は各関数のコメント参照)
  *
  * 方針: モンキーターンの成功文字なし・航跡の色変更なし(白のまま、太さとしぶき量で伝える)。
@@ -2782,7 +2364,7 @@ ctx.fillStyle = '#f2f6f8';
   }
 
 /* 粒子上限（iOS安全枠。詳細は graphics.md の予算表） */
-var GOAL_FX_CAPS = { topDown: 168, firstPerson: 120, life: 1.35 };
+var GOAL_FX_CAPS = { topDown: 168, life: 1.35 };
 
 function goalFxOf(state) {
   var fx = state && state.goalFx;
@@ -2867,63 +2449,6 @@ function drawGoalSplashTopDown(ctx, state, front) {
   }
 }
 
-/* ---------- 一人称：画面座標の両舷カーテン ----------
- * カメラは船上にあるため、真の両舷エミッタは近クリップ（NEAR=26）の内側／後方で
- * ワールド投影できない。船首フォアグラウンド（drawBowFirstPerson）の両舷しぶきと
- * 同じ流儀で、船首の左右下端を根元にした画面座標の水柱にする。
- * 中央（進行方向・バリアブイ列）は塞がない。画面シェイクはしない（酔い対策）。 */
-function drawGoalSplashFP(ctx, W, H, state) {
-  var fx = goalFxOf(state); if (!fx) return;
-  var st = stageOf(state), age = fx.t, pw = goalPower(fx);
-  var portrait = H >= W; // 正方形も縦扱い（CSS/JS/カメラと統一）
-  var baseDX = W * (portrait ? 0.17 : 0.15);   // 根元の中心からの横距離
-  var baseY = H * 0.87;
-  var side, i;
-
-  /* カーテンシート（両側3層の扇） */
-  var su = goalEaseOut(age / 0.40);
-  var sheetFade = clamp(1 - age / 1.0, 0, 1);
-  if (sheetFade > 0) {
-    for (side = -1; side <= 1; side += 2) {
-      for (var layer = 0; layer < 3; layer++) {
-        var reachX = W * (0.20 + layer * 0.09) * su * pw;
-        var reachY = H * (portrait ? 0.34 : 0.52) * (1 - layer * 0.16) * su * pw;
-        var bx = W / 2 + side * baseDX;
-        ctx.fillStyle = st.foam +
-          ((0.40 - layer * 0.09) * sheetFade * (state.reducedMotion ? 0.6 : 1)).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.moveTo(bx, baseY);
-        ctx.quadraticCurveTo(bx + side * reachX * 0.35, baseY - reachY,
-                             bx + side * reachX, baseY - reachY * 0.72);
-        ctx.quadraticCurveTo(bx + side * reachX * 1.06, baseY - reachY * 0.30,
-                             bx + side * reachX * 0.72, baseY + H * 0.05);
-        ctx.quadraticCurveTo(bx + side * reachX * 0.30, baseY + H * 0.06, bx, baseY);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-  }
-
-  /* 水滴（画面座標の放物線）。上限120＝両舷60ずつ */
-  var total = state.reducedMotion ? 60 : GOAL_FX_CAPS.firstPerson;
-  var rScale = clamp(Math.min(W, H) / 390, 0.8, 1.3);
-  for (i = 0; i < total; i++) {
-    side = (i % 2 === 0) ? -1 : 1;
-    var lt = age - hash(i, 503) * 0.09;
-    var life = 0.60 + hash(i, 509) * 0.55;
-    if (lt < 0 || lt > life) continue;
-    var vx = side * W * (0.16 + hash(i, 521) * 0.40) * pw;
-    var vy = -H * (0.55 + hash(i, 523) * 0.80) * pw;
-    var px = W / 2 + side * baseDX * (0.7 + hash(i, 527) * 0.6) + vx * lt;
-    var py = baseY + vy * lt + H * 0.78 * lt * lt;      // 重力（画面高比例）
-    if (px < -16 || px > W + 16 || py > H + 16) continue;
-    var fade = Math.pow(1 - lt / life, 0.7);
-    ctx.fillStyle = st.foam + (0.92 * fade).toFixed(3) + ')';
-    ctx.beginPath();
-    ctx.arc(px, py, (3 + hash(i, 529) * 7) * rScale, 0, TAU);
-    ctx.fill();
-  }
-}
-
 /* ---------- ゴールの目印：台の東端チェッカーリップ ----------
  * デッキ東端（高い側）の細帯だけ市松にする。文字・旗ポールは足さない。
  * 真上：drawRampTopDown の直後に呼ぶ（ワールド座標）。 */
@@ -2941,24 +2466,6 @@ function drawGoalLipTopDown(ctx, ramp, state) {
   }
   ctx.restore();
 }
-/* 一人称：drawRampFP の末尾で呼ぶ。デッキ東端に沿う市松を太線分で投影。 */
-function drawGoalLipFP(ctx, ramp, state, cam) {
-  if (!ramp) return;
-  var x = ramp.x + ramp.w / 2 - 22;
-  var y0 = ramp.y - ramp.h / 2 + 26, y1 = ramp.y + ramp.h / 2 - 26;
-  var rows = 8, mid = project(cam, x, ramp.y, 34);
-  ctx.lineCap = 'butt';
-  ctx.lineWidth = clamp(15 * (mid ? mid.s : 0.4), 2, 26);
-  for (var r = 0; r < rows; r++) {
-    ctx.strokeStyle = (r % 2) ? 'rgba(18,24,32,0.92)' : 'rgba(255,255,255,0.95)';
-    groundLine(ctx, cam, x, y0 + (y1 - y0) * r / rows,
-               x, y0 + (y1 - y0) * (r + 1) / rows, 34, 34);
-  }
-}
-
-
-  /* 浮きポンツーン・ジャンプ台(ワールド座標。中心 x,y、w=東西長、h=南北幅)
-   * 西が低く東が高い。暗い濡れデッキ+橙チューブ+黄シェブロン。 */
   function drawRampTopDown(ctx, ramp, state) {
     if (!ramp) return;
     var st = stageOf(state), t = (state && state.time) || 0;
@@ -3320,1509 +2827,349 @@ function drawGoalLipFP(ctx, ramp, state, cam) {
   }
 
   /* ================================================================
-   * 一人称(船上)疑似3D
-   * カメラ=操縦者の目。水平FOV約75°固定(速度で広げない=酔い対策)。
-   * ロールは実傾きの約半分・上限7°、ピッチは船首の沈み/浮きの範囲のみ。
+   * 斜め上（水平線が少し見える弱い一点透視）
+   * 縦: 東=奥=上ゴール / 横: 東=右ゴール。回転は向きだけで固定し、
+   * 船首・次目標では回さない。船の画面位置は真上と一致させ、
+   * 横滑り（船首と航跡軸のズレ）と傾き20°は真上と同じ読み方にする。
    * ================================================================ */
-  var FOV = 75 * Math.PI / 180;
-  var EYE = 46;            // 水面からの目高(ワールド単位。船長118に対して)
-  var NEAR = 26;           // 近クリップ(前方距離)
-
-  function makeCam(W, H, state) {
-    var boat = state.boat || {};
-    var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
-    var a = boat.a || 0;
-    var fx = Math.cos(a), fy = Math.sin(a), rx = -fy, ry = fx;
-    var lat = (boat.vx || 0) * rx + (boat.vy || 0) * ry;
-    // ロール: 横滑り+回頭から推定し減衰。state.roll があればそちら(減衰は掛ける)
-    var rollRaw = state.roll != null ? state.roll
-      : clamp(lat / 420, -0.24, 0.24) + clamp((boat.av || 0) * 0.10, -0.12, 0.12);
-    var roll = clamp(rollRaw * 0.55, -0.122, 0.122);          // 上限約7°
-    // ピッチ: 放る(throttle低/減速)で船首が沈み、握ると浮く。ジャンプ中は高度で
-    var thr = state.throttle != null ? state.throttle : clamp(sp / 320, 0, 1);
-    var pitchRaw = state.pitch != null ? state.pitch
-      : clamp((thr - 0.45) * 0.09, -0.06, 0.06) + clamp((boat.vz || 0) / 900, -0.10, 0.12);
-    var pitch = clamp(pitchRaw, -0.12, 0.14);
-    var focal = (W / 2) / Math.tan(FOV / 2);
-    return {
-      x: boat.x || 0, y: boat.y || 0, a: a, fx: fx, fy: fy, rx: rx, ry: ry,
-      W: W, H: H, focal: focal, roll: roll, pitch: pitch, sp: sp, lat: lat,
-      horizon: H * 0.44 + pitch * focal,       // ピッチで水平線が上下
-      eye: EYE + (boat.z || 0) * 0.85          // ジャンプで視点も上がる
-    };
-  }
-  // ワールド点→カメラ座標 {r:右, f:前方, h:高さ}
-  function toCam(cam, x, y, h) {
-    var dx = x - cam.x, dy = y - cam.y;
-    return { r: dx * cam.rx + dy * cam.ry, f: dx * cam.fx + dy * cam.fy, h: h || 0 };
-  }
-  function proj(cam, c) {
-    return {
-      x: cam.W / 2 + (c.r / c.f) * cam.focal,
-      y: cam.horizon + ((cam.eye - c.h) / c.f) * cam.focal,
-      s: cam.focal / c.f, f: c.f
-    };
-  }
-  function project(cam, x, y, h) {
-    var c = toCam(cam, x, y, h);
-    if (c.f < NEAR) return null;
-    return proj(cam, c);
-  }
-  // 水面上の線分(近クリップつき)。描けたらtrue
-  function groundLine(ctx, cam, x1, y1, x2, y2, h1, h2) {
-    var A = toCam(cam, x1, y1, h1 || 0), B = toCam(cam, x2, y2, h2 || 0);
-    if (A.f < NEAR && B.f < NEAR) return false;
-    if (A.f < NEAR || B.f < NEAR) {
-      var t = (NEAR - A.f) / (B.f - A.f);
-      var C = { r: lerp(A.r, B.r, t), f: NEAR, h: lerp(A.h, B.h, t) };
-      if (A.f < NEAR) A = C; else B = C;
-    }
-    var p = proj(cam, A), q = proj(cam, B);
-    ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-    return true;
-  }
-  function angDiff(a, b) {
-    var d = a - b;
-    while (d > Math.PI) d -= TAU;
-    while (d < -Math.PI) d += TAU;
-    return d;
-  }
-
-  function drawSkyFP(ctx, W, H, state, cam) {
-    var st = stageOf(state), key = stageKey(state), t = state.time || 0;
-    var horizon = cam.horizon;
-    var g = cachedGrad(ctx, 'skyFP' + key + Math.round(H), function () {
-      var gr = ctx.createLinearGradient(0, 0, 0, H * 0.62);
-      gr.addColorStop(0, st.skyTop); gr.addColorStop(0.62, st.skyMid); gr.addColorStop(1, st.skyBot);
-      return gr;
-    });
-    ctx.fillStyle = g; ctx.fillRect(0, -H * 0.2, W, horizon + H * 0.2);
-
-    // 太陽(固定方位。視界に入った時だけ)
-    var sd = angDiff(st.sunBearing, cam.a);
-    var sunX = null, sunY = horizon - H * (key === 'sunset' ? 0.055 : 0.30);
-    if (Math.abs(sd) < FOV * 0.72) {
-      sunX = W / 2 + Math.tan(sd) * cam.focal;
-      var sr = key === 'sunset' ? H * 0.085 : H * 0.052;
-      var glow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sr * 5.2);
-      glow.addColorStop(0, st.sunGlow + '0.85)'); glow.addColorStop(0.35, st.sunGlow + '0.32)');
-      glow.addColorStop(1, st.sunGlow + '0)');
-      ctx.fillStyle = glow;
-      ctx.fillRect(sunX - sr * 5.2, sunY - sr * 5.2, sr * 10.4, sr * 10.4);
-      ctx.fillStyle = st.sun;
-      ctx.beginPath(); ctx.arc(sunX, sunY, sr, 0, TAU); ctx.fill();
-    }
-
-    // 雲(方位でパララックス。決定的配置)
-    for (var i = 0; i < 9; i++) {
-      var bearing = hash(i, 211) * TAU;
-      var d = angDiff(bearing, cam.a);
-      if (Math.abs(d) > FOV * 0.85) continue;
-      var cx = W / 2 + Math.tan(d) * cam.focal + Math.sin(t * 0.02 + i) * 6;
-      var cy = horizon - H * (0.16 + hash(i, 223) * 0.30);
-      var cw = W * (0.10 + hash(i, 227) * 0.16);
-      ctx.fillStyle = st.cloud + (key === 'sunset' ? '0.42)' : '0.6)');
-      ellipse(ctx, cx, cy, cw * 0.5, cw * 0.13, 0); ctx.fill();
-      ellipse(ctx, cx - cw * 0.28, cy + cw * 0.05, cw * 0.32, cw * 0.10, 0); ctx.fill();
-      ellipse(ctx, cx + cw * 0.3, cy + cw * 0.04, cw * 0.34, cw * 0.11, 0); ctx.fill();
-      if (key === 'sunset') {
-        ctx.fillStyle = 'rgba(90,60,110,0.35)';
-        ellipse(ctx, cx, cy + cw * 0.09, cw * 0.46, cw * 0.08, 0); ctx.fill();
-      }
-    }
-
-    // 遠山・岬(2層シルエット。方位で流れる)
-    [[st.hillFar, 0.045, 0.5, 1.7], [st.hillNear, 0.075, 0.85, 2.9]].forEach(function (layer, li) {
-      ctx.fillStyle = layer[0];
-      ctx.globalAlpha = li === 0 ? 0.55 : 0.8;
-      ctx.beginPath(); ctx.moveTo(-40, horizon + 2);
-      var off = -cam.a * cam.focal * layer[2];
-      for (var x = -40; x <= W + 40; x += 28) {
-        var u = (x + off) / W;
-        var hgt = horizon - H * layer[1] *
-          (0.35 + 0.65 * Math.abs(Math.sin(u * layer[3] * Math.PI + li * 2.1)) *
-           (0.6 + 0.4 * Math.sin(u * 9.3 + li)));
-        ctx.lineTo(x, hgt);
-      }
-      ctx.lineTo(W + 40, horizon + 2); ctx.closePath(); ctx.fill();
-      ctx.globalAlpha = 1;
-    });
-    return sunX;
-  }
-
-  function drawSeaFP(ctx, W, H, state, cam, sunX) {
-    var st = stageOf(state), key = stageKey(state), t = state.time || 0;
-    var horizon = cam.horizon;
-    var g = cachedGrad(ctx, 'seaFP' + key + Math.round(H), function () {
-      var gr = ctx.createLinearGradient(0, H * 0.3, 0, H);
-      gr.addColorStop(0, st.seaTop); gr.addColorStop(0.45, st.seaMid); gr.addColorStop(1, st.seaBot);
-      return gr;
-    });
-    ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon + H * 0.2);
-    // 水平線の明線
-    ctx.fillStyle = st.crest + '0.5)'; ctx.fillRect(0, horizon - 1, W, 2);
-
-    // 太陽の光の道(夕焼・南国で強く)
-    if (sunX != null && key !== 'normal') {
-      var rows = 26;
-      for (var i = 0; i < rows; i++) {
-        var u = i / rows;
-        var y = horizon + 4 + Math.pow(u, 1.7) * (H - horizon);
-        var wHalf = 14 + u * W * 0.16;
-        var jitter = (hash(i, Math.floor(t * 6)) - 0.5) * wHalf * 0.7;
-        ctx.fillStyle = (key === 'sunset' ? 'rgba(255,170,100,' : 'rgba(255,250,210,') +
-          (0.34 * (1 - u * 0.55)).toFixed(3) + ')';
-        var segW = wHalf * (0.35 + hash(i, 307) * 0.65);
-        ctx.fillRect(sunX + jitter - segW / 2, y, segW, 1.6 + u * 3.2);
-      }
-    }
-
-    // ワールド固定の波頭を投影(進むと流れる=速度感。格子間隔118)
-    ctx.lineCap = 'round';
-    var cell = 118, range = 1180;
-    var gx0 = Math.floor((cam.x - range) / cell), gx1 = Math.floor((cam.x + range) / cell);
-    var gy0 = Math.floor((cam.y - range) / cell), gy1 = Math.floor((cam.y + range) / cell);
-    for (var gx = gx0; gx <= gx1; gx++) for (var gy = gy0; gy <= gy1; gy++) {
-      var h1 = hash(gx, gy), h2 = hash(gy, gx * 3 + 1);
-      var wx = gx * cell + h1 * cell, wy = gy * cell + h2 * cell;
-      var c = toCam(cam, wx, wy, 0);
-      if (c.f < 60 || c.f > range) continue;
-      var p = proj(cam, c);
-      if (p.x < -80 || p.x > W + 80 || p.y > H + 30) continue;
-      var ph = Math.sin(t * 1.6 + h1 * TAU + wx * 0.004);
-      var wHalf2 = (20 + h2 * 34) * p.s;
-      if (wHalf2 < 1.2) continue;
-      var fade = clamp(1 - c.f / range, 0, 1);
-      ctx.strokeStyle = st.crest + (0.14 + 0.30 * fade * (0.5 + 0.5 * ph)).toFixed(3) + ')';
-      ctx.lineWidth = clamp(3.2 * p.s, 1, 6);
-      ctx.beginPath();
-      ctx.moveTo(p.x - wHalf2, p.y);
-      ctx.quadraticCurveTo(p.x, p.y - wHalf2 * 0.16 - ph * 2 * p.s, p.x + wHalf2, p.y);
-      ctx.stroke();
-      if (h2 > 0.7 && c.f < 700) {   // 近い泡
-        ctx.fillStyle = st.foam + (0.16 * fade).toFixed(3) + ')';
-        ellipse(ctx, p.x + wHalf2 * 0.7, p.y + 4 * p.s, wHalf2 * 0.4, Math.max(1, 2.4 * p.s), 0);
-        ctx.fill();
-      }
-    }
-  }
-
-  // 円錐ブイ・一人称(ビルボード。至近でも円錐の曲面陰影で板絵感を抑える)
-  function drawBuoyFP(ctx, b, state, cam) {
-    var st = stageOf(state), t = state.time || 0;
-    var r = b.r || 26;
-    var base = project(cam, b.x, b.y, 0);
-    if (!base || base.x < -160 || base.x > cam.W + 160) return;
-    var bob = Math.sin(t * 2.1 + b.x * 0.013 + b.y * 0.017) * 2.2;
-    var wob = Math.sin(t * 13) * (b.wob || 0) * 5;
-    var s = base.s;
-    var bw = r * 0.92 * s;              // 基部半幅
-    var hgt = r * 2.55 * s;             // 円錐高
-    var x = base.x + wob * s, y = base.y + bob * s;
-    var main = b.barrier ? '#f26d21' : '#e23237';
-    var dark = b.barrier ? '#b34a12' : '#a31621';
-
-    // 水面の輪と反射
-    ctx.strokeStyle = st.foam + '0.4)'; ctx.lineWidth = clamp(2.4 * s, 1, 5);
-    ellipse(ctx, x, y, bw * 1.35, bw * 0.34, 0); ctx.stroke();
-    ctx.fillStyle = 'rgba(2,30,55,0.28)';
-    ellipse(ctx, x + bw * 0.22, y + bw * 0.16, bw * 1.1, bw * 0.3, 0); ctx.fill();
-    ctx.fillStyle = main; ctx.globalAlpha = 0.10;
-    ellipse(ctx, x, y + hgt * 0.16, bw * 0.55, hgt * 0.15, 0); ctx.fill();
-    ctx.globalAlpha = 1;
-
-    if (b.next) {
-      var pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
-      ctx.strokeStyle = 'rgba(255,214,110,' + (0.35 + 0.4 * pulse).toFixed(3) + ')';
-      ctx.lineWidth = clamp(3 * s, 1.4, 6);
-      ellipse(ctx, x, y, bw * (1.7 + pulse * 0.3), bw * (0.44 + pulse * 0.08), 0); ctx.stroke();
-    }
-
-    var lean = Math.sin(t * 1.7 + b.x * 0.01) * bw * 0.05 + (b.wob || 0) * Math.sin(t * 13) * bw * 0.2;
-    // 基部フランジ
-ctx.fillStyle = dark; ellipse(ctx, x, y, bw, bw * 0.32, 0); ctx.fill();
-
-    function conePath() {
-      ctx.beginPath();
-      ctx.moveTo(x - bw * 0.8, y - bw * 0.1);
-      ctx.quadraticCurveTo(x - bw * 0.62 + lean * 0.5, y - hgt * 0.55, x - bw * 0.14 + lean, y - hgt);
-      ctx.quadraticCurveTo(x + lean, y - hgt - bw * 0.16, x + bw * 0.14 + lean, y - hgt);
-      ctx.quadraticCurveTo(x + bw * 0.62 + lean * 0.5, y - hgt * 0.55, x + bw * 0.8, y - bw * 0.1);
-      ctx.quadraticCurveTo(x, y + bw * 0.22, x - bw * 0.8, y - bw * 0.1);
-      ctx.closePath();
-    }
-conePath(); ctx.fillStyle = main; ctx.fill();
-    ctx.save(); conePath(); ctx.clip();
-    var bandY = y - hgt * 0.60, bandH = hgt * 0.30;
-ctx.fillStyle = '#f2f6f8';
-    ctx.beginPath();
-    ctx.moveTo(x - bw, bandY + lean * 0.4);
-    ctx.quadraticCurveTo(x + lean * 0.6, bandY + bandH * 0.4, x + bw, bandY + lean * 0.4);
-    ctx.lineTo(x + bw, bandY + bandH);
-    ctx.quadraticCurveTo(x + lean * 0.6, bandY + bandH * 1.4, x - bw, bandY + bandH);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.32)';   // 照り返し
-    ctx.beginPath();
-    ctx.moveTo(x - bw * 0.4, y);
-    ctx.quadraticCurveTo(x - bw * 0.32 + lean * 0.5, y - hgt * 0.55, x - bw * 0.1 + lean, y - hgt * 0.97);
-    ctx.lineTo(x + lean, y - hgt * 0.97);
-    ctx.quadraticCurveTo(x - bw * 0.12 + lean * 0.5, y - hgt * 0.45, x - bw * 0.1, y);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(60,0,10,0.20)';
-    ctx.beginPath();
-    ctx.moveTo(x + bw * 0.42, y);
-    ctx.quadraticCurveTo(x + bw * 0.38 + lean * 0.5, y - hgt * 0.5, x + bw * 0.13 + lean, y - hgt * 0.96);
-    ctx.lineTo(x + bw, y); ctx.closePath(); ctx.fill();
-    ctx.restore();
-    conePath(); ctx.strokeStyle = 'rgba(70,10,16,0.35)';
-    ctx.lineWidth = clamp(1.6 * s, 0.8, 3); ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ellipse(ctx, x + lean, y - hgt - bw * 0.06, bw * 0.15, bw * 0.09, 0); ctx.fill();
-  }
-
-  // ジャンプ台・一人称(デッキ四辺を投影。西低→東高)
-  function drawRampFP(ctx, ramp, state, cam) {
-    if (!ramp) return;
-    var st = stageOf(state);
-    var x0 = ramp.x - ramp.w / 2, x1 = ramp.x + ramp.w / 2;
-    var y0 = ramp.y - ramp.h / 2, y1 = ramp.y + ramp.h / 2;
-    var hLo = 4, hHi = 34;
-    // 橙チューブ(南北の縁+東端。デッキより先に描き、内側半分はデッキに隠れる)
-    ctx.lineCap = 'round';
-    [[x0, y0, x1, y0, hLo, hHi], [x0, y1, x1, y1, hLo, hHi], [x1, y0, x1, y1, hHi, hHi]]
-      .forEach(function (e, ei) {
-        var mid = project(cam, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[4] + e[5]) / 2);
-        ctx.strokeStyle = '#f26d21';
-        ctx.lineWidth = clamp((ei === 2 ? 14 : 21) * (mid ? mid.s : 0.4), 2, 34);
-        groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] - 6, e[5] - 6);
-        ctx.strokeStyle = 'rgba(255,190,120,0.75)';
-        ctx.lineWidth = clamp(9 * (mid ? mid.s : 0.4), 1, 14);
-        groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] + 4, e[5] + 4);
-      });
-    // デッキ面(4隅が全て前方にある時だけ面を塗る。跨いだら縁だけ)
-    var c = [project(cam, x0, y0, hLo), project(cam, x1, y0, hHi),
-             project(cam, x1, y1, hHi), project(cam, x0, y1, hLo)];
-    if (c[0] && c[1] && c[2] && c[3]) {
-      var dg = ctx.createLinearGradient(c[0].x, c[0].y, c[1].x, c[1].y);
-      dg.addColorStop(0, '#3c4148'); dg.addColorStop(0.65, '#565d66'); dg.addColorStop(1, '#7d868f');
-      ctx.fillStyle = dg;
-      ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
-      ctx.lineTo(c[1].x, c[1].y); ctx.lineTo(c[2].x, c[2].y); ctx.lineTo(c[3].x, c[3].y);
-      ctx.closePath(); ctx.fill();
-      // 板目(南北方向の横線を等間隔に投影)
-      ctx.strokeStyle = 'rgba(0,0,0,0.30)';
-      var rows = 6;
-      for (var i = 1; i < rows; i++) {
-        var u = i / rows, wx = lerp(x0, x1, u), hh = lerp(hLo, hHi, u);
-        ctx.lineWidth = clamp(2 * (project(cam, wx, ramp.y, hh) || { s: 1 }).s, 1, 4);
-        groundLine(ctx, cam, wx, y0 + 16, wx, y1 - 16, hh, hh);
-      }
-      // 黄シェブロン(デッキ上に3つ。中心線で補間)
-      ctx.fillStyle = '#ffc61a';
-      for (i = 0; i < 3; i++) {
-        var cu = 0.24 + i * 0.26, cxw = lerp(x0, x1, cu), chh = lerp(hLo, hHi, cu);
-        var half = ramp.h * 0.17;
-        var pA = project(cam, cxw - 16, ramp.y - half, chh);
-        var pB = project(cam, cxw + 18, ramp.y, chh + 2);
-        var pC = project(cam, cxw - 16, ramp.y + half, chh);
-        var pD = project(cam, cxw - 16, ramp.y + half * 0.45, chh);
-        var pE = project(cam, cxw + 2, ramp.y, chh + 1);
-        var pF = project(cam, cxw - 16, ramp.y - half * 0.45, chh);
-        if (pA && pB && pC && pD && pE && pF) {
-          ctx.beginPath();
-          ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y); ctx.lineTo(pC.x, pC.y);
-          ctx.lineTo(pD.x, pD.y); ctx.lineTo(pE.x, pE.y); ctx.lineTo(pF.x, pF.y);
-          ctx.closePath(); ctx.fill();
-        }
-      }
-    }
-    // 西端の進入エッジと泡
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
-    groundLine(ctx, cam, x0, y0 + 10, x0, y1 - 10, hLo + 2, hLo + 2);
-    ctx.strokeStyle = st.foam + '0.35)'; ctx.lineWidth = 2.4;
-    groundLine(ctx, cam, x0 - 14, y0 - 8, x1 + 10, y0 - 8, 0, 0);
-    groundLine(ctx, cam, x0 - 14, y1 + 8, x1 + 10, y1 + 8, 0, 0);
-    drawGoalLipFP(ctx, ramp, state, cam);
-  }
-
-  /* 船首フォアグラウンド(画面下18〜22%。白デッキ+赤レール+風防の下縁+両舷しぶき)
-   * ダッシュボードや舵輪は描かない(タッチ操作盤と二重になるため)。 */
-  function drawBowFirstPerson(ctx, W, H, state, cam) {
-    var st = stageOf(state), t = state.time || 0;
-    cam = cam || makeCam(W, H, state);
-    var sp = cam.sp, power = clamp(sp / 320, 0, 1.2);
-    var drift = clamp(cam.lat / 160, -1, 1);
-    // 船首の沈み/浮き+横滑りでわずかに横へ流れる
-    var bowY = H - H * 0.205 + cam.pitch * H * 0.55 - clamp(sp / 320, 0, 1) * H * 0.018;
-    var bowX = W / 2 - drift * W * 0.016;
-    var tipY = bowY - H * 0.045;
-
-    // 両舷のしぶき(船首より先に。中央を横切らせない)
-    if (sp > 40 && (state.boat.z || 0) < 8) {
-      for (var side = -1; side <= 1; side += 2) {
-        var sidePower = power * (1 + (side === (drift > 0 ? -1 : 1) ? Math.abs(drift) * 0.9 : 0));
-        var cnt = 34 + Math.floor(sidePower * 26);
-        for (var i = 0; i < cnt; i++) {
-          var u = hash(i, side * 13 + Math.floor(t * 11));
-          var v = hash(i, side * 29 + Math.floor(t * 7));
-          var px = bowX + side * (W * 0.085 + u * W * 0.30 * (0.5 + sidePower * 0.6));
-          var py = bowY + H * 0.085 + v * H * 0.15 - u * H * 0.05 * sidePower;
-          if (py > H + 6) continue;
-          ctx.fillStyle = st.foam + ((0.22 + 0.62 * (1 - u)) * clamp(sidePower, 0, 1)).toFixed(3) + ')';
-          ellipse(ctx, px, py, 4 + u * 20 + sidePower * 8, 2.6 + u * 8, side * -0.35); ctx.fill();
-        }
-        // 船首波の白い帯
-        ctx.strokeStyle = st.foam + (0.55 * clamp(sidePower, 0, 1)).toFixed(3) + ')';
-        ctx.lineWidth = 3.4; ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(bowX + side * W * 0.03, tipY + H * 0.055);
-        ctx.quadraticCurveTo(bowX + side * W * 0.20, bowY + H * 0.10,
-          bowX + side * W * (0.34 + sidePower * 0.10), H + 4);
-        ctx.stroke();
-      }
-    }
-
-    // デッキ本体(白。中央が盛り上がるグラスファイバー)
-    var halfBase = W * 0.29;
-    function deckPath(inset) {
-      ctx.beginPath();
-      ctx.moveTo(bowX, tipY + inset);
-      ctx.bezierCurveTo(bowX - W * 0.085, bowY + H * 0.015, bowX - halfBase * 0.82, H - H * 0.055,
-        bowX - halfBase, H + 6);
-      ctx.lineTo(bowX + halfBase, H + 6);
-      ctx.bezierCurveTo(bowX + halfBase * 0.82, H - H * 0.055, bowX + W * 0.085, bowY + H * 0.015,
-        bowX, tipY + inset);
-      ctx.closePath();
-    }
-    var dg = ctx.createLinearGradient(bowX - halfBase, 0, bowX + halfBase, 0);
-    dg.addColorStop(0, '#9fb2bf'); dg.addColorStop(0.22, '#dfe8ee');
-    dg.addColorStop(0.5, '#ffffff'); dg.addColorStop(0.78, '#dfe8ee'); dg.addColorStop(1, '#93a7b6');
-    deckPath(0); ctx.fillStyle = dg; ctx.fill();
-
-    ctx.save(); deckPath(0); ctx.clip();
-    // 両舷の落ち影(平板に見せない)
-    for (var sd2 = -1; sd2 <= 1; sd2 += 2) {
-      var shg = ctx.createLinearGradient(bowX + sd2 * halfBase * 0.45, 0, bowX + sd2 * halfBase, 0);
-      shg.addColorStop(0, 'rgba(90,115,135,0)'); shg.addColorStop(1, 'rgba(70,95,118,0.42)');
-      ctx.fillStyle = shg; ctx.fillRect(bowX + (sd2 < 0 ? -halfBase : halfBase * 0.45), tipY, halfBase * 0.55, H - tipY);
-    }
-    // 中心の稜線ハイライト
-    var ridge = ctx.createLinearGradient(bowX - W * 0.05, 0, bowX + W * 0.05, 0);
-    ridge.addColorStop(0, 'rgba(255,255,255,0)'); ridge.addColorStop(0.5, 'rgba(255,255,255,0.5)');
-    ridge.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = ridge; ctx.fillRect(bowX - W * 0.05, tipY, W * 0.1, H - tipY);
-    // 中央の盛り上がりハイライトとノンスキッド
-    var hg = ctx.createLinearGradient(0, tipY, 0, H);
-    hg.addColorStop(0, 'rgba(255,255,255,0.0)'); hg.addColorStop(1, 'rgba(140,165,185,0.35)');
-    ctx.fillStyle = hg; ctx.fillRect(bowX - halfBase, tipY, halfBase * 2, H - tipY);
-    ctx.fillStyle = 'rgba(120,140,160,0.30)';
-    for (i = 0; i < 46; i++) {
-      var ny = tipY + 14 + hash(i, 401) * (H - tipY - 20);
-      var spread = (ny - tipY) / (H - tipY) * halfBase * 0.8;
-      var nx = bowX + (hash(i, 409) - 0.5) * 2 * spread;
-      ctx.beginPath(); ctx.arc(nx, ny, 1.3, 0, TAU); ctx.fill();
-    }
-    // ハッチの輪郭
-    ctx.strokeStyle = 'rgba(100,125,145,0.55)'; ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(bowX - W * 0.052, bowY + H * 0.055);
-    ctx.lineTo(bowX + W * 0.052, bowY + H * 0.055);
-    ctx.lineTo(bowX + W * 0.075, H - H * 0.02);
-    ctx.lineTo(bowX - W * 0.075, H - H * 0.02);
-    ctx.closePath(); ctx.stroke();
-    ctx.restore();
-
-    // 赤レール(両舷の縁。船首で合流)
-    for (side = -1; side <= 1; side += 2) {
-      ctx.beginPath();
-      ctx.moveTo(bowX, tipY + 2);
-      ctx.bezierCurveTo(bowX + side * W * 0.088, bowY + H * 0.018,
-        bowX + side * halfBase * 0.84, H - H * 0.05, bowX + side * halfBase, H + 4);
-      ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = Math.max(4, H * 0.016); ctx.lineCap = 'round';
-      ctx.stroke();
-      ctx.beginPath();   // レールの照り返し
-      ctx.moveTo(bowX + side * W * 0.012, tipY + H * 0.02);
-      ctx.bezierCurveTo(bowX + side * W * 0.10, bowY + H * 0.03,
-        bowX + side * halfBase * 0.85, H - H * 0.045, bowX + side * halfBase * 0.99, H + 2);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-    // 船首先端のクリートと赤い目印
-    ctx.strokeStyle = '#7d8b96'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(bowX - 9, tipY + H * 0.045); ctx.lineTo(bowX + 9, tipY + H * 0.045); ctx.stroke();
-    ctx.fillStyle = '#c62f3b';
-    ctx.beginPath(); ctx.arc(bowX, tipY + H * 0.02, 3.4, 0, TAU); ctx.fill();
-
-    // 風防の下縁(画面最下部の帯。視界を塞がない高さ)
-    var wg = ctx.createLinearGradient(0, H - H * 0.075, 0, H);
-    wg.addColorStop(0, 'rgba(160,220,245,0.30)'); wg.addColorStop(1, 'rgba(90,160,200,0.45)');
-    ctx.fillStyle = wg;
-    ctx.beginPath();
-    ctx.moveTo(bowX - halfBase * 1.04, H + 4);
-    ctx.quadraticCurveTo(bowX, H - H * 0.115, bowX + halfBase * 1.04, H + 4);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(240,252,255,0.8)'; ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(bowX - halfBase * 1.04, H + 4);
-    ctx.quadraticCurveTo(bowX, H - H * 0.115, bowX + halfBase * 1.04, H + 4);
-    ctx.stroke();
-  }
-
-  /* 一人称メイン。HUD/ミニマップ/画面外矢印/操作盤は描かない(呼び出し側)。
-   * 戻り値 {targetScreen:{x,y,visible}|null} は画面外矢印の判定に使える。 */
-  function drawFirstPerson(ctx, W, H, state) {
+  function drawOblique(ctx, W, H, state) {
     state = state || {};
-    if (!state.boat) state = Object.assign({}, state, { boat: { x: 0, y: 0, vx: 0, vy: 0, a: 0, z: 0 } });
-    var cam = makeCam(W, H, state);
-    var st = stageOf(state);
-    ctx.clearRect(0, 0, W, H);
-
-    // ロール: 画面全体を中心まわりにわずかに傾ける(水平線が傾く)
-    ctx.save();
-    ctx.translate(W / 2, H * 0.52); ctx.rotate(-cam.roll); ctx.translate(-W / 2, -H * 0.52);
-    var sunX = drawSkyFP(ctx, W, H, state, cam);
-    drawSeaFP(ctx, W, H, state, cam, sunX);
-
-    // 航跡・しぶきの投影(横滑りで見える分。船尾側は自然に画面外)
-    var wake = state.wake || [], i, p;
-    var wn = Math.min(wake.length, 140);
-    for (i = wake.length - wn; i < wake.length; i++) {
-      p = wake[i]; if (!p) continue;
-      var pp = project(cam, p.x, p.y, 0);
-      if (!pp || pp.x < -60 || pp.x > W + 60 || pp.y > H + 20) continue;
-      var life = clamp((p.l != null ? p.l : 1) / 1.4, 0, 1);
-      ctx.fillStyle = st.foam + (0.34 * life).toFixed(3) + ')';
-      ellipse(ctx, pp.x, pp.y, (p.s || 10) * pp.s * 1.2, (p.s || 10) * pp.s * 0.34, 0); ctx.fill();
+    var boat = state.boat || { x: 0, y: 0, vx: 0, vy: 0, a: 0, z: 0 };
+    var cam = normalizeTopCamera(W, H, state, boat);
+    state.viewRotation = cam.rotation;
+    var portrait = H >= W;
+    var horizonY = portrait ? Math.min(96, H * 0.115) : Math.min(52, H * 0.135);
+    var ky = 0.70, kh = 0.71, P = 2000;
+    var scale = cam.scale * (portrait ? 1.06 : 1.08);
+    /* u=画面右方向のワールド軸、v=奥方向。縦 u=南 v=東、横 u=東 v=北 */
+    var ux = portrait ? 0 : 1, uy = portrait ? 1 : 0;
+    var vx = portrait ? 1 : 0, vy = portrait ? 0 : -1;
+    function uvOf(x, y) {
+      var dx = x - cam.cx, dy = y - cam.cy;
+      return { u: dx * ux + dy * uy, v: dx * vx + dy * vy };
     }
-
-    // 遠い順に描く(台・枠・ブイを距離ソート)
-    var items = [];
-    if (state.ramp) items.push({ d: Math.hypot(state.ramp.x - cam.x, state.ramp.y - cam.y), k: 'ramp' });
-    var buoys = state.buoys || [];
-    for (i = 0; i < buoys.length; i++) {
-      var bd = Math.hypot(buoys[i].x - cam.x, buoys[i].y - cam.y);
-      if (bd < 1700) items.push({ d: bd, k: 'buoy', b: buoys[i] });
+    function persp(v) { return 1 / (1 + Math.max(v, -880) / P); }
+    /* 船の画面位置を真上投影と一致させるアンカー解 */
+    var boatTop = projectTop(cam, boat.x, boat.y);
+    var bq = uvOf(boat.x, boat.y), bp = persp(bq.v);
+    var anchorX = boatTop.x - bq.u * scale * bp;
+    var anchorY = boatTop.y + bq.v * scale * ky * bp;
+    function proj(x, y, h) {
+      var q = uvOf(x, y), pp = persp(q.v);
+      return { x: anchorX + q.u * scale * pp,
+               y: anchorY - q.v * scale * ky * pp - (h || 0) * scale * kh * pp,
+               p: pp, u: q.u, v: q.v };
     }
-    items.sort(function (m, n) { return n.d - m.d; });
-    for (i = 0; i < items.length; i++) {
-      var it = items[i];
-      if (it.k === 'ramp') drawRampFP(ctx, state.ramp, state, cam);
-      else drawBuoyFP(ctx, it.b, state, cam);
-    }
+    var st = stageOf(state), key = stageKey(state), t = state.time || 0;
 
-    // 次目標リング(水面)
-    var targetScreen = null;
-    if (state.target) {
-      var tc = toCam(cam, state.target.x, state.target.y, 0);
-      if (tc.f > NEAR) {
-        var tp = proj(cam, tc);
-        targetScreen = { x: tp.x, y: tp.y, visible: tp.x > 0 && tp.x < W && tp.y > 0 && tp.y < H };
-        var pulse = 0.5 + 0.5 * Math.sin((state.time || 0) * 3.4);
-        ctx.strokeStyle = 'rgba(255,214,110,' + (0.45 + 0.35 * pulse).toFixed(3) + ')';
-        ctx.lineWidth = clamp(5 * tp.s, 1.8, 7);
-        ellipse(ctx, tp.x, tp.y, (state.target.r || 90) * tp.s, (state.target.r || 90) * tp.s * 0.30, 0);
-        ctx.stroke();
-      } else {
-        targetScreen = { x: tc.r > 0 ? W : 0, y: H / 2, visible: false };
-      }
-    }
-
-    // 着水しぶき等の粒子
-    var splash = state.splash || [];
-    var sn = Math.min(splash.length, 120);
-    for (i = splash.length - sn; i < splash.length; i++) {
-      p = splash[i]; if (!p) continue;
-      var sp2 = project(cam, p.x, p.y, p.z || 6);
-      if (!sp2 || sp2.x < -40 || sp2.x > W + 40) continue;
-      ctx.fillStyle = st.foam + (0.85 * clamp(p.l != null ? p.l : 0.6, 0, 1)).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(sp2.x, sp2.y, clamp(4 * sp2.s, 1, 9), 0, TAU); ctx.fill();
-    }
-
-    drawGoalSplashFP(ctx, W, H, state);
-    ctx.restore();   // 世界層（水平線は小さく傾く）
-    /* 船首層: 倒れた側へ大きく倒れる。水平線との差分がロール感になる */
-    ctx.save();
-    ctx.translate(W / 2, H * 0.86); ctx.rotate(cam.bowRoll || 0);
-    ctx.translate(-W / 2, -H * 0.86);
-    drawBowFirstPerson(ctx, W, H, state, cam);
-    ctx.restore();
-    return { cam: cam, targetScreen: targetScreen };
-  }
-
-/* ============================================================================
- * BOAT GYMKHANA 一人称グラフィック班 — fp-realism.js（貼り込み断片）
- *
- * 使い方（index.html 直接編集は統合担当）:
- *   BoatGraphics の IIFE 内、3166行目「公開」コメントの直前にこのファイル全体を
- *   貼る。同名の function 宣言が後勝ち（巻き上げ）になるため、既存の
- *   makeCam / drawSkyFP / drawSeaFP / drawBuoyFP / drawRampFP /
- *   drawBowFirstPerson / drawGoalSplashFP が置き換わる。drawFirstPerson 本体と
- *   state の形は不変。恒久化する場合は旧関数を消してこの断片をその位置へ移す。
- *
- * 依存（IIFE 内の既存ヘルパ）: clamp / lerp / hash / ellipse / rrect /
- *   stageOf / stageKey / cachedGrad / toCam / proj / project / groundLine /
- *   angDiff / drawGoalLipFP / goalFxOf / goalPower / goalEaseOut / TAU
- *
- * 方針:
- *   - 物理・当たり判定・コースは一切変えない（ブイの見た目だけ実物寄りに低く）。
- *   - 光源は STAGES.sunBearing ひとつに統一（ハイライト・影・反射・きらめき）。
- *   - 海は「線」ではなく面（波面ファセット）＋フレネル（遠くは空を映して明るく）。
- *   - shadowBlur / getImageData 不使用。グラデーションはキャッシュ or 1枚まで。
- *   - 描画上限は graphics.md の予算表。reducedMotion 時は粒子を半減（既存踏襲）。
- * ========================================================================== */
-
-/* ---- 一人称専用パレット（STAGES に足さず断片内に閉じる） ---- */
-var FP_PAL = {
-  normal:  { seaFar: '#8fc3dd', seaMid: '#0d6fae', seaNear: '#07456f',
-             facetL: 'rgba(196,234,255,', facetD: 'rgba(3,42,84,',
-             glitter: 'rgba(255,250,224,', glitterA: 0.22,
-             haze: 'rgba(196,230,247,', cloudShade: 'rgba(120,160,190,' },
-  emerald: { seaFar: '#a5ecd9', seaMid: '#079183', seaNear: '#045763',
-             facetL: 'rgba(214,255,238,', facetD: 'rgba(2,74,80,',
-             glitter: 'rgba(255,252,214,', glitterA: 0.26,
-             haze: 'rgba(205,248,238,', cloudShade: 'rgba(110,180,175,' },
-  sunset:  { seaFar: '#c98a86', seaMid: '#35407e', seaNear: '#1a2656',
-             facetL: 'rgba(255,196,150,', facetD: 'rgba(12,18,58,',
-             glitter: 'rgba(255,170,100,', glitterA: 0.42,
-             haze: 'rgba(255,184,119,', cloudShade: 'rgba(96,64,112,' }
-};
-function fpPal(state) { return FP_PAL[stageKey(state)] || FP_PAL.normal; }
-
-/* 波の高さ（ワールド固定。海面ファセットとブイの上下で同じ波を使う） */
-function fpWaveH(x, y, t) {
-  return Math.sin(x * 0.017 + t * 1.25) * 2.1
-       + Math.sin(y * 0.023 - t * 0.95) * 1.7
-       + Math.sin((x + y) * 0.0085 + t * 0.55) * 2.6;
-}
-/* 太陽の相対方位（-PI..PI）。sky が cam に書いた値を優先 */
-function fpSunD(state, cam) {
-  if (cam && cam.sunD != null) return cam.sunD;
-  return angDiff(stageOf(state).sunBearing, cam ? cam.a : 0);
-}
-
-/* ================================================================
- * カメラ置き換え（2651行 makeCam）
- * 現行の問題: 水平FOV75°固定だと縦390x844で垂直FOV約118°になり、
- * 近景が引き伸ばされてブイが巨大化する。向き別に水平FOVを決める。
- *   横(844x390): 水平78° / 垂直約41°（現行75°から少しだけ広角）
- *   縦(390x844): 水平64° / 垂直約100°（これ以上狭めると横ブイが見えない）
- * 目高46→44（船長118≒4.5m換算で水面から約1.7m）。うねりの上下 ±1.1。
- * ================================================================ */
-function makeCam(W, H, state) {
-  var boat = state.boat || {};
-  var t = state.time || 0;
-  var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
-  var a = boat.a || 0;
-  var fx = Math.cos(a), fy = Math.sin(a), rx = -fy, ry = fx;
-  var lat = (boat.vx || 0) * rx + (boat.vy || 0) * ry;
-  var rollRaw = state.roll != null ? state.roll
-    : clamp(lat / 420, -0.24, 0.24) + clamp((boat.av || 0) * 0.10, -0.12, 0.12);
-  var roll = clamp(rollRaw * 0.55, -0.115, 0.115);            // 上限約6.6°（酔い対策維持）
-  var thr = state.throttle != null ? state.throttle : clamp(sp / 320, 0, 1);
-  var pitchRaw = state.pitch != null ? state.pitch
-    : clamp((thr - 0.45) * 0.09, -0.06, 0.06) + clamp((boat.vz || 0) / 900, -0.10, 0.12);
-  var pitch = clamp(pitchRaw, -0.12, 0.14);
-  var aspect = W / Math.max(H, 1);
-  var hfov = (aspect >= 1.3 ? 78 : aspect >= 1 ? 72 : 64) * Math.PI / 180;
-  var focal = (W / 2) / Math.tan(hfov / 2);
-  var portrait = H >= W;
-  var heave = Math.sin(t * 1.9) * 1.1 * clamp(1 - sp / 380, 0.25, 1); // 低速ほどうねる
-  return {
-    x: boat.x || 0, y: boat.y || 0, a: a, fx: fx, fy: fy, rx: rx, ry: ry,
-    W: W, H: H, focal: focal, hfov: hfov, portrait: portrait,
-    roll: roll, pitch: pitch, sp: sp, lat: lat,
-    horizon: clamp(H * (portrait ? 0.40 : 0.44) + pitch * focal, H * 0.28, H * 0.58),
-    eye: 44 + (boat.z || 0) * 0.85 + heave - clamp(thr, 0, 1) * 1.5, // 加速で船尾沈み
-    sunD: null, sunX: null
-  };
-}
-
-/* ================================================================
- * 空置き換え（2711行 drawSkyFP）
- * 雲は「平たい楕円3枚」→下面に影のある塊。遠山は稜線2オクターブ＋
- * 水平線の霞（haze）で海と馴染ませる。太陽は少し小さく、光条なし。
- * ================================================================ */
-function drawSkyFP(ctx, W, H, state, cam) {
-  var st = stageOf(state), key = stageKey(state), pal = fpPal(state);
-  var t = state.time || 0, horizon = cam.horizon;
-  var skyU = Math.min(H, 560);   // 縦画面で山・雲が巨大化しない単位
-  var g = cachedGrad(ctx, 'skyFP2' + key + Math.round(H), function () {
-    var gr = ctx.createLinearGradient(0, 0, 0, H * 0.62);
-    gr.addColorStop(0, st.skyTop); gr.addColorStop(0.58, st.skyMid);
-    gr.addColorStop(0.88, st.skyBot); gr.addColorStop(1, st.skyBot);
-    return gr;
-  });
-  ctx.fillStyle = g; ctx.fillRect(0, -H * 0.25, W, horizon + H * 0.25);
-
-  var sd = angDiff(st.sunBearing, cam.a);
-  cam.sunD = sd;
-  var sunX = null, sunY = horizon - skyU * (key === 'sunset' ? 0.045 : 0.27);
-  if (Math.abs(sd) < cam.hfov / 2 + 0.06) {
-    sunX = fpBarrelX(cam, sd);
-    var sr = skyU * (key === 'sunset' ? 0.062 : 0.038);
-    var glow = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, sr * 6);
-    glow.addColorStop(0, st.sunGlow + '0.80)');
-    glow.addColorStop(0.30, st.sunGlow + '0.28)');
-    glow.addColorStop(1, st.sunGlow + '0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(sunX - sr * 6, sunY - sr * 6, sr * 12, sr * 12);
+    /* ---- 空（水平線より上だけ。HUDの下に敷く） ---- */
+    var sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+    sky.addColorStop(0, st.skyTop); sky.addColorStop(0.62, st.skyMid); sky.addColorStop(1, st.skyBot);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizonY + 1);
+    var sunX = W * (portrait ? 0.64 : 0.72), sunY = horizonY * (key === 'sunset' ? 0.72 : 0.42);
+    var sg = ctx.createRadialGradient(sunX, sunY, 0, sunX, sunY, horizonY * 1.5);
+    sg.addColorStop(0, st.sunGlow + '0.75)'); sg.addColorStop(1, st.sunGlow + '0)');
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, W, horizonY + 1);
     ctx.fillStyle = st.sun;
-    ctx.beginPath(); ctx.arc(sunX, sunY, sr, 0, TAU); ctx.fill();
-  }
-  cam.sunX = sunX;
-
-  /* 雲: 下面影＋上面の膨らみ。夕焼は下面が紫、縁が暖色 */
-  for (var i = 0; i < 8; i++) {
-    var d = angDiff(hash(i, 211) * TAU, cam.a);
-    if (Math.abs(d) > cam.hfov / 2 + 0.06) continue;
-    var cx = fpBarrelX(cam, d) + Math.sin(t * 0.015 + i * 2) * 5;
-    var cy = horizon - skyU * (0.15 + hash(i, 223) * 0.30);
-    var cw = W * (0.09 + hash(i, 227) * 0.15), chh = cw * 0.16;
-    var baseA = key === 'sunset' ? 0.40 : 0.52;
-    ctx.fillStyle = pal.cloudShade + (baseA * 0.55).toFixed(3) + ')';
-    ellipse(ctx, cx, cy + chh * 0.55, cw * 0.48, chh * 0.62, 0); ctx.fill();
-    ctx.fillStyle = st.cloud + baseA.toFixed(3) + ')';
-    ctx.beginPath();   // 1パスで塗り、重なりの縁を出さない
-    ctx.ellipse(cx, cy, cw * 0.50, chh, 0, 0, TAU);
-    ctx.ellipse(cx - cw * 0.27, cy + chh * 0.28, cw * 0.30, chh * 0.72, 0, 0, TAU);
-    ctx.ellipse(cx + cw * 0.29, cy + chh * 0.22, cw * 0.32, chh * 0.78, 0, 0, TAU);
-    ctx.ellipse(cx - cw * 0.05, cy - chh * 0.52, cw * 0.27, chh * 0.80, 0, 0, TAU);
-    ctx.fill();
-  }
-
-  /* 遠山2層＋霞。稜線は方位固定（回頭で流れる） */
-  [[st.hillFar, 0.040, 0.45, 1.6, 0.42], [st.hillNear, 0.068, 0.80, 2.7, 0.72]]
-    .forEach(function (layer, li) {
-      ctx.fillStyle = layer[0]; ctx.globalAlpha = layer[4];
-      ctx.beginPath(); ctx.moveTo(-40, horizon + 2);
-      var off = -cam.a * cam.focal * layer[2];
-      for (var x = -40; x <= W + 40; x += 22) {
-        var u = (x + off) / W;
-        var ridge = 0.30 + 0.70 * Math.abs(Math.sin(u * layer[3] * Math.PI + li * 2.1));
-        ridge *= 0.72 + 0.28 * Math.sin(u * 11.7 + li * 4.0);
-        ctx.lineTo(x, horizon - skyU * layer[1] * ridge);
+    ctx.beginPath(); ctx.arc(sunX, sunY, Math.max(7, horizonY * 0.17), 0, TAU); ctx.fill();
+    for (var ci = 0; ci < 5; ci++) {           // 雲（決定的配置・ゆっくり流れる）
+      var cx2 = ((hash(ci, 7) * 1.3 + t * 0.004) % 1.3 - 0.15) * W;
+      var cy2 = horizonY * (0.24 + hash(ci, 13) * 0.4), cw = 34 + hash(ci, 19) * 54;
+      ctx.fillStyle = st.cloud + '0.5)';
+      ellipse(ctx, cx2, cy2, cw, cw * 0.20, 0); ctx.fill();
+      ellipse(ctx, cx2 + cw * 0.4, cy2 + 2, cw * 0.62, cw * 0.15, 0); ctx.fill();
+    }
+    [[st.hillFar, 0.30, 3], [st.hillNear, 0.17, 9]].forEach(function (layer) {
+      ctx.fillStyle = layer[0]; ctx.globalAlpha = 0.75;
+      ctx.beginPath(); ctx.moveTo(-20, horizonY + 1);
+      for (var hx = -20; hx <= W + 20; hx += 40) {
+        var hh = horizonY * layer[1] * (0.45 + hash(Math.round(hx / 40), layer[2]) * 0.8);
+        ctx.lineTo(hx, horizonY - hh);
       }
-      ctx.lineTo(W + 40, horizon + 2); ctx.closePath(); ctx.fill();
+      ctx.lineTo(W + 20, horizonY + 1); ctx.closePath(); ctx.fill();
       ctx.globalAlpha = 1;
     });
-  /* 水平線の霞（空と海の継ぎ目を消す） */
-  var hz = cachedGrad(ctx, 'hazeFP' + key + Math.round(H), function () {
-    var gr = ctx.createLinearGradient(0, H * 0.30, 0, H * 0.52);
-    gr.addColorStop(0, pal.haze + '0)'); gr.addColorStop(1, pal.haze + '0.34)');
-    return gr;
-  });
-  ctx.fillStyle = hz; ctx.fillRect(0, horizon - H * 0.14, W, H * 0.14);
-  return sunX;
-}
 
-/* ================================================================
- * 海置き換え（2773行 drawSeaFP）
- * 現行の問題: 画面水平の弧が格子状に並び「リノリウム」に見える。
- * 対策: (1) フレネル勾配（遠=空の反射で明るい/近=深く濃い）
- *       (2) ワールド固定グリッドの波面ファセット（面の明暗、最大260枚）
- *       (3) 波頭はワールド方向の線分を投影（回頭で向きが変わる）
- *       (4) 太陽の光の道は通常ステージでも弱く出す（反射の手がかり）
- * ================================================================ */
-function drawSeaFP(ctx, W, H, state, cam, sunX) {
-  var st = stageOf(state), key = stageKey(state), pal = fpPal(state);
-  var t = state.time || 0, horizon = cam.horizon;
-  if (sunX == null) sunX = cam.sunX;
-  var g = cachedGrad(ctx, 'seaFP2' + key + Math.round(H), function () {
-    var gr = ctx.createLinearGradient(0, H * 0.38, 0, H);
-    gr.addColorStop(0, pal.seaFar); gr.addColorStop(0.10, st.seaTop);
-    gr.addColorStop(0.42, pal.seaMid); gr.addColorStop(1, pal.seaNear);
-    return gr;
-  });
-  ctx.fillStyle = g; ctx.fillRect(0, horizon, W, H - horizon + H * 0.25);
-
-  var sd = fpSunD(state, cam);
-  var sunSide = Math.sin(clamp(sd, -1.2, 1.2));   // -1左 .. +1右
-
-  /* --- 波面ファセット（近〜中距離。遠方は勾配＋きらめきに任せる） --- */
-  var cell = cam.portrait ? 88 : 76, range = 700;
-  var tanHalf = Math.tan(cam.hfov / 2);
-  var gx0 = Math.floor((cam.x - range) / cell), gx1 = Math.floor((cam.x + range) / cell);
-  var gy0 = Math.floor((cam.y - range) / cell), gy1 = Math.floor((cam.y + range) / cell);
-  var drawn = 0, cap = cam.portrait ? 220 : 300;
-  for (var gx = gx0; gx <= gx1 && drawn < cap; gx++)
-    for (var gy = gy0; gy <= gy1 && drawn < cap; gy++) {
-      var wx = gx * cell, wy = gy * cell;
-      var c = toCam(cam, wx + cell / 2, wy + cell / 2, 0);
-      if (c.f < 52 || c.f > range) continue;
-      if (Math.abs(c.r) > c.f * tanHalf + cell) continue;
-      var p00 = project(cam, wx, wy, fpWaveH(wx, wy, t));
-      var p10 = project(cam, wx + cell, wy, fpWaveH(wx + cell, wy, t));
-      var p11 = project(cam, wx + cell, wy + cell, fpWaveH(wx + cell, wy + cell, t));
-      var p01 = project(cam, wx, wy + cell, fpWaveH(wx, wy + cell, t));
-      if (!p00 || !p10 || !p11 || !p01) continue;
-      if (Math.abs(p10.x - p00.x) < 5) continue;             // 遠すぎる面は描かない
-      /* 斜面の向き×太陽で明暗。ハッシュで面ごとのばらつき */
-      var slope = (fpWaveH(wx + cell, wy + cell / 2, t) - fpWaveH(wx, wy + cell / 2, t)) / cell
-                + (fpWaveH(wx + cell / 2, wy + cell, t) - fpWaveH(wx + cell / 2, wy, t)) / cell;
-      var lit = clamp(0.5 + slope * (6 + sunSide * 5) + (hash(gx, gy) - 0.5) * 0.55, 0, 1);
-      var fade = clamp(1 - c.f / range, 0, 1);
-      ctx.fillStyle = (lit > 0.5 ? pal.facetL : pal.facetD)
-        + ((0.09 + Math.abs(lit - 0.5) * 0.58) * (0.40 + 0.60 * fade)).toFixed(3) + ')';
-      ctx.beginPath();
-      ctx.moveTo(p00.x, p00.y); ctx.lineTo(p10.x, p10.y);
-      ctx.lineTo(p11.x, p11.y); ctx.lineTo(p01.x, p01.y);
-      ctx.closePath(); ctx.fill();
-      drawn++;
-
-      /* 波頭の白い筋（ワールド方向。位相が合った面だけ、最大でも面の1/4） */
-      var ph = Math.sin(t * 1.5 + hash(gx, gy * 3 + 1) * TAU + wx * 0.004);
-      if (ph > 0.55 && c.f < 560 && hash(gy, gx * 7) > 0.45) {
-        var ang = 0.55 + hash(gx, 31) * 0.5;                 // うねりの進行方向
-        var dx = Math.cos(ang) * cell * 0.34, dy = Math.sin(ang) * cell * 0.34;
-        var mx = wx + cell / 2, my = wy + cell / 2;
-        ctx.strokeStyle = st.crest + (0.22 + 0.38 * fade * ph).toFixed(3) + ')';
-        ctx.lineWidth = clamp(2.6 * p00.s, 1, 4.5); ctx.lineCap = 'round';
-        groundLine(ctx, cam, mx - dy, my + dx, mx + dy, my - dx,
-                   fpWaveH(mx, my, t) + 1.2, fpWaveH(mx, my, t) + 1.2);
-      }
-    }
-
-  /* 近景のきらめき（細かい格子。縦画面の手前の空きを埋める。最大70本） */
-  var sc = 54, sDrawn = 0;
-  var sx0 = Math.floor((cam.x - 460) / sc), sx1 = Math.floor((cam.x + 460) / sc);
-  var sy0 = Math.floor((cam.y - 460) / sc), sy1 = Math.floor((cam.y + 460) / sc);
-  ctx.lineCap = 'round';
-  for (var sgx = sx0; sgx <= sx1 && sDrawn < 70; sgx++)
-    for (var sgy = sy0; sgy <= sy1 && sDrawn < 70; sgy++) {
-      if (hash(sgx * 3, sgy * 5) < 0.62) continue;
-      var swx = sgx * sc + hash(sgx, sgy) * sc, swy = sgy * sc + hash(sgy, sgx) * sc;
-      var scc = toCam(cam, swx, swy, 0);
-      if (scc.f < 60 || scc.f > 460 || Math.abs(scc.r) > scc.f * tanHalf) continue;
-      var sph = 0.5 + 0.5 * Math.sin(t * 2.2 + hash(sgx, sgy * 7) * TAU);
-      if (sph < 0.45) continue;
-      ctx.strokeStyle = st.crest + (0.28 * sph * clamp(1 - scc.f / 460, 0, 1)).toFixed(3) + ')';
-      ctx.lineWidth = clamp(2.2 * (cam.focal / scc.f), 1, 3.5);
-      groundLine(ctx, cam, swx - 13, swy + 7, swx + 13, swy - 7,
-                 fpWaveH(swx, swy, t) + 1, fpWaveH(swx, swy, t) + 1);
-      sDrawn++;
-    }
-
-  /* --- 太陽の光の道（全ステージ。強さは pal.glitterA） --- */
-  if (sunX != null && Math.abs(sd) < cam.hfov * 0.8) {
-    var rows = 30, segs = 0;
-    for (var i = 0; i < rows && segs < 84; i++) {
-      var u = i / rows;
-      var y = horizon + 3 + Math.pow(u, 1.65) * (H - horizon);
-      var wHalf = 10 + u * W * (cam.portrait ? 0.20 : 0.15);
-      var per = u < 0.35 ? 1 : 3;
-      for (var k = 0; k < per && segs < 84; k++, segs++) {
-        var jit = (hash(i * 3 + k, Math.floor(t * 7)) - 0.5) * wHalf * 1.5;
-        var segW = wHalf * (0.30 + hash(i, 307 + k) * 0.75);
-        ctx.fillStyle = pal.glitter
-          + (pal.glitterA * (1 - u * 0.45) * (0.55 + 0.45 * hash(k, i))).toFixed(3) + ')';
-        ctx.fillRect(sunX + jit - segW / 2, y, segW, 1.4 + u * 3.4);
-      }
-    }
-  }
-  /* 水平線の明線は弱く（霞と馴染ませる） */
-  ctx.fillStyle = pal.haze + '0.35)'; ctx.fillRect(0, horizon - 1, W, 1.6);
-}
-
-/* ================================================================
- * ブイ置き換え（2831行 drawBuoyFP）
- * 現行の問題: 高さ r*2.55=66 が目高46より高く、巨大な三角コーンに見える。
- * 実物の航路標識ブイ寄りに: 浮き輪（基部）＋低い円錐（高さ r*1.62=42）＋
- * 切頭＋キャップ。白帯は曲面に沿わせ、ハイライト位置は太陽方位で動く。
- * 水面の接触輪・反射の縦筋・影で「浮いている」ことを示す。
- * 当たり判定 r=26 は不変（見た目の基部半幅 r*0.98 はほぼ同じ）。
- * ================================================================ */
-function drawBuoyFP(ctx, b, state, cam) {
-  var st = stageOf(state), pal = fpPal(state), t = state.time || 0;
-  var r = b.r || 26;
-  var base = project(cam, b.x, b.y, fpWaveH(b.x, b.y, t) * 0.55);
-  if (!base || base.x < -180 || base.x > cam.W + 180) return;
-  var s = Math.min(base.s, cam.portrait ? 7.0 : 5.4);
-  var dist = base.f;
-  var u2 = (base.u || 0) * (base.u || 0), kk = cam.k || 0;
-  var bw = r * 0.98 * s * Math.sqrt(Math.max(0.2, (1 - kk * u2)) / Math.pow(1 + kk * u2, 2));                 // 基部（浮き輪）半幅
-  var coneB = r * 0.76 * s;              // 円錐の裾半幅
-  var hgt = r * 1.50 * s;                // 円錐高（旧 2.55→1.50）
-  var wob = Math.sin(t * 13) * (b.wob || 0) * 5 * s;
-  var x = base.x + wob, y = base.y;
-  var main = b.barrier ? '#f26d21' : '#e23237';
-  var dark = b.barrier ? '#a8430f' : '#9c1420';
-  var sd = fpSunD(state, cam);
-  var hiX = Math.sin(clamp(sd, -1.3, 1.3)) * bw * 0.42;   // ハイライトの横位置
-  var lean = Math.sin(t * 1.7 + b.x * 0.01) * bw * 0.045
-           + (b.wob || 0) * Math.sin(t * 13) * bw * 0.18;
-
-  /* 影（太陽と反対側へ）＋接触の泡輪（切れ切れの弧） */
-  ctx.fillStyle = 'rgba(2,30,55,0.30)';
-  ellipse(ctx, x - hiX * 0.8, y + bw * 0.14, bw * 1.12, bw * 0.30, 0); ctx.fill();
-  ctx.strokeStyle = st.foam + '0.42)'; ctx.lineWidth = clamp(2.2 * s, 1, 4.5);
-  for (var aSeg = 0; aSeg < 3; aSeg++) {
-    var a0 = aSeg * 2.2 + hash(Math.floor(b.x), aSeg) * 0.8 + t * 0.25;
-    ctx.beginPath();
-    ctx.ellipse(x, y + bw * 0.05, bw * 1.30, bw * 0.34, 0, a0, a0 + 1.35);
-    ctx.stroke();
-  }
-  /* 反射の縦筋（手前へ伸び、波で切れる。遠いほど薄い） */
-  var reflA = clamp(1.15 - dist / 900, 0.12, 0.85);
-  for (var ri = 0; ri < 5; ri++) {
-    var ry = y + bw * (0.30 + ri * 0.34);
-    var rw = bw * (0.62 - ri * 0.09) * (0.7 + hash(ri, Math.floor(t * 5) + Math.floor(b.x)) * 0.6);
-    ctx.fillStyle = main;
-    ctx.globalAlpha = 0.24 * reflA * (1 - ri / 5);
-    ctx.fillRect(x - rw / 2 + Math.sin(t * 2.6 + ri * 1.7 + b.x * 0.05) * bw * 0.07,
-                 ry, rw, Math.max(1.2, bw * 0.13));
-  }
-  ctx.globalAlpha = 1;
-
-  if (b.next) {
-    var pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
-    ctx.strokeStyle = 'rgba(255,214,110,' + (0.32 + 0.38 * pulse).toFixed(3) + ')';
-    ctx.lineWidth = clamp(3 * s, 1.4, 6);
-    ellipse(ctx, x, y, bw * (1.66 + pulse * 0.28), bw * (0.44 + pulse * 0.08), 0);
-    ctx.stroke();
-  }
-
-  /* 浮き輪（基部）: 上面・側面・喫水の暗帯 */
-  ctx.fillStyle = dark;
-  ellipse(ctx, x, y, bw, bw * 0.34, 0); ctx.fill();
-  ctx.fillStyle = main;
-  ellipse(ctx, x, y - bw * 0.13, bw * 0.97, bw * 0.31, 0); ctx.fill();
-  ctx.fillStyle = 'rgba(20,40,30,0.35)';                    // 水に浸かった帯
-  ctx.beginPath();
-  ctx.ellipse(x, y, bw, bw * 0.34, 0, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.ellipse(x, y - bw * 0.10, bw * 0.97, bw * 0.30, 0, 0.85 * Math.PI, 0.15 * Math.PI, true);
-  ctx.closePath(); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
-  ellipse(ctx, x + hiX * 0.7, y - bw * 0.22, bw * 0.42, bw * 0.10, -0.08); ctx.fill();
-
-  /* 円錐本体（切頭） */
-  var topW = bw * 0.20, topY = y - bw * 0.16 - hgt;
-  function conePath() {
-    ctx.beginPath();
-    ctx.moveTo(x - coneB, y - bw * 0.10);
-    ctx.quadraticCurveTo(x - coneB * 0.80 + lean * 0.45, y - hgt * 0.55,
-                         x - topW + lean, topY);
-    ctx.quadraticCurveTo(x + lean, topY - bw * 0.10, x + topW + lean, topY);
-    ctx.quadraticCurveTo(x + coneB * 0.80 + lean * 0.45, y - hgt * 0.55,
-                         x + coneB, y - bw * 0.10);
-    ctx.quadraticCurveTo(x, y + bw * 0.16, x - coneB, y - bw * 0.10);
-    ctx.closePath();
-  }
-  conePath(); ctx.fillStyle = main; ctx.fill();
-  ctx.save(); conePath(); ctx.clip();
-  /* 白帯（曲面に沿う上下の湾曲） */
-  var bandTop = y - bw * 0.16 - hgt * 0.66, bandBot = y - bw * 0.16 - hgt * 0.34;
-  ctx.fillStyle = '#eef3f6';
-  ctx.beginPath();
-  ctx.moveTo(x - coneB - 2, bandTop + lean * 0.3);
-  ctx.quadraticCurveTo(x + lean * 0.5, bandTop + hgt * 0.10, x + coneB + 2, bandTop + lean * 0.3);
-  ctx.lineTo(x + coneB + 2, bandBot);
-  ctx.quadraticCurveTo(x + lean * 0.5, bandBot + hgt * 0.10, x - coneB - 2, bandBot);
-  ctx.closePath(); ctx.fill();
-  /* 曲面の陰影: 太陽側ハイライト／反対側の落ち影（位置は太陽方位連動） */
-  var hiU = clamp(0.5 + hiX / Math.max(coneB * 2, 1), 0.12, 0.88);
-  if (bw > 20) {   // 近いブイだけグラデーション（生成コスト対策）
-    var shade = ctx.createLinearGradient(x - coneB, 0, x + coneB, 0);
-    shade.addColorStop(0, 'rgba(50,4,10,0.34)');
-    shade.addColorStop(clamp(hiU - 0.22, 0.02, 0.96), 'rgba(50,4,10,0.05)');
-    shade.addColorStop(hiU, 'rgba(255,255,255,0.34)');
-    shade.addColorStop(clamp(hiU + 0.24, 0.04, 0.98), 'rgba(50,4,10,0.10)');
-    shade.addColorStop(1, 'rgba(50,4,10,0.38)');
-    ctx.fillStyle = shade;
-    ctx.fillRect(x - coneB - 2, topY - bw * 0.2, coneB * 2 + 4, hgt + bw * 0.5);
-  } else {         // 遠いブイは平塗り2枚で十分
-    ctx.fillStyle = 'rgba(255,255,255,0.26)';
-    ctx.fillRect(x - coneB + hiU * coneB * 2 - coneB * 0.22, topY,
-                 coneB * 0.44, hgt + bw * 0.3);
-    ctx.fillStyle = 'rgba(50,4,10,0.26)';
-    ctx.fillRect(x + coneB * 0.55, topY, coneB * 0.45, hgt + bw * 0.3);
-  }
-  /* 擦れ傷（決定的に2本。至近での板絵感を消す） */
-  if (bw > 26) {
-    ctx.strokeStyle = 'rgba(70,20,16,0.30)'; ctx.lineWidth = Math.max(1, bw * 0.02);
-    for (var si = 0; si < 2; si++) {
-      var sx = x + (hash(Math.floor(b.x), si * 7) - 0.5) * coneB;
-      var sy = y - hgt * (0.18 + hash(Math.floor(b.y), si * 11) * 0.5);
-      ctx.beginPath(); ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + bw * 0.16, sy + bw * 0.05); ctx.stroke();
-    }
-  }
-  /* 距離の霞（遠いブイほど空色に溶ける） */
-  var hazeA = clamp((dist - 420) / 1100, 0, 0.42);
-  if (hazeA > 0.01) {
-    ctx.fillStyle = pal.haze + hazeA.toFixed(3) + ')';
-    ctx.fillRect(x - coneB - 2, topY - bw * 0.2, coneB * 2 + 4, hgt + bw * 0.5);
-  }
-  ctx.restore();
-  conePath(); ctx.strokeStyle = 'rgba(70,10,16,0.32)';
-  ctx.lineWidth = clamp(1.5 * s, 0.8, 3); ctx.stroke();
-  /* キャップ（切頭の上面） */
-  ctx.fillStyle = '#f6f9fb';
-  ellipse(ctx, x + lean, topY - bw * 0.03, topW, bw * 0.075, 0); ctx.fill();
-  ctx.fillStyle = '#5a646e';
-  ellipse(ctx, x + lean, topY - bw * 0.05, topW * 0.42, bw * 0.045, 0); ctx.fill();
-}
-
-/* ================================================================
- * ジャンプ台置き換え（2904行 drawRampFP）
- * 追加: 側面（厚み）・チューブの節目・デッキ縦継ぎ目・濡れ光り・
- * 水面の泡・橙の反射。チェッカーリップ（ゴール目印）は既存を呼ぶ。
- * ================================================================ */
-function drawRampFP(ctx, ramp, state, cam) {
-  if (!ramp) return;
-  var st = stageOf(state), t = state.time || 0;
-  var x0 = ramp.x - ramp.w / 2, x1 = ramp.x + ramp.w / 2;
-  var y0 = ramp.y - ramp.h / 2, y1 = ramp.y + ramp.h / 2;
-  var hLo = 4, hHi = 34;
-  function deckH(wx) { return lerp(hLo, hHi, (wx - x0) / ramp.w); }
-
-  /* 水面の影と泡（台の輪郭を水に置く） */
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = 'rgba(2,30,55,0.35)'; ctx.lineWidth = 5;
-  groundLine(ctx, cam, x0 - 6, y1 + 12, x1 + 10, y1 + 12, 0, 0);
-  ctx.strokeStyle = st.foam + '0.38)'; ctx.lineWidth = 2.4;
-  for (var fi = 0; fi < 6; fi++) {                       // 切れ切れの泡（両側）
-    var fu = fi / 6, fv = fu + 0.10;
-    groundLine(ctx, cam, lerp(x0 - 12, x1 + 8, fu), y0 - 9,
-               lerp(x0 - 12, x1 + 8, fv), y0 - 9, 0, 0);
-    groundLine(ctx, cam, lerp(x0 - 12, x1 + 8, fu), y1 + 9,
-               lerp(x0 - 12, x1 + 8, fv), y1 + 9, 0, 0);
-  }
-
-  /* 側面（デッキ縁から水面までの厚み。手前側だけでも立体になる） */
-  [[y0], [y1]].forEach(function (sideArr) {
-    var sy = sideArr[0];
-    var a = project(cam, x0, sy, hLo), b = project(cam, x1, sy, hHi);
-    var c2 = project(cam, x1, sy, 0), d2 = project(cam, x0, sy, 0);
-    if (a && b && c2 && d2) {
-      ctx.fillStyle = 'rgba(24,30,38,0.88)';
-      ctx.beginPath();
-      ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-      ctx.lineTo(c2.x, c2.y); ctx.lineTo(d2.x, d2.y);
-      ctx.closePath(); ctx.fill();
-    }
-  });
-
-  /* 橙チューブ＋節目＋上面ハイライト */
-  [[x0, y0, x1, y0, hLo, hHi], [x0, y1, x1, y1, hLo, hHi], [x1, y0, x1, y1, hHi, hHi]]
-    .forEach(function (e, ei) {
-      var mid = project(cam, (e[0] + e[2]) / 2, (e[1] + e[3]) / 2, (e[4] + e[5]) / 2);
-      var ms = mid ? mid.s : 0.4;
-      ctx.strokeStyle = '#d95a16';
-      ctx.lineWidth = clamp((ei === 2 ? 15 : 22) * ms, 2, 36);
-      groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] - 7, e[5] - 7);
-      ctx.strokeStyle = '#f26d21';
-      ctx.lineWidth = clamp((ei === 2 ? 12 : 17) * ms, 2, 28);
-      groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] - 2, e[5] - 2);
-      ctx.strokeStyle = 'rgba(255,205,150,0.80)';
-      ctx.lineWidth = clamp(6 * ms, 1, 10);
-      groundLine(ctx, cam, e[0], e[1], e[2], e[3], e[4] + 5, e[5] + 5);
-      if (ei < 2 && ms > 0.35) {                        // 節目（浮きの継ぎ目）
-        ctx.strokeStyle = 'rgba(110,42,6,0.55)';
-        ctx.lineWidth = clamp(2.4 * ms, 1, 4);
-        for (var si = 1; si < 6; si++) {
-          var wx = lerp(x0, x1, si / 6);
-          groundLine(ctx, cam, wx, sy2(e, -11), wx, sy2(e, 11),
-                     deckH(wx) - 9, deckH(wx) + 6);
-        }
-      }
-      function sy2(edge, off) { return edge[1] + off; }
-    });
-
-  /* デッキ面 */
-  var c = [project(cam, x0, y0, hLo), project(cam, x1, y0, hHi),
-           project(cam, x1, y1, hHi), project(cam, x0, y1, hLo)];
-  if (c[0] && c[1] && c[2] && c[3]) {
-    var dg = ctx.createLinearGradient(c[0].x, c[0].y, c[1].x, c[1].y);
-    dg.addColorStop(0, '#33383f'); dg.addColorStop(0.55, '#4d545e');
-    dg.addColorStop(0.85, '#6b747e'); dg.addColorStop(1, '#8b959f');
-    ctx.fillStyle = dg;
-    ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
-    ctx.lineTo(c[1].x, c[1].y); ctx.lineTo(c[2].x, c[2].y); ctx.lineTo(c[3].x, c[3].y);
-    ctx.closePath(); ctx.fill();
+    /* ---- 海（水平線でクリップ） ---- */
     ctx.save();
-    ctx.beginPath(); ctx.moveTo(c[0].x, c[0].y);
-    ctx.lineTo(c[1].x, c[1].y); ctx.lineTo(c[2].x, c[2].y); ctx.lineTo(c[3].x, c[3].y);
-    ctx.closePath(); ctx.clip();
-    /* 板目（横線）＋縦継ぎ目 */
-    ctx.strokeStyle = 'rgba(0,0,0,0.24)';
-    for (var i = 1; i < 7; i++) {
-      var u = i / 7, wx2 = lerp(x0, x1, u);
-      ctx.lineWidth = clamp(2 * (project(cam, wx2, ramp.y, deckH(wx2)) || { s: 1 }).s, 1, 4);
-      groundLine(ctx, cam, wx2, y0 + 15, wx2, y1 - 15, deckH(wx2), deckH(wx2));
-    }
-    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-    for (i = 1; i < 4; i++) {
-      var wy = lerp(y0 + 18, y1 - 18, i / 4);
-      ctx.lineWidth = 1.6;
-      groundLine(ctx, cam, x0 + 6, wy, x1 - 6, wy, hLo + 1, hHi + 1);
-    }
-    /* 濡れ光り（斜面の艶。短い筋を決定的に） */
-    ctx.strokeStyle = 'rgba(220,240,255,0.20)'; ctx.lineWidth = 2;
-    for (i = 0; i < 10; i++) {
-      var gx2 = lerp(x0 + 16, x1 - 30, hash(i, 61));
-      var gy2 = lerp(y0 + 26, y1 - 26, hash(i, 67));
-      groundLine(ctx, cam, gx2, gy2, gx2 + 20 + hash(i, 71) * 26, gy2,
-                 deckH(gx2) + 1, deckH(gx2 + 30) + 1);
-    }
-    ctx.restore();
-    /* 黄シェブロン（少し透かして塗装らしく） */
-    ctx.fillStyle = 'rgba(255,198,26,0.94)';
-    ctx.strokeStyle = 'rgba(120,80,0,0.45)'; ctx.lineWidth = 1.4;
-    for (i = 0; i < 3; i++) {
-      var cu = 0.24 + i * 0.26, cxw = lerp(x0, x1, cu), chh = deckH(cxw);
-      var half = ramp.h * 0.17;
-      var pts = [[cxw - 16, ramp.y - half, chh], [cxw + 18, ramp.y, chh + 2],
-                 [cxw - 16, ramp.y + half, chh], [cxw - 16, ramp.y + half * 0.45, chh],
-                 [cxw + 2, ramp.y, chh + 1], [cxw - 16, ramp.y - half * 0.45, chh]];
-      var ok = true, pp = [];
-      for (var pi = 0; pi < 6; pi++) {
-        var q = project(cam, pts[pi][0], pts[pi][1], pts[pi][2]);
-        if (!q) { ok = false; break; } pp.push(q);
-      }
-      if (ok) {
-        ctx.beginPath(); ctx.moveTo(pp[0].x, pp[0].y);
-        for (pi = 1; pi < 6; pi++) ctx.lineTo(pp[pi].x, pp[pi].y);
-        ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-    }
-  }
-  /* 西端の進入エッジ */
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 3;
-  groundLine(ctx, cam, x0, y0 + 10, x0, y1 - 10, hLo + 2, hLo + 2);
-  drawGoalLipFP(ctx, ramp, state, cam);
-
-  /* 橙の反射（東端の下に縦筋） */
-  var rp = project(cam, x1, ramp.y, 0);
-  if (rp && rp.f < 900) {
-    for (var rj = 0; rj < 4; rj++) {
-      var rw2 = ramp.h * 0.30 * rp.s * (1 - rj * 0.16);
-      ctx.fillStyle = 'rgba(242,109,33,' + (0.13 * (1 - rj / 4)).toFixed(3) + ')';
-      ctx.fillRect(rp.x - rw2 / 2 + Math.sin(t * 2.4 + rj * 1.9) * 4,
-                   rp.y + 4 + rj * Math.max(3, 9 * rp.s), rw2, Math.max(1.4, 3.4 * rp.s));
-    }
-  }
-}
-
-/* ================================================================
- * 船首置き換え（2970行 drawBowFirstPerson）
- * 現行の問題: 白い三角板。追加: 舷側（トップサイド＋赤ストライプ＋
- * 喫水の泡）、ガンネル厚み、ハッチ金具、航海灯（左舷赤・右舷緑）、
- * 風防フレームと反射、船首波から連続するしぶき（シート＋伸びた水滴）。
- * ダッシュボード・舵輪は描かない（操作盤と二重になるため、現行方針維持）。
- * ================================================================ */
-function drawBowFirstPerson(ctx, W, H, state, cam) {
-  var st = stageOf(state), key = stageKey(state), t = state.time || 0;
-  cam = cam || makeCam(W, H, state);
-  var sp = cam.sp, power = clamp(sp / 320, 0, 1.2);
-  var drift = clamp(cam.lat / 160, -1, 1);
-  var portrait = H >= W;
-  var attB = cam.att || state.att || { roll: 0, pitch: 0, sink: 0 };
-  var rmB = state.reducedMotion ? 0.35 : 1;
-  var rollB = Math.sin((attB.roll || 0) * rmB);
-  var bowY = (portrait ? H - 150 : H * 0.780)
-           - clamp(cam.pitch * H * 0.22, portrait ? -14 : -11, portrait ? 14 : 11)
-           + clamp((attB.sink || 0) * (portrait ? 0.40 : 0.45), -2, portrait ? 5 : 7) * rmB
-           - clamp(sp / 320, 0, 1) * H * 0.018;
-  var bowX = W / 2 - drift * W * 0.016 - rollB * W * 0.018;
-  var tipY = bowY - (portrait ? 32 : H * 0.048);
-  var halfBase = portrait ? Math.min(W * 0.36, 140) : W * 0.30;
-  var side, i;
-
-  /* ごく弱い周辺減光（写真らしさ。船首より先に敷く） */
-  var vg = cachedGrad(ctx, 'vigFP' + Math.round(W) + 'x' + Math.round(H), function () {
-    var gr = ctx.createRadialGradient(W / 2, H * 0.46, Math.min(W, H) * 0.42,
-                                      W / 2, H * 0.46, Math.max(W, H) * 0.78);
-    gr.addColorStop(0, 'rgba(4,18,34,0)'); gr.addColorStop(1, 'rgba(4,18,34,0.20)');
-    return gr;
-  });
-  ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-
-  /* --- しぶき: シート（扇の面）＋水滴（速度方向に伸びる） --- */
-  if (sp > 36 && (state.boat.z || 0) < 8) {
-    for (side = -1; side <= 1; side += 2) {
-      var sidePower = power * (1 + (side === (drift > 0 ? -1 : 1) ? Math.abs(drift) * 0.9 : 0))
-                    * (1 + 0.85 * clamp(side * rollB, 0, 1) - 0.30 * clamp(-side * rollB, 0, 1));
-      var rootX = bowX + side * W * 0.055, rootY = tipY + H * 0.075;
-      /* シート（根元から外下へ開く半透明の面） */
-      ctx.fillStyle = st.foam + (0.22 * clamp(sidePower, 0, 1)).toFixed(3) + ')';
+    ctx.beginPath(); ctx.rect(0, horizonY, W, H - horizonY); ctx.clip();
+    var sea = ctx.createLinearGradient(0, horizonY, 0, H);
+    sea.addColorStop(0, st.seaTop); sea.addColorStop(0.5, st.seaMid); sea.addColorStop(1, st.seaBot);
+    ctx.fillStyle = sea; ctx.fillRect(0, horizonY, W, H - horizonY);
+    if (key === 'sunset') {                    // 夕日の光の道
+      var gl = ctx.createLinearGradient(0, horizonY, 0, H);
+      gl.addColorStop(0, 'rgba(255,170,100,0.34)'); gl.addColorStop(1, 'rgba(255,140,80,0.04)');
+      ctx.fillStyle = gl;
       ctx.beginPath();
-      ctx.moveTo(rootX, rootY);
-      ctx.quadraticCurveTo(bowX + side * W * 0.20, bowY + H * 0.06,
-                           bowX + side * W * (0.34 + sidePower * 0.08), H + 30);
-      ctx.lineTo(bowX + side * W * 0.10, H + 30);
-      ctx.quadraticCurveTo(bowX + side * W * 0.07, bowY + H * 0.10, rootX, rootY);
+      ctx.moveTo(sunX - 16, horizonY); ctx.lineTo(sunX + 16, horizonY);
+      ctx.lineTo(sunX + W * 0.10, H); ctx.lineTo(sunX - W * 0.10, H);
       ctx.closePath(); ctx.fill();
-      /* 船首波の白帯 */
-      ctx.strokeStyle = st.foam + (0.60 * clamp(sidePower, 0, 1)).toFixed(3) + ')';
-      ctx.lineWidth = 3.6; ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(rootX, rootY);
-      ctx.quadraticCurveTo(bowX + side * W * 0.20, bowY + H * 0.10,
-                           bowX + side * W * (0.36 + sidePower * 0.10), H + 30);
-      ctx.stroke();
-      /* 水滴（最大46/舷。楕円を軌跡方向へ向ける） */
-      var cnt = state.reducedMotion ? 22 : 46;
-      for (i = 0; i < cnt; i++) {
-        var u = hash(i, side * 13 + Math.floor(t * 11));
-        var v = hash(i, side * 29 + Math.floor(t * 7));
-        var px = bowX + side * (W * 0.07 + u * W * 0.30 * (0.5 + sidePower * 0.6));
-        var py = bowY + H * 0.07 + v * H * 0.16 - u * H * 0.06 * sidePower;
-        if (py > H + 30) continue;
-        var len = 5 + u * 22 + sidePower * 8;
-        ctx.fillStyle = st.foam
-          + ((0.20 + 0.62 * (1 - u)) * clamp(sidePower, 0, 1)).toFixed(3) + ')';
-        ellipse(ctx, px, py, len, 2.2 + u * 6.5, side * 0.42); ctx.fill();
-      }
-      /* 霧（根元の白い膨らみ） */
-      ctx.fillStyle = st.foam + (0.12 * clamp(sidePower, 0, 1)).toFixed(3) + ')';
-      ellipse(ctx, bowX + side * W * 0.13, bowY + H * 0.13, W * 0.055, H * 0.032, side * -0.3);
-      ctx.fill();
     }
-  }
+    /* ワールド固定の波頭（u/v格子→投影。奥ほど小さく密に） */
+    ctx.lineCap = 'round';
+    var cell = 118;
+    var uMax = W / scale * 0.75, vMin = -(H / (scale * ky)) * 0.75, vMax = 2600;
+    for (var gu = Math.floor(-uMax / cell); gu <= uMax / cell; gu++)
+      for (var gv = Math.floor(vMin / cell); gv <= vMax / cell; gv++) {
+        var h1 = hash(gu, gv), h2 = hash(gv, gu * 3 + 1);
+        var pu = gu * cell + h1 * cell, pv = gv * cell + h2 * cell;
+        var wx = cam.cx + pu * ux + pv * vx, wy = cam.cy + pu * uy + pv * vy;
+        var wp = proj(wx, wy, 0);
+        if (wp.y < horizonY + 2 || wp.y > H + 30 || wp.x < -60 || wp.x > W + 60) continue;
+        var ph = Math.sin(t * 1.5 + h1 * TAU + wx * 0.004);
+        var aa = 0.045 + 0.06 * (0.5 + 0.5 * ph);
+        ctx.strokeStyle = st.crest + aa.toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1, 2.6 * scale * wp.p);
+        ctx.beginPath();
+        ctx.ellipse(wp.x + ph * 7 * scale * wp.p, wp.y,
+          (20 + h2 * 22) * scale * wp.p, (20 + h2 * 22) * scale * ky * wp.p,
+          0, Math.PI * (1.05 + h1 * 0.2), Math.PI * (1.5 + h1 * 0.2));
+        ctx.stroke();
+      }
 
-  /* --- 舷側（トップサイド）: デッキ縁の下に船体の厚み --- */
-  function hullSidePath(sd2, grow) {
-    ctx.beginPath();
-    ctx.moveTo(bowX, tipY + 2);
-    ctx.bezierCurveTo(bowX + sd2 * W * 0.088, bowY + H * 0.018,
-                      bowX + sd2 * halfBase * 0.86, H - H * 0.05,
-                      bowX + sd2 * halfBase, H + 30);
-    ctx.lineTo(bowX + sd2 * halfBase * (1 + grow), H + 30);
-    ctx.bezierCurveTo(bowX + sd2 * halfBase * (0.92 + grow), H - H * 0.028,
-                      bowX + sd2 * W * 0.11, bowY + H * 0.055,
-                      bowX + sd2 * W * 0.018, tipY + H * 0.035);
-    ctx.closePath();
-  }
-  for (side = -1; side <= 1; side += 2) {
-    var hgSide = ctx.createLinearGradient(bowX, tipY, bowX + side * halfBase, H);
-    hgSide.addColorStop(0, '#f4f8fa'); hgSide.addColorStop(0.55, '#c9d6df');
-    hgSide.addColorStop(1, '#7e95a8');
-    var growS = 0.10 - 0.055 * clamp(side * rollB, 0, 1) + 0.05 * clamp(-side * rollB, 0, 1);
-    hullSidePath(side, growS); ctx.fillStyle = hgSide; ctx.fill();
-    /* 赤ストライプ（舷側の帯） */
-    ctx.save(); hullSidePath(side, growS); ctx.clip();
-    ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = Math.max(5, H * 0.020);
-    ctx.beginPath();
-    ctx.moveTo(bowX + side * W * 0.012, tipY + H * 0.030);
-    ctx.bezierCurveTo(bowX + side * W * 0.10, bowY + H * 0.045,
-                      bowX + side * halfBase * 0.92, H - H * 0.035,
-                      bowX + side * halfBase * 1.06, H + 30);
-    ctx.stroke();
-    ctx.restore();
-    /* 喫水の泡（船体と水の境） */
-    if (sp > 30) {
-      ctx.strokeStyle = st.foam + (0.5 * clamp(power, 0, 1)
-        * (1 + 0.7 * clamp(side * rollB, 0, 1))).toFixed(3) + ')';
-      ctx.lineWidth = 2.6 * (1 + 0.9 * clamp(side * rollB, 0, 1)); ctx.lineCap = 'round';
-      ctx.setLineDash([16, 11]); ctx.lineDashOffset = -t * (70 + sp * 0.4);
+    function poly(points, fill, stroke, lw) {
       ctx.beginPath();
-      ctx.moveTo(bowX + side * W * 0.03, tipY + H * 0.05);
-      ctx.bezierCurveTo(bowX + side * W * 0.13, bowY + H * 0.07,
-                        bowX + side * halfBase * 1.02, H - H * 0.02,
-                        bowX + side * halfBase * 1.12, H + 30);
+      points.forEach(function (q, i) { if (i) ctx.lineTo(q.x, q.y); else ctx.moveTo(q.x, q.y); });
+      ctx.closePath();
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 2; ctx.stroke(); }
+    }
+    function localJacobian(x, y, fn) {
+      var p0 = proj(x, y, 0), px = proj(x + 10, y, 0), py = proj(x, y + 10, 0);
+      ctx.save();
+      ctx.transform((px.x - p0.x) / 10, (px.y - p0.y) / 10,
+                    (py.x - p0.x) / 10, (py.y - p0.y) / 10, p0.x, p0.y);
+      ctx.translate(-x, -y);
+      fn();
+      ctx.restore();
+    }
+
+    /* スタートライン */
+    if (state.startLine) {
+      var sl = state.startLine;
+      for (var si = 0; si < 8; si++) {
+        var y0 = sl.y0 + (sl.y1 - sl.y0) / 8 * si, y1 = sl.y0 + (sl.y1 - sl.y0) / 8 * (si + 1);
+        poly([proj(sl.x, y0, 0), proj(sl.x + 24, y0, 0), proj(sl.x + 24, y1, 0), proj(sl.x, y1, 0)],
+             si % 2 ? 'rgba(20,26,34,0.85)' : 'rgba(255,255,255,0.9)');
+      }
+    }
+
+    /* 航跡: 粒子＋進行方向軸のV字（船首とのズレで横滑りが読める） */
+    var wake = state.wake || [], wi, wp2;
+    var wn = Math.min(wake.length, 120);
+    for (wi = wake.length - wn; wi < wake.length; wi++) {
+      wp2 = wake[wi]; if (!wp2) continue;
+      var life = clamp((wp2.l != null ? wp2.l : 1) / 1.4, 0, 1);
+      var qp = proj(wp2.x, wp2.y, 0), rr = (wp2.s || 10) * scale * qp.p;
+      ctx.fillStyle = st.foam + (0.10 * life).toFixed(3) + ')';
+      ellipse(ctx, qp.x, qp.y, rr * 1.25, rr * 0.8 * ky, 0); ctx.fill();
+      ctx.fillStyle = st.foam + (0.20 * life).toFixed(3) + ')';
+      ellipse(ctx, qp.x, qp.y, rr * 0.62, rr * 0.4 * ky, 0); ctx.fill();
+    }
+    var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
+    if (sp >= 26 && (boat.z || 0) <= 6) {
+      var ba = boat.a || 0, fx = Math.cos(ba), fy = Math.sin(ba), rx = -fy, ry = fx;
+      var va = Math.atan2(boat.vy || 0, boat.vx || 0);
+      var vfx = Math.cos(va), vfy = Math.sin(va), vrx = -vfy, vry = vfx;
+      var lat = (boat.vx || 0) * rx + (boat.vy || 0) * ry;
+      var power = clamp(sp / 300, 0, 1.25), churn = clamp(Math.abs(lat) / 130, 0, 1);
+      var attW = state.att || { roll: 0 };
+      var rollW = Math.sin((attW.roll || 0) * (state.reducedMotion ? 0.35 : 1));
+      var vLen = 86 + sp * 0.58, spread = 0.30 + churn * 0.16;
+      ctx.save(); ctx.lineCap = 'round';
+      for (var side = -1; side <= 1; side += 2) {
+        var downAmt = clamp(side * rollW, 0, 1), upAmt = clamp(-side * rollW, 0, 1);
+        var armLen = vLen * (1 - 0.22 * downAmt + 0.10 * upAmt);
+        var armSpread = spread * (1 + 0.55 * downAmt - 0.25 * upAmt);
+        var armAlpha = 1 + 0.55 * downAmt - 0.30 * upAmt;
+        var sxw = boat.x - fx * 30 + rx * side * 17, syw = boat.y - fy * 30 + ry * side * 17;
+        var exw = sxw - vfx * armLen + vrx * side * armLen * armSpread;
+        var eyw = syw - vfy * armLen + vry * side * armLen * armSpread;
+        var cwx = sxw - vfx * armLen * 0.45 + vrx * side * (14 + churn * 26);
+        var cwy = syw - vfy * armLen * 0.45 + vry * side * (14 + churn * 26);
+        var ps = proj(sxw, syw, 0), pc = proj(cwx, cwy, 0), pe = proj(exw, eyw, 0);
+        for (var k = 0; k < 3; k++) {
+          ctx.strokeStyle = st.foam + ((0.20 - k * 0.06) * power * armAlpha).toFixed(3) + ')';
+          ctx.lineWidth = Math.max(1, ((6 + churn * 8) - k * 1.8) * (1 + 0.35 * downAmt) * scale * ps.p);
+          ctx.setLineDash([30 - k * 6, 17 + k * 5]);
+          ctx.lineDashOffset = -t * (60 + sp * 0.35) + k * 13;
+          ctx.beginPath(); ctx.moveTo(ps.x, ps.y);
+          ctx.quadraticCurveTo(pc.x, pc.y, pe.x, pe.y); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+      }
+      ctx.restore();
+    }
+
+    /* ジャンプ台: 側面の厚み＋上面デッキ（東端が高い）＋チェッカーリップ */
+    var ramp = state.ramp;
+    if (ramp) {
+      var rw = ramp.w, rh = ramp.h;
+      var rx0 = ramp.x - rw / 2, rx1 = ramp.x + rw / 2;
+      var ry0 = ramp.y - rh / 2, ry1 = ramp.y + rh / 2;
+      function deckH(x) { return 4 + 30 * clamp((x - rx0) / rw, 0, 1); }
+      /* 影と泡輪 */
+      poly([proj(rx0 + 12, ry0 + 14, 0), proj(rx1 + 12, ry0 + 14, 0),
+            proj(rx1 + 12, ry1 + 14, 0), proj(rx0 + 12, ry1 + 14, 0)], 'rgba(2,30,55,0.30)');
+      /* 南側面（手前）と東側面 */
+      poly([proj(rx0, ry1, 0), proj(rx1, ry1, 0), proj(rx1, ry1, deckH(rx1)), proj(rx0, ry1, deckH(rx0))], '#b34a12');
+      poly([proj(rx1, ry0, 0), proj(rx1, ry1, 0), proj(rx1, ry1, deckH(rx1)), proj(rx1, ry0, deckH(rx1))], '#a8430f');
+      /* 上面（分割して高さ勾配を付ける） */
+      for (var seg = 0; seg < 6; seg++) {
+        var xa = rx0 + rw * seg / 6, xb = rx0 + rw * (seg + 1) / 6;
+        var shade = ['#454b53', '#4d545d', '#565e67', '#5f6771', '#6a727c', '#828c95'][seg];
+        poly([proj(xa, ry0, deckH(xa)), proj(xb, ry0, deckH(xb)),
+              proj(xb, ry1, deckH(xb)), proj(xa, ry1, deckH(xa))], shade);
+      }
+      /* 橙チューブ（南北の縁、上面に沿う太線） */
+      ctx.lineCap = 'round';
+      [ry0 + 10, ry1 - 10].forEach(function (ty) {
+        var pa = proj(rx0, ty, deckH(rx0)), pb2 = proj(rx1, ty, deckH(rx1));
+        ctx.strokeStyle = '#f26d21';
+        ctx.lineWidth = Math.max(3, 22 * scale * pa.p);
+        ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb2.x, pb2.y); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = Math.max(1.5, 6 * scale * pa.p);
+        ctx.beginPath(); ctx.moveTo(pa.x, pa.y - 4 * scale); ctx.lineTo(pb2.x, pb2.y - 4 * scale); ctx.stroke();
+      });
+      /* 黄シェブロン（上面） */
+      ctx.fillStyle = '#ffc61a';
+      for (var ch = 0; ch < 3; ch++) {
+        var ccx = ramp.x - rw * 0.26 + ch * rw * 0.26, cs2 = Math.min(30, rh * 0.16);
+        poly([proj(ccx - cs2 * 0.55, ramp.y - cs2, deckH(ccx)),
+              proj(ccx + cs2 * 0.6, ramp.y, deckH(ccx + cs2 * 0.6)),
+              proj(ccx - cs2 * 0.55, ramp.y + cs2, deckH(ccx)),
+              proj(ccx - cs2 * 0.1, ramp.y, deckH(ccx))], '#ffc61a');
+      }
+      /* 東端チェッカーリップ（上面帯） */
+      for (var li = 0; li < 8; li++) {
+        var ly0 = ry0 + rh * li / 8, ly1 = ry0 + rh * (li + 1) / 8;
+        poly([proj(rx1 - 22, ly0, deckH(rx1 - 22)), proj(rx1, ly0, deckH(rx1)),
+              proj(rx1, ly1, deckH(rx1)), proj(rx1 - 22, ly1, deckH(rx1 - 22))],
+             li % 2 ? '#17324a' : '#f4f8fa');
+      }
+    }
+
+    /* 次目標リング（地面に寝た金破線楕円） */
+    if (state.target) {
+      var tg = state.target, pulse = 0.5 + 0.5 * Math.sin(t * 3.4);
+      ctx.strokeStyle = 'rgba(255,214,110,' + (0.45 + 0.35 * pulse).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(2, 4 * scale);
+      ctx.setLineDash([16, 11]); ctx.lineDashOffset = -t * 30;
+      ctx.beginPath();
+      for (var ri = 0; ri <= 40; ri++) {
+        var ra = ri / 40 * TAU;
+        var rp = proj(tg.x + Math.cos(ra) * (tg.r || 90), tg.y + Math.sin(ra) * (tg.r || 90), 0);
+        if (ri) ctx.lineTo(rp.x, rp.y); else ctx.moveTo(rp.x, rp.y);
+      }
       ctx.stroke(); ctx.setLineDash([]);
     }
-  }
 
-  /* --- デッキ本体 --- */
-  function deckPath(inset) {
-    ctx.beginPath();
-    ctx.moveTo(bowX, tipY + inset);
-    ctx.bezierCurveTo(bowX - W * 0.085, bowY + H * 0.015,
-                      bowX - halfBase * 0.82, H - H * 0.055, bowX - halfBase, H + 30);
-    ctx.lineTo(bowX + halfBase, H + 30);
-    ctx.bezierCurveTo(bowX + halfBase * 0.82, H - H * 0.055,
-                      bowX + W * 0.085, bowY + H * 0.015, bowX, tipY + inset);
-    ctx.closePath();
-  }
-  var dg = ctx.createLinearGradient(bowX - halfBase, 0, bowX + halfBase, 0);
-  dg.addColorStop(0, '#93a9ba'); dg.addColorStop(0.22, '#dde7ee');
-  dg.addColorStop(0.5, '#ffffff'); dg.addColorStop(0.78, '#dde7ee');
-  dg.addColorStop(1, '#879cae');
-  deckPath(0); ctx.fillStyle = dg; ctx.fill();
-
-  ctx.save(); deckPath(0); ctx.clip();
-  ctx.translate(rollB * W * 0.012, 0);   // デッキ内容が倒れた側へ寄る
-  for (side = -1; side <= 1; side += 2) {                 // 両舷の落ち影
-    var shg = ctx.createLinearGradient(bowX + side * halfBase * 0.42, 0,
-                                       bowX + side * halfBase, 0);
-    shg.addColorStop(0, 'rgba(86,110,132,0)');
-    shg.addColorStop(1, 'rgba(64,90,114,0.46)');
-    ctx.fillStyle = shg;
-    ctx.fillRect(bowX + (side < 0 ? -halfBase : halfBase * 0.42), tipY,
-                 halfBase * 0.58, H - tipY);
-  }
-  var ridge = ctx.createLinearGradient(bowX - W * 0.045, 0, bowX + W * 0.045, 0);
-  ridge.addColorStop(0, 'rgba(255,255,255,0)');
-  ridge.addColorStop(0.5, 'rgba(255,255,255,0.55)');
-  ridge.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = ridge; ctx.fillRect(bowX - W * 0.045, tipY, W * 0.09, H - tipY);
-  if (key === 'sunset') {                                 // 夕日の暖色かぶり
-    ctx.fillStyle = 'rgba(255,160,100,0.10)';
-    ctx.fillRect(bowX - halfBase, tipY, halfBase * 2, H - tipY);
-  }
-  /* ノンスキッド（手前ほど粗く大きく＝遠近） */
-  ctx.fillStyle = 'rgba(116,136,156,0.32)';
-  for (i = 0; i < 64; i++) {
-    var ny = tipY + 12 + hash(i, 401) * (H - tipY - 18);
-    var spread = (ny - tipY) / (H - tipY) * halfBase * 0.78;
-    var nx = bowX + (hash(i, 409) - 0.5) * 2 * spread;
-    ctx.beginPath();
-    ctx.arc(nx, ny, 0.8 + (ny - tipY) / (H - tipY) * 1.5, 0, TAU); ctx.fill();
-  }
-  /* ハッチ（輪郭＋影＋ヒンジ＋ラッチ） */
-  var hx = W * (portrait ? 0.060 : 0.052), hx2 = W * (portrait ? 0.085 : 0.075);
-  var hy0 = bowY + H * 0.055, hy1 = H - H * 0.018;
-  ctx.fillStyle = 'rgba(90,112,132,0.18)';
-  ctx.beginPath();
-  ctx.moveTo(bowX - hx, hy0 + 3); ctx.lineTo(bowX + hx, hy0 + 3);
-  ctx.lineTo(bowX + hx2, hy1); ctx.lineTo(bowX - hx2, hy1);
-  ctx.closePath(); ctx.fill();
-  ctx.strokeStyle = 'rgba(96,120,142,0.65)'; ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(bowX - hx, hy0); ctx.lineTo(bowX + hx, hy0);
-  ctx.lineTo(bowX + hx2, hy1); ctx.lineTo(bowX - hx2, hy1);
-  ctx.closePath(); ctx.stroke();
-  ctx.fillStyle = '#8b99a6';
-  ctx.fillRect(bowX - hx * 0.62, hy0 - 2, hx * 0.34, 4);
-  ctx.fillRect(bowX + hx * 0.28, hy0 - 2, hx * 0.34, 4);
-  ellipse(ctx, bowX, hy0 + (hy1 - hy0) * 0.30, 5, 3.2, 0); ctx.fill();
-  ctx.restore();
-
-  /* ガンネル（縁の厚み＋上面ハイライト） */
-  for (side = -1; side <= 1; side += 2) {
-    ctx.beginPath();
-    ctx.moveTo(bowX, tipY + 1);
-    ctx.bezierCurveTo(bowX + side * W * 0.088, bowY + H * 0.018,
-                      bowX + side * halfBase * 0.84, H - H * 0.05,
-                      bowX + side * halfBase, H + 30);
-    ctx.strokeStyle = '#5d7182'; ctx.lineWidth = Math.max(6, H * 0.020);
-    ctx.lineCap = 'round'; ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(bowX + side * W * 0.008, tipY + H * 0.012);
-    ctx.bezierCurveTo(bowX + side * W * 0.096, bowY + H * 0.028,
-                      bowX + side * halfBase * 0.85, H - H * 0.045,
-                      bowX + side * halfBase * 0.99, H + 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.2; ctx.stroke();
-  }
-  /* クリート＋船首の目印＋航海灯（左舷=赤 / 右舷=緑） */
-  ctx.strokeStyle = '#7d8b96'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(bowX - 9, tipY + H * 0.045); ctx.lineTo(bowX + 9, tipY + H * 0.045);
-  ctx.stroke();
-  ctx.fillStyle = '#c62f3b';
-  ctx.beginPath(); ctx.arc(bowX, tipY + H * 0.02, 3.4, 0, TAU); ctx.fill();
-  [[-1, 'rgba(255,60,60,'], [1, 'rgba(40,230,140,']].forEach(function (nl) {
-    var lx = bowX + nl[0] * halfBase * 0.80, ly = H - H * 0.045;
-    ctx.fillStyle = nl[1] + '0.20)';
-    ellipse(ctx, lx, ly, 13, 6, 0); ctx.fill();
-    ctx.fillStyle = nl[1] + '0.95)';
-    ellipse(ctx, lx, ly, 4.6, 2.8, 0); ctx.fill();
-  });
-
-  /* 風防（下縁＋両端フレーム＋斜めの反射。中央は塞がない） */
-  var wg = ctx.createLinearGradient(0, H - H * 0.08, 0, H);
-  wg.addColorStop(0, 'rgba(165,222,246,0.26)');
-  wg.addColorStop(1, 'rgba(88,158,200,0.42)');
-  ctx.fillStyle = wg;
-  ctx.beginPath();
-  ctx.moveTo(bowX - halfBase * 1.06, H + 30);
-  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 30);
-  ctx.closePath(); ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(bowX - halfBase * 1.06, H + 30);
-  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 30);
-  ctx.closePath(); ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = W * 0.018;
-  for (i = 0; i < 2; i++) {
-    ctx.beginPath();
-    ctx.moveTo(bowX - halfBase * (0.55 - i * 0.5), H + 30);
-    ctx.lineTo(bowX - halfBase * (0.15 - i * 0.5), H - H * 0.13);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(240,252,255,0.85)'; ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(bowX - halfBase * 1.06, H + 30);
-  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 30);
-  ctx.stroke();
-  for (side = -1; side <= 1; side += 2) {                 // フレーム支柱
-    ctx.strokeStyle = '#2c3844'; ctx.lineWidth = Math.max(3, W * 0.005);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(bowX + side * halfBase * 1.04, H + 30);
-    ctx.quadraticCurveTo(bowX + side * halfBase * 0.99, H - H * 0.040,
-                         bowX + side * halfBase * 0.86, H - H * 0.068);
-    ctx.stroke();
-  }
-}
-
-/* ================================================================
- * ゴール着水しぶき置き換え（2254行 drawGoalSplashFP）
- * 水滴は速度方向に伸びた楕円、シートは縁が欠けた扇、霧を添える。
- * 上限120（reducedMotion 60）は既存踏襲。中央は塞がない・シェイクなし。
- * ================================================================ */
-function drawGoalSplashFP(ctx, W, H, state) {
-  var fx = goalFxOf(state); if (!fx) return;
-  var st = stageOf(state), age = fx.t, pw = goalPower(fx);
-  var portrait = H >= W;
-  var baseDX = W * (portrait ? 0.17 : 0.15);
-  var baseY = H * 0.87;
-  var side, i;
-
-  var su = goalEaseOut(age / 0.40);
-  var sheetFade = clamp(1 - age / 1.0, 0, 1);
-  if (sheetFade > 0) {
-    for (side = -1; side <= 1; side += 2) {
-      for (var layer = 0; layer < 3; layer++) {
-        var reachX = W * (0.20 + layer * 0.09) * su * pw;
-        var reachY = H * (portrait ? 0.30 : 0.44) * (1 - layer * 0.16) * su * pw;
-        var bx = W / 2 + side * baseDX;
-        ctx.fillStyle = st.foam
-          + ((0.17 - layer * 0.045) * sheetFade * (state.reducedMotion ? 0.6 : 1)).toFixed(3) + ')';
-        ctx.beginPath();
-        ctx.moveTo(bx, baseY);
-        /* 上縁を波打たせて「帆」ではなく水のシートに */
-        var steps = 5;
-        for (var k2 = 1; k2 <= steps; k2++) {
-          var u2 = k2 / steps;
-          var ex = bx + side * reachX * Math.sin(u2 * Math.PI * 0.62);
-          var ey = baseY - reachY * Math.sin(u2 * Math.PI * 0.72)
-                 + Math.sin(u2 * 9 + layer * 2.2) * H * 0.018 * su;
-          ctx.lineTo(ex, ey);
-        }
-        ctx.quadraticCurveTo(bx + side * reachX * 1.02, baseY - reachY * 0.18,
-                             bx + side * reachX * 0.66, baseY + H * 0.05);
-        ctx.quadraticCurveTo(bx + side * reachX * 0.28, baseY + H * 0.06, bx, baseY);
-        ctx.closePath(); ctx.fill();
+    /* ゴール水しぶき（両舷カーテン。高さは proj の h で持ち上げる） */
+    function goalSplash(front) {
+      var fx2 = goalFxOf(state); if (!fx2) return;
+      var total = state.reducedMotion ? 84 : GOAL_FX_CAPS.topDown;
+      var power2 = goalPower(fx2), u = clamp(fx2.t / 1.05, 0, 1);
+      var ga = fx2.a || 0, gfx = Math.cos(ga), gfy = Math.sin(ga), grx = -gfy, gry = gfx;
+      for (var i = 0; i < total; i++) {
+        var side2 = i % 2 ? 1 : -1;
+        if ((side2 > 0) !== front) continue;
+        var hsh = hash(i, 41), hsh2 = hash(i, 53);
+        var along = (hsh - 0.5) * 130 - u * 60;
+        var out = 30 + goalEaseOut(u) * (95 + hsh2 * 120) * power2;
+        var height = Math.sin(clamp(u * 1.15, 0, 1) * Math.PI) * (70 + hsh * 110) * power2;
+        var gx2 = fx2.x + gfx * along + grx * side2 * out;
+        var gy2 = fx2.y + gfy * along + gry * side2 * out;
+        var gp = proj(gx2, gy2, height);
+        var alpha = (1 - u * 0.75) * (0.5 + 0.5 * hsh2);
+        ctx.fillStyle = st.foam + alpha.toFixed(3) + ')';
+        var gr2 = (5 + hsh * 13) * scale * gp.p * (0.7 + u);
+        ellipse(ctx, gp.x, gp.y, gr2 * 0.7, gr2 * 1.5, side2 * 0.35); ctx.fill();
       }
-      /* 霧（根元の膨らみ） */
-      ctx.fillStyle = st.foam + (0.10 * sheetFade).toFixed(3) + ')';
-      ellipse(ctx, W / 2 + side * (baseDX + W * 0.10 * su), baseY - H * 0.10 * su,
-              W * 0.11 * su + 4, H * 0.09 * su + 3, side * -0.35);
-      ctx.fill();
+      if (!front) {   /* 泡リング */
+        ctx.strokeStyle = st.foam + (0.5 * (1 - u)).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(2, 5 * scale * (1 - u * 0.5));
+        ctx.beginPath();
+        for (var bi = 0; bi <= 36; bi++) {
+          var bang = bi / 36 * TAU, brad = 40 + goalEaseOut(u) * 150 * power2;
+          var bpp = proj(fx2.x + Math.cos(bang) * brad, fx2.y + Math.sin(bang) * brad, 0);
+          if (bi) ctx.lineTo(bpp.x, bpp.y); else ctx.moveTo(bpp.x, bpp.y);
+        }
+        ctx.stroke();
+      }
     }
+    goalSplash(false);
+
+    /* 立ち物は奥→手前ソート（ブイ＋船） */
+    var items = [];
+    var buoys = state.buoys || [];
+    for (var bi2 = 0; bi2 < buoys.length; bi2++) {
+      var bq2 = uvOf(buoys[bi2].x, buoys[bi2].y);
+      if (bq2.v < -1500 || bq2.v > 3200 || Math.abs(bq2.u) > uMax + 400) continue;
+      items.push({ k: 'buoy', b: buoys[bi2], v: bq2.v });
+    }
+    items.push({ k: 'boat', v: bq.v });
+    items.sort(function (a2, b2) { return b2.v - a2.v; });
+    items.forEach(function (it) {
+      if (it.k === 'buoy') {
+        var base = proj(it.b.x, it.b.y, 0);
+        if (base.y < horizonY - 46 * scale * base.p || base.y > H + 70 ||
+            base.x < -80 || base.x > W + 80) return;
+        var fade = clamp((base.y - horizonY + 26) / 40, 0.25, 1);
+        ctx.save(); ctx.globalAlpha = fade;
+        ctx.translate(base.x, base.y);
+        ctx.scale(scale * base.p, scale * base.p);
+        var clone = {}; for (var kk in it.b) clone[kk] = it.b[kk];
+        clone.x = 0; clone.y = 0;
+        drawBuoyTopDown(ctx, clone, state);
+        ctx.restore();
+      } else {
+        localJacobian(boat.x, boat.y, function () { drawBoatTopDown(ctx, boat, state); });
+      }
+    });
+    goalSplash(true);
+
+    /* 着水しぶき粒子 */
+    var splash = state.splash || [];
+    var sn = Math.min(splash.length, 160);
+    for (var spi = splash.length - sn; spi < splash.length; spi++) {
+      var spp = splash[spi]; if (!spp) continue;
+      var slife = clamp(spp.l != null ? spp.l : 0.6, 0, 1);
+      var sq = proj(spp.x, spp.y, 6);
+      ctx.fillStyle = st.foam + (0.85 * slife).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(sq.x, sq.y, (2 + (spp.s || 3) * slife) * scale * sq.p, 0, TAU); ctx.fill();
+    }
+    ctx.restore();   /* 海クリップ解除 */
+
+    /* 水平線の明線＋霞 */
+    var hz = ctx.createLinearGradient(0, horizonY - 10, 0, horizonY + 14);
+    hz.addColorStop(0, st.cloud + '0)'); hz.addColorStop(0.5, st.cloud + '0.35)');
+    hz.addColorStop(1, st.cloud + '0)');
+    ctx.fillStyle = hz; ctx.fillRect(0, horizonY - 10, W, 24);
+    ctx.fillStyle = st.crest + '0.55)'; ctx.fillRect(0, horizonY - 1, W, 2);
+
+    var co = Math.cos(cam.rotation), si = Math.sin(cam.rotation);
+    var sx = -cam.anchorX / cam.scale, sy = -cam.anchorY / cam.scale;
+    return {
+      camX: cam.cx + sx * co + sy * si,
+      camY: cam.cy - sx * si + sy * co,
+      cx: cam.cx, cy: cam.cy, scale: cam.scale, rotation: cam.rotation,
+      anchorX: cam.anchorX, anchorY: cam.anchorY, horizonY: horizonY,
+      project: function (x, y) { var q = proj(x, y, 0); return { x: q.x, y: q.y }; }
+    };
   }
-
-  var total = state.reducedMotion ? 60 : 120;
-  var rScale = clamp(Math.min(W, H) / 390, 0.8, 1.3);
-  for (i = 0; i < total; i++) {
-    side = (i % 2 === 0) ? -1 : 1;
-    var lt = age - hash(i, 503) * 0.09;
-    var life = 0.60 + hash(i, 509) * 0.55;
-    if (lt < 0 || lt > life) continue;
-    var vx = side * W * (0.16 + hash(i, 521) * 0.40) * pw;
-    var vy0 = -H * (0.55 + hash(i, 523) * 0.80) * pw;
-    var px = W / 2 + side * baseDX * (0.7 + hash(i, 527) * 0.6) + vx * lt;
-    var py = baseY + vy0 * lt + H * 0.78 * lt * lt;
-    if (px < -16 || px > W + 16 || py > H + 16) continue;
-    var vy = vy0 + H * 1.56 * lt;
-    var fade = Math.pow(1 - lt / life, 0.7);
-    var spd = Math.hypot(vx, vy);
-    ctx.fillStyle = st.foam + (0.92 * fade).toFixed(3) + ')';
-    ellipse(ctx, px, py,
-            (3.2 + hash(i, 529) * 7.5 + spd / Math.max(W, H) * 9) * rScale,
-            (1.8 + hash(i, 531) * 3.6) * rScale,
-            Math.atan2(vy, vx));
-    ctx.fill();
-  }
-}
-
-/* チェッカーリップ細め置き換え（既存 drawGoalLipFP）。
- * 至近で市松が壁にならないよう線幅上限26→15、位置はデッキ東端のまま。 */
-function drawGoalLipFP(ctx, ramp, state, cam) {
-  if (!ramp) return;
-  var x = ramp.x + ramp.w / 2 - 22;
-  var y0 = ramp.y - ramp.h / 2 + 26, y1 = ramp.y + ramp.h / 2 - 26;
-  var rows = 8, mid = project(cam, x, ramp.y, 33);
-  ctx.lineCap = 'butt';
-  ctx.lineWidth = clamp(10 * (mid ? mid.s : 0.4), 2, 15);
-  for (var r = 0; r < rows; r++) {
-    ctx.strokeStyle = (r % 2) ? 'rgba(18,24,32,0.92)' : 'rgba(255,255,255,0.95)';
-    groundLine(ctx, cam, x, y0 + (y1 - y0) * r / rows,
-               x, y0 + (y1 - y0) * (r + 1) / rows, 33, 33);
-  }
-}
-
-
-/* ===== 一人称広角レンズ（カメラ班）: 収録94/84°・弱い樽型圧縮・平滑ロール/ピッチ ===== */
-var fpCamState={roll:0,pitch:0,dip:0,init:false,air:false};
-function fpBarrelX(cam,d){var u=Math.tan(d);return cam.W/2+cam.focal*u/(1+(cam.k||0)*u*u);}
-function makeCam(W,H,state){
- var boat=state.boat||{},t=state.time||0,sp=Math.hypot(boat.vx||0,boat.vy||0),a=boat.a||0;
- var fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx,lat=(boat.vx||0)*rx+(boat.vy||0)*ry;
- var portrait=H>=W,cover=(portrait?84:94),center=(portrait?76:86);
- if(state.reducedMotion){cover-=6;center-=6;}
- var focal=(W/2)/Math.tan(center*Math.PI/360),u=Math.tan(cover*Math.PI/360);
- var k=Math.max(0,(focal*u/(W/2)-1)/(u*u));
- var lean=state.lean!=null?state.lean:clamp((state.roll||0)/0.28,-1,1);
- var air=(boat.z||0)>1;
- /* 姿勢 att 駆動: 水平線は船体より少なく傾ける（酔い対策＋相対ロールで傾きが見える） */
- var att=state.att||null, rmF=state.reducedMotion?0.35:1;
- var rollT,pitchT,bowRoll=0,sinkEye=0;
- if(att){
-  rollT=clamp(att.roll*(portrait?0.18:0.22),-(portrait?0.105:0.135),portrait?0.105:0.135)*rmF;
-  pitchT=clamp(att.pitch*0.55+clamp((boat.vz||0)/1400,-0.055,0.070),-0.075,0.085);
-  bowRoll=clamp(att.roll*0.38,-0.145,0.145)*rmF;
-  sinkEye=clamp(att.sink*0.42,-1,4.2)*rmF;
- }else{
-  rollT=clamp(lean*0.105-lat*0.00018,-(portrait?0.087:0.113),portrait?0.087:0.113);
-  if(air)rollT*=0.35; rollT*=rmF;
-  var trim=state.trim!=null?state.trim:clamp((state.pitch||0)/0.05,-1,1);
-  pitchT=clamp(trim*0.038+clamp((boat.vz||0)/1400,-0.055,0.070),-0.075,0.085);
- }
- if(state.reducedMotion)pitchT*=0.35;
- var dt=clamp(state.dt||1/60,0.001,0.05);
- if(!fpCamState.init||state.camReset){fpCamState.roll=rollT;fpCamState.pitch=pitchT;fpCamState.dip=0;fpCamState.init=true;}
- if(fpCamState.air&&!air&&!att)fpCamState.dip=-0.030;
- fpCamState.air=air; fpCamState.dip*=Math.exp(-dt/0.18);
- function smooth(cur,target,tau,maxRate){var n=cur+(target-cur)*(1-Math.exp(-dt/tau));
-   return cur+clamp(n-cur,-maxRate*dt,maxRate*dt);}
- fpCamState.roll=smooth(fpCamState.roll,rollT,Math.abs(rollT)>Math.abs(fpCamState.roll)?0.06:0.10,0.61);
- fpCamState.pitch=smooth(fpCamState.pitch,pitchT,0.09,0.44);
- var pitch=fpCamState.pitch+fpCamState.dip;
- var heave=Math.sin(t*1.9)*1.1*clamp(1-sp/380,0.25,1);
- var thr=state.throttle!=null?state.throttle:clamp(sp/320,0,1);
- return {x:boat.x||0,y:boat.y||0,a:a,fx:fx,fy:fy,rx:rx,ry:ry,W:W,H:H,
-  focal:focal,k:k,hfov:cover*Math.PI/180,portrait:portrait,
-  roll:fpCamState.roll,pitch:pitch,sp:sp,lat:lat,bowRoll:bowRoll,att:att,
-  horizon:clamp(H*(portrait?0.40:0.44)+pitch*focal,H*(portrait?0.34:0.36),H*(portrait?0.47:0.52)),
-  eye:44+(boat.z||0)*0.72+heave-clamp(thr,0,1)*1.5-sinkEye,sunD:null,sunX:null};
-}
-function proj(cam,c){var u=c.r/c.f;
- return {x:cam.W/2+cam.focal*u/(1+(cam.k||0)*u*u),
-  y:cam.horizon+((cam.eye-c.h)/c.f)*cam.focal,s:cam.focal/c.f,f:c.f,u:u};}
-function project(cam,x,y,h){var c=toCam(cam,x,y,h);if(c.f<NEAR)return null;
- if(Math.abs(Math.atan2(c.r,c.f))>(cam.hfov||1.64)/2+0.10)return null;return proj(cam,c);}
-function groundLine(ctx,cam,x1,y1,x2,y2,h1,h2){
- var A=toCam(cam,x1,y1,h1||0),B=toCam(cam,x2,y2,h2||0);
- if(A.f<NEAR&&B.f<NEAR)return false;
- if(A.f<NEAR||B.f<NEAR){var t=(NEAR-A.f)/(B.f-A.f);
-  var C={r:lerp(A.r,B.r,t),f:NEAR,h:lerp(A.h,B.h,t)};if(A.f<NEAR)A=C;else B=C;}
- var lim=Math.tan((cam.hfov||1.64)/2+0.10);
- if(Math.abs(A.r/A.f)>lim&&Math.abs(B.r/B.f)>lim&&Math.sign(A.r)===Math.sign(B.r))return false;
- var n=Math.min(16,Math.max(1,Math.ceil(Math.abs(B.f-A.f)/40)));
- ctx.beginPath();
- for(var i=0;i<=n;i++){var ff=lerp(A.f,B.f,i/n),rr=clamp(lerp(A.r,B.r,i/n),-lim*ff,lim*ff);
-  var p=proj(cam,{r:rr,f:ff,h:lerp(A.h,B.h,i/n)});
-  if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}
- ctx.stroke();return true;
-}
 
   /* ---------------- 公開 ---------------- */
   var api = {
     STAGES: STAGES,
     drawTopDown: drawTopDown,
-    drawFirstPerson: drawFirstPerson,
+    drawOblique: drawOblique,
     drawSeaTopDown: drawSeaTopDown,
     drawBoatTopDown: drawBoatTopDown,
     drawBuoyTopDown: drawBuoyTopDown,
     drawRampTopDown: drawRampTopDown,
     drawGoalSplashTopDown: drawGoalSplashTopDown,
-    drawGoalSplashFP: drawGoalSplashFP,
     drawWakeTopDown: drawWakeTopDown,
-    drawBowFirstPerson: drawBowFirstPerson,
     normalizeTopCamera: normalizeTopCamera,
     projectTop: projectTop
   };
@@ -5653,6 +4000,7 @@ buildBuoys();
 const boat={x:240,y:750,vx:0,vy:0,a:0,av:0,z:0,vz:0};
 let phys=BGPhysics.createPhysState();
 let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right'};
+function normalizeView(v){return v==='oblique'||v==='firstperson'?'oblique':'topdown'}
 let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
 let testInput=null;let bgmStage=0;let prevPortraitCam=null,leanSource='course',hintUsed={handle:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
 const wake=[],splash=[],keys={};
@@ -5660,7 +4008,7 @@ const STAGE_NUM={normal:1,emerald:2,sunset:3};
 function bestKey(){return 'boat-gymkhana-best-jump-'+settings.stage+'-'+settings.view}
 function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump-'+stage+'-'+view);return v>0?v:null}catch(e){return null}}
 function refreshBests(){const b={};for(const s of['normal','emerald','sunset'])b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view))}
-function reset(){window.__fpCamReset=true;if(window.BoatFPGuide)BoatFPGuide.reset();runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
+function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
  boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
  phys=BGPhysics.createPhysState();prevMonkeys=0;
  cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;
@@ -5669,18 +4017,18 @@ function reset(){window.__fpCamReset=true;if(window.BoatFPGuide)BoatFPGuide.rese
  cs.fullScale=BGPhysics.leanFullScale(W);
  prevPortraitCam=null;leanSource='course';BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
 function progressOf(){if(finished)return 3;if(cp<11)return 0;if(cp<16)return 1;return 2}
-function startGame(s){settings={stage:s.stage,view:s.view,leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
+function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
  reset();playing=true;BoatUI.show('hud');
  if(window.BoatMusic){BoatMusic.init();const n=STAGE_NUM[settings.stage];if(bgmStage!==n){bgmStage=n;BoatMusic.startStage(n)}}}
 document.addEventListener('boat-ui:start',e=>startGame(e.detail.settings||BoatUI.getSettings()));
 document.addEventListener('boat-ui:retry',()=>startGame(BoatUI.getSettings()));
 document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.getSettings())});
 document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
-document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=s0.view;refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=normalizeView(s0.view);refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
 try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
-document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=s.view;settings.stage=s.stage;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
-function isPortraitTop(){return innerHeight>=innerWidth&&settings.view==='topdown'}
+document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=normalizeView(s.view);settings.stage=s.stage;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
+function isPortraitHud(){return innerHeight>=innerWidth}
 let safeProbe=null;function safePx(){const ui=document.getElementById('bg-ui');
  if(!safeProbe){safeProbe=document.createElement('div');safeProbe.style.cssText='position:absolute;left:-9999px;top:0;height:1px;visibility:hidden;pointer-events:none';ui.appendChild(safeProbe)}
  const v=n=>{safeProbe.style.width='var('+n+')';return safeProbe.getBoundingClientRect().width||0};
@@ -5688,10 +4036,10 @@ let safeProbe=null;function safePx(){const ui=document.getElementById('bg-ui');
 function portraitGeom(){return window.BoatPortraitUI?BoatPortraitUI.portraitGeometry(innerWidth,innerHeight,safePx(),settings.leverSide):null}
 function handleLean(dx){const travel=Math.max(60,Math.min(84,innerWidth*0.175)),a=Math.abs(dx);if(a<=6)return 0;const n=Math.min(1,(a-6)/(travel-6));return Math.sign(dx)*Math.pow(n,1.25)}
 function worldScreenPos(x,y){return lastCam&&lastCam.project?lastCam.project(x,y):lastCam?{x:(x-lastCam.camX)*lastCam.scale,y:(y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2}}
-function boatScreenPos(){return settings.view==='firstperson'?{x:W/2,y:H*0.78}:worldScreenPos(boat.x,boat.y)}
+function boatScreenPos(){return worldScreenPos(boat.x,boat.y)}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(window.BoatMusic)BoatMusic.init();cs.fullScale=BGPhysics.leanFullScale(innerWidth);
- if(isPortraitTop()&&playing){const g=portraitGeom(),kind=BoatPortraitUI.classifyPointer(e.clientX,e.clientY,g);
+ if(isPortraitHud()&&playing){const g=portraitGeom(),kind=BoatPortraitUI.classifyPointer(e.clientX,e.clientY,g);
   if(kind==='lever'){BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY);hintUsed.lever=true}
   else if(kind==='handle'&&cs.leanPtr===null){leanSource='handle';hintUsed.handle=true;cs.leanPtr=e.pointerId;
    cs.originX=settings.leanOrigin==='center'?g.handle.cx:e.clientX;cs.originY=settings.leanOrigin==='center'?g.handle.cy:e.clientY;
@@ -5702,7 +4050,7 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCaptur
  if(e.clientX>=r.x-10&&e.clientX<=r.x+r.w+10&&e.clientY>=r.y-16&&e.clientY<=r.y+r.h+16)BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY);
  else{const b=boatScreenPos();if(BGPhysics.leanPointerDown(cs,e.pointerId,e.clientX,e.clientY,b.x,b.y))leanSource='course'}});
 cv.addEventListener('pointermove',e=>{
- if(isPortraitTop()&&playing){const g=portraitGeom();BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,g.lever.h);
+ if(isPortraitHud()&&playing){const g=portraitGeom();BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,g.lever.h);
   if(cs.leanPtr===e.pointerId&&leanSource==='handle')cs.leanTarget=handleLean(e.clientX-cs.originX);
   else BGPhysics.leanPointerMove(cs,e.pointerId,e.clientX,e.clientY);return}
  BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,BGPhysics.leverRect(innerWidth,innerHeight,settings.leverSide,safePx()).h);
@@ -5727,7 +4075,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;playing=false;const g=goalSnapshot;
  BoatUI.setResult({time:g.total,base:g.base,penalty:g.penalty,best:g.isBest?g.total:g.prev,isBest:g.isBest,
   stageLabel:{normal:'通常の海',emerald:'エメラルド南国',sunset:'夕焼けの海'}[g.stage],
-  viewLabel:g.view==='firstperson'?'一人称':'真上'});
+  viewLabel:g.view==='oblique'?'斜め上':'真上'});
  if(window.BoatMusic&&BoatMusic.jumpGoalResult)BoatMusic.jumpGoalResult();}
 function onLanded(){if(!finished)return;const id=runId;clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),400)}
 function finish(){if(finished)return;finished=true;const id=runId;
@@ -5791,43 +4139,52 @@ function draw(){
   reducedMotion:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),
   target:targetC&&!finished?{x:targetC.x,y:targetC.y,r:targetC.r||120}:null,
   world:WORLD,
-  dt:lastFrameDt||1/60,camReset:!!window.__fpCamReset,att:phys.att,roll:phys.att.roll,pitch:phys.att.pitch,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
+  dt:lastFrameDt||1/60,att:phys.att,roll:phys.att.roll,pitch:phys.att.pitch,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
  /* 結果表示中も同じ縦カメラを渡し続け、HUD→結果で船の大きさ/位置が跳ばない */
- if(isPortraitTop()&&(playing||finished)&&window.BoatPortraitUI){state.camera=BoatPortraitUI.portraitCamera(boat,finished?{x:boat.x+1000,y:boat.y}:targetC,W,H,prevPortraitCam,lastFrameDt||1/60);prevPortraitCam=state.camera}
- /* 一人称は結果表示中も同じ視点を続け、ゴール直後に真上へ跳ばない */
- let fpOut=null;if(settings.view==='firstperson'&&(playing||finished||window.__shotHud))fpOut=BoatGraphics.drawFirstPerson(ctx,W,H,state),window.__fpCamReset=false;
- else lastCam=BoatGraphics.drawTopDown(ctx,W,H,state)||lastCam;
- if(isPortraitTop()&&playing&&window.BoatPortraitUI&&lastCam){const g=portraitGeom();
+ if(isPortraitHud()&&(playing||finished)&&window.BoatPortraitUI){state.camera=BoatPortraitUI.portraitCamera(boat,finished?{x:boat.x+1000,y:boat.y}:targetC,W,H,prevPortraitCam,lastFrameDt||1/60);prevPortraitCam=state.camera}
+ lastCam=(settings.view==='oblique'?BoatGraphics.drawOblique(ctx,W,H,state)
+   :BoatGraphics.drawTopDown(ctx,W,H,state))||lastCam;
+ if(isPortraitHud()&&playing&&window.BoatPortraitUI&&lastCam){const g=portraitGeom();
   const bs=worldScreenPos(boat.x,boat.y);
   const ts=targetC&&!finished?worldScreenPos(targetC.x,targetC.y):null;
   BoatPortraitUI.setLean(cs.lean);if(BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36);BoatPortraitUI.setOrigin({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null,source:leanSource});
   BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs,ts);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);
-  BoatPortraitUI.setHint(!(hintUsed.handle&&hintUsed.lever));}
- if(settings.view==='firstperson'&&playing){ // minimap (small)
-  const mw=Math.min(150,W*.2),mh=mw*WORLD.h/WORLD.w,mx=12,my=64;
-  ctx.fillStyle='rgba(3,32,54,.55)';ctx.beginPath();
-  if(ctx.roundRect)ctx.roundRect(mx,my,mw,mh,10);else ctx.rect(mx,my,mw,mh);ctx.fill();
-  const sx=mw/WORLD.w,sy=mh/WORLD.h;
-  ctx.fillStyle='#e63946';for(const b of buoys){ctx.beginPath();ctx.arc(mx+b.x*sx,my+b.y*sy,2.2,0,7);ctx.fill()}
-  if(targetC&&!finished){ctx.strokeStyle='#ffd166';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(mx+targetC.x*sx,my+targetC.y*sy,6+Math.sin(simT*5)*1.5,0,7);ctx.stroke()}
-  ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(mx+boat.x*sx,my+boat.y*sy);ctx.lineTo(mx+boat.x*sx+Math.cos(boat.a)*9,my+boat.y*sy+Math.sin(boat.a)*9);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx+boat.x*sx,my+boat.y*sy,4.5,0,7);ctx.fill();
+  BoatPortraitUI.setHint(!finished&&!(hintUsed.handle&&hintUsed.lever));}
+ /* 横画面の次地点ガイド: 画面外・HUD下の目標だけ縁矢印＋距離 */
+ if(playing&&!finished&&targetC&&W>H){
+  const ts2=worldScreenPos(targetC.x,targetC.y),bs2=worldScreenPos(boat.x,boat.y);
+  const minX=settings.leverSide==='left'?118:64,maxX=settings.leverSide==='right'?W-118:W-64;
+  const minY=124,maxY=H-46;
+  if(ts2.x<minX||ts2.x>maxX||ts2.y<minY||ts2.y>maxY){
+   const ax=clamp(ts2.x,minX,maxX),ay=clamp(ts2.y,minY,maxY);
+   const ang=Math.atan2(ts2.y-bs2.y,ts2.x-bs2.x);
+   ctx.save();ctx.translate(ax,ay);
+   ctx.fillStyle='rgba(6,38,66,.88)';ctx.strokeStyle='rgba(201,162,75,.9)';ctx.lineWidth=2;
+   ctx.beginPath();ctx.arc(0,0,25,0,7);ctx.fill();ctx.stroke();
+   ctx.rotate(ang);ctx.fillStyle='#ffd23e';
+   ctx.beginPath();ctx.moveTo(15,0);ctx.lineTo(-7,-10);ctx.lineTo(-2,0);ctx.lineTo(-7,10);ctx.closePath();ctx.fill();
+   ctx.restore();
+   const distM=Math.max(1,Math.round(Math.hypot(targetC.x-boat.x,targetC.y-boat.y)*0.1));
+   ctx.save();ctx.font='900 15px system-ui,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   const label=distM+'m',tw=ctx.measureText(label).width+18;
+   const px=clamp(ax,tw/2+6,W-tw/2-6),py=clamp(ay+42,20,H-18);
+   ctx.fillStyle='rgba(6,38,66,.9)';ctx.strokeStyle='rgba(201,162,75,.75)';ctx.lineWidth=2;
+   ctx.beginPath();if(ctx.roundRect)ctx.roundRect(px-tw/2,py-13,tw,26,13);else ctx.rect(px-tw/2,py-13,tw,26);
+   ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.fillText(label,px,py+1);ctx.restore();
+  }
  }
- const guideTarget=cp>=16?{x:RAMP.x,y:RAMP.y,r:90,distX:RAMP.x+18,distY:RAMP.y,distR:0}:(c?Object.assign({},c):null);
- if(settings.view==='firstperson'&&window.BoatFPGuide){
-  BoatFPGuide.update({playing,finished,air,started,W,H,dt:lastFrameDt,boat,target:guideTarget,
-   kind:cp>=15?'goal':'cp',targetKey:cp,cam:fpOut?fpOut.cam:null,safe:safePx(),
-   leverSide:settings.leverSide,monkey:phys.phase==='sliding',penalty,
-   reducedMotion:state.reducedMotion});
- }else if(window.BoatFPGuide)BoatFPGuide.update(null);
 
 }
 let last=performance.now(),lastFrameDt=1/60;
 function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;lastFrameDt=dt;simT+=dt;if(goalFx&&location.hash!=='#shot'){goalFx.t+=dt;if(goalFx.t>1.6)goalFx=null}
  if(playing){step(dt/2);step(dt/2)}else if(window.BoatMusic)BoatMusic.setEngine({throttle:0,speed:0,steer:0,running:false,airborne:false});
  draw();requestAnimationFrame(frame)}
-{const s0=BoatUI.getSettings();settings={stage:s0.stage,view:s0.view,leanOrigin:s0.leanOrigin,leverSide:s0.leverSide};}reset();refreshBests();
-if(location.hash==='#shot'){const q=new URLSearchParams(location.search);settings.stage=q.get('stage')||'normal';
- settings.view=q.get('view')||'topdown';settings.leverSide=q.get('lever')||settings.leverSide;settings.leanOrigin=q.get('origin')||settings.leanOrigin;
+{const s0=BoatUI.getSettings();settings={stage:s0.stage,view:normalizeView(s0.view),leanOrigin:s0.leanOrigin,leverSide:s0.leverSide};}reset();refreshBests();
+if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
+ if(['normal','emerald','sunset'].includes(q.get('stage')))settings.stage=q.get('stage');
+ settings.view=normalizeView(q.get('view')||settings.view);
+ if(['left','right'].includes(q.get('lever')))settings.leverSide=q.get('lever');
+ if(['center','floating'].includes(q.get('origin')))settings.leanOrigin=q.get('origin');
  BoatUI.setSettings(settings);reset();
  if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'))}
  else{playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud');
