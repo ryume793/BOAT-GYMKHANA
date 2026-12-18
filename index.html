@@ -723,6 +723,140 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
  .bg-result-time{font-size:52px}
 }
 
+/* ============================================================
+   モード選択A カード型 (2026-12-18 提案A実装)
+   名前/BEST/解放条件はカード下帯（絵に被せない）。ロックは軽い
+   彩度落とし＋右上鍵バッジ。設定はラベル＋ピルの1行整理
+   （縦は2段＋スタート全幅、ゴーストは縦=設定行/横=右上）。
+   ゴール演出・結果画面は不変。
+   ============================================================ */
+.bg-screen--select{gap:8px;background:linear-gradient(180deg,#07304f 0%,#052741 55%,#041e36 100%)}
+.bg-screen--select::before{opacity:.07}
+.bg-select-main{gap:8px}
+.bg-mode-row{min-height:46px;gap:10px;align-items:center}
+.bg-mode-seg{flex:0 1 470px;height:46px;padding:4px}
+.bg-mode-seg button{font-size:19px;letter-spacing:.06em;white-space:nowrap}
+.bg-screen--select .bg-sound{margin-left:auto;flex:0 0 44px;width:44px;height:44px}
+.bg-cards{gap:12px}
+.bg-card{padding:0;border:3px solid rgba(255,255,255,.32);border-radius:18px;text-align:left;background:#04263c}
+.bg-card[aria-checked="true"]{border-color:var(--gold);border-width:3px;box-shadow:0 0 0 2px var(--gold),0 10px 24px rgba(0,0,0,.35)}
+.bg-card.is-locked{border-color:rgba(255,255,255,.22)}
+.bg-card-art{flex:1;min-height:0;overflow:hidden}
+.bg-card-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 57%;display:block;pointer-events:none}
+.bg-card.is-locked .bg-card-art{filter:none}
+.bg-card.is-locked .bg-card-art img{filter:saturate(.55) brightness(.82)}
+.bg-card .bg-check{top:10px;right:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center}
+.bg-card .bg-lock{top:10px;right:10px;left:auto;width:34px;height:34px;border-radius:50%;
+  background:rgba(10,30,52,.88);border:2px solid var(--gold);display:none;align-items:center;justify-content:center}
+.bg-card.is-locked .bg-lock{display:flex}
+.bg-card .bg-clear{top:10px;left:10px;padding:3px 10px;font-size:12.5px}
+.bg-card-foot{flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:0 16px;background:rgba(4,28,52,.97);white-space:nowrap}
+.bg-card-name{position:static;transform:none;min-width:0;padding:0;background:none;border-radius:0;
+  font-size:23px;font-weight:900;letter-spacing:.14em;line-height:1}
+.bg-card-best{padding:0;background:none;font-size:14px;font-weight:700;letter-spacing:.06em;color:#cfe6f7}
+.bg-card-best b{font-size:15px}
+.bg-card-unlock{display:none;font-size:14px;font-weight:700;letter-spacing:.04em;color:#cfe6f7}
+.bg-card.is-locked .bg-card-best{display:none}
+.bg-card.is-locked .bg-card-unlock{display:block}
+/* 設定行: 箱をやめラベル＋ピル */
+.bg-settings{gap:12px;padding:0;background:none;border:0;box-shadow:none;align-items:center}
+.bg-set-group{flex:0 0 auto;flex-direction:row;align-items:center;gap:7px}
+.bg-set-label{font-size:13.5px;font-weight:700;letter-spacing:.06em;color:#cfe6f5;padding:0;white-space:nowrap}
+.bg-seg{gap:6px}
+.bg-seg button{flex:0 0 auto;height:36px;padding:0 12px;border-radius:999px;
+  background:rgba(20,55,85,.92);border:1.5px solid rgba(255,255,255,.18);font-size:15px;letter-spacing:.03em}
+.bg-seg button[aria-checked="true"]{background:var(--gold);border-color:var(--gold);color:#17324a}
+.bg-ghost-chip{min-width:0;height:36px;padding:0 16px;font-size:15px;border-width:1.5px;white-space:nowrap}
+.bg-start{flex:0 0 190px;height:52px;margin-left:auto;font-size:21px}
+@media (orientation:landscape){
+  .bg-card-art img{object-position:50% 64%}
+  .bg-card-name{font-size:22px}
+  /* 横: ゴーストは右上（音ボタンの左）へ */
+  .bg-settings .bg-ghost-chip{position:absolute;top:var(--sat);right:calc(var(--sar) + 56px);
+    height:44px;padding:0 14px;font-size:16px;background:rgba(6,38,66,.55)}
+}
+@media (orientation:portrait){
+  .bg-mode-seg{flex:1 1 auto}
+  .bg-cards{flex-direction:column;gap:8px}
+  .bg-settings{flex-wrap:wrap;gap:10px 12px}
+  .bg-set-group{flex:1 1 44%}
+  .bg-set-group .bg-seg{flex:1}
+  .bg-set-group .bg-seg button{flex:1;padding:0 6px}
+  .bg-set-group:nth-child(3){flex:0 0 auto}
+  .bg-set-group:nth-child(3) .bg-seg{flex:0 0 auto}
+  .bg-set-group:nth-child(3) .bg-seg button{flex:0 0 46px}
+  .bg-settings .bg-ghost-chip{margin-left:auto;min-width:122px}
+  .bg-start{flex:1 1 100%;height:54px;margin-left:0;font-size:22px}
+}
+@media (orientation:landscape) and (max-height:360px){
+  .bg-mode-row{min-height:40px}.bg-mode-seg{height:40px}.bg-mode-seg button{font-size:17px}
+  .bg-screen--select .bg-sound{flex-basis:40px;width:40px;height:40px}
+  .bg-settings .bg-ghost-chip{height:40px}
+  .bg-card-foot{flex-basis:40px}.bg-card-name{font-size:20px}
+  .bg-seg button,.bg-ghost-chip{height:32px}
+  .bg-start{height:46px;flex-basis:170px}
+}
+
+/* ============================================================
+   モードA 破壊チェック修正 (2026-12-18 UI班)
+   1) 横幅763未満: 設定行の最小幅(約763px)でスタートが画面外へ出て、
+      右上ゴーストがモード切替に重なっていた → 762以下で圧縮し、
+      モード切替の右端をゴースト手前で止める。620以下はスタートを
+      設定行の2段目・全幅へ回す。
+   2) 短い縦(高さ700以下): フッター予約と設定行が縦を食い、カード
+      写真が潰れてバッジが下帯に被り、設定グループ同士も重なって
+      いた → 予約・下帯・バッジ・設定を圧縮し、写真の高さを確保。
+   3) 夕焼/南国の旧装飾(::before/::after)が写真の上に透けていた →
+      写真を装飾より上へ。画像欠落時は写真が消え、装飾＋グラデが
+      フォールバックとして見える。
+   844x390 / 390x844 には当たらない条件だけを使う。
+   ============================================================ */
+.bg-card-art{isolation:isolate}
+.bg-card-art img{z-index:1}
+.bg-card--emerald .bg-card-art::before,.bg-card--emerald .bg-card-art::after,
+.bg-card--sunset .bg-card-art::before,.bg-card--sunset .bg-card-art::after{z-index:0}
+@media (orientation:landscape) and (max-width:762px){
+  .bg-mode-seg{flex:1 1 auto;min-width:0;max-width:min(470px,calc(100% - 206px))}
+  .bg-mode-seg button{min-width:0;font-size:18px}
+  .bg-settings{gap:8px}
+  .bg-set-group{gap:5px;min-width:0}
+  .bg-set-label{font-size:12px}
+  .bg-seg{gap:5px}
+  .bg-seg button{padding:0 9px;font-size:14px}
+  .bg-start{flex:0 1 158px;min-width:126px;font-size:20px}
+  .bg-settings .bg-ghost-chip{width:118px;padding:0 6px;font-size:15px}
+}
+@media (orientation:landscape) and (max-width:620px){
+  .bg-mode-seg{max-width:calc(100% - 176px)}
+  .bg-mode-seg button{font-size:16px;letter-spacing:.02em}
+  .bg-settings{flex-wrap:wrap}
+  .bg-start{flex:1 1 100%;min-width:0;height:46px;margin-left:0}
+  .bg-settings .bg-ghost-chip{width:104px;font-size:14px}
+}
+@media (orientation:portrait) and (max-height:700px){
+  #bg-ui{--bg-footer-reserve:86px}
+  .bg-mode-row{min-height:42px}
+  .bg-mode-seg{height:42px}
+  .bg-mode-seg button{font-size:18px}
+  .bg-screen--select .bg-sound{flex-basis:40px;width:40px;height:40px}
+  .bg-cards{gap:7px}
+  .bg-card-foot{flex-basis:38px;padding:0 14px}
+  .bg-card-name{font-size:20px}
+  .bg-card-best{font-size:13px}.bg-card-best b{font-size:14px}
+  .bg-card-unlock{font-size:13px}
+  .bg-card .bg-check,.bg-card .bg-lock{top:6px;right:6px;width:28px;height:28px}
+  .bg-card .bg-clear{top:6px;left:6px;padding:2px 9px;font-size:11.5px}
+  .bg-settings{gap:8px 10px}
+  .bg-set-group{min-width:0;gap:5px}
+  .bg-set-label{font-size:12.5px}
+  .bg-seg button{height:34px;min-width:0;padding:0 4px;font-size:14px}
+  .bg-set-group .bg-seg button{padding:0 2px;font-size:13.5px}
+  .bg-set-group:nth-child(3) .bg-seg button{flex:0 0 36px}
+  .bg-settings .bg-ghost-chip{min-width:0;height:34px;padding:0 10px;font-size:14px}
+  .bg-start{height:48px;font-size:21px}
+}
+
 </style>
 
 <div id="bg-ui" data-screen="title" data-stage="normal" data-view="topdown" data-origin="center" data-lever="right">
@@ -822,7 +956,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
         </g>
       </svg>
       <img class="bg-title-photo" src="icon-512.png?v=20261218a" alt=""
-           width="512" height="512" decoding="async" draggable="false">
+           width="512" height="512" decoding="async" draggable="false" onerror="this.style.display='none'">
     </figure>
 
     <div class="bg-title-actions">
@@ -839,30 +973,26 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
           <button type="button" role="radio" aria-checked="true" data-setting="mode" data-value="gymkhana">ジムカーナ</button>
           <button type="button" role="radio" aria-checked="false" data-setting="mode" data-value="cruise">クルージング</button>
         </div>
-        <button type="button" class="bg-ghost-chip" data-bg-action="ghost" aria-pressed="true" aria-label="ゴースト表示"><span class="bg-ghost-label">ゴースト </span><span data-ghost-state>ON</span></button>
         <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
       </div>
       <div class="bg-cards" role="radiogroup" aria-label="ステージ">
         <button type="button" class="bg-card bg-card--normal" role="radio" aria-checked="true"
                 data-setting="stage" data-value="normal" style="--buoy:#e8382f">
-          <span class="bg-check">✓</span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true">🔒</span>
-          <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
-            <span class="bg-card-name">通常</span></span>
-          <span class="bg-card-best">BEST <b data-best="normal">--</b></span>
+          <span class="bg-card-art"><img src="stage-normal.webp?v=20261218b" alt="" draggable="false" onerror="this.style.display='none'"></span>
+          <span class="bg-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M4.5 12.5 10 18 19.5 6.5" fill="none" stroke="#17324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ffd23e" stroke-width="2.6"/><rect x="5" y="11" width="14" height="9" rx="2" fill="#ffd23e"/><circle cx="12" cy="15.5" r="1.8" fill="#17324a"/></svg></span>
+          <span class="bg-card-foot"><span class="bg-card-name">通常</span><span class="bg-card-best">BEST <b data-best="normal">--</b></span><span class="bg-card-unlock"></span></span>
         </button>
-        <button type="button" class="bg-card bg-card--emerald" role="radio" aria-checked="false"
+        <button type="button" class="bg-card bg-card--emerald is-locked" role="radio" aria-checked="false"
                 data-setting="stage" data-value="emerald" style="--buoy:#e8382f">
-          <span class="bg-check">✓</span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true">🔒</span>
-          <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
-            <span class="bg-card-name">南国</span></span>
-          <span class="bg-card-best">BEST <b data-best="emerald">--</b></span>
+          <span class="bg-card-art"><img src="stage-emerald.webp?v=20261218b" alt="" draggable="false" onerror="this.style.display='none'"></span>
+          <span class="bg-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M4.5 12.5 10 18 19.5 6.5" fill="none" stroke="#17324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ffd23e" stroke-width="2.6"/><rect x="5" y="11" width="14" height="9" rx="2" fill="#ffd23e"/><circle cx="12" cy="15.5" r="1.8" fill="#17324a"/></svg></span>
+          <span class="bg-card-foot"><span class="bg-card-name">南国</span><span class="bg-card-best">BEST <b data-best="emerald">--</b></span><span class="bg-card-unlock">通常クリアで解放</span></span>
         </button>
-        <button type="button" class="bg-card bg-card--sunset" role="radio" aria-checked="false"
+        <button type="button" class="bg-card bg-card--sunset is-locked" role="radio" aria-checked="false"
                 data-setting="stage" data-value="sunset" style="--buoy:#ffd23e">
-          <span class="bg-check">✓</span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true">🔒</span>
-          <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
-            <span class="bg-card-name">夕焼</span></span>
-          <span class="bg-card-best">BEST <b data-best="sunset">--</b></span>
+          <span class="bg-card-art"><img src="stage-sunset.webp?v=20261218b" alt="" draggable="false" onerror="this.style.display='none'"></span>
+          <span class="bg-check" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M4.5 12.5 10 18 19.5 6.5" fill="none" stroke="#17324a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M7 11V8a5 5 0 0 1 10 0v3" fill="none" stroke="#ffd23e" stroke-width="2.6"/><rect x="5" y="11" width="14" height="9" rx="2" fill="#ffd23e"/><circle cx="12" cy="15.5" r="1.8" fill="#17324a"/></svg></span>
+          <span class="bg-card-foot"><span class="bg-card-name">夕焼</span><span class="bg-card-best">BEST <b data-best="sunset">--</b></span><span class="bg-card-unlock">南国クリアで解放</span></span>
         </button>
       </div>
     </div>
@@ -871,30 +1001,25 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
       <div class="bg-set-group">
         <div class="bg-set-label">角度</div>
         <div class="bg-seg" role="radiogroup" aria-label="角度">
-          <button type="button" role="radio" aria-checked="true" data-setting="view" data-value="topdown">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L17 12 L14 21 L10 21 L7 12 Z" fill="currentColor" opacity=".9"/><circle cx="4" cy="6" r="2.2" fill="currentColor"/><circle cx="20" cy="15" r="2.2" fill="currentColor"/></svg>真上</button>
-          <button type="button" role="radio" aria-checked="false" data-setting="view" data-value="oblique">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="15" rx="9" ry="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 5 L15 12 L13.4 17 L10.6 17 L9 12 Z" fill="currentColor" opacity=".9"/></svg>斜め上</button>
+          <button type="button" role="radio" aria-checked="true" data-setting="view" data-value="topdown">真上</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="view" data-value="oblique">斜め上</button>
         </div>
       </div>
       <div class="bg-set-group">
         <div class="bg-set-label">起点</div>
         <div class="bg-seg" role="radiogroup" aria-label="操舵レバー起点">
-          <button type="button" role="radio" aria-checked="true" data-setting="origin" data-value="center">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>中心</button>
-          <button type="button" role="radio" aria-checked="false" data-setting="origin" data-value="floating">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="15" r="2" fill="currentColor"/><path d="M14 9 L21 3 M17.5 3 H21 V6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>浮動</button>
+          <button type="button" role="radio" aria-checked="true" data-setting="origin" data-value="center">中心</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="origin" data-value="floating">浮動</button>
         </div>
       </div>
       <div class="bg-set-group">
         <div class="bg-set-label">スロットル</div>
         <div class="bg-seg" role="radiogroup" aria-label="スロットル位置">
-          <button type="button" role="radio" aria-checked="false" data-setting="lever" data-value="left">
-            <svg width="16" height="22" viewBox="0 0 16 24" aria-hidden="true"><rect x="6" y="2" width="4" height="20" rx="2" fill="currentColor" opacity=".45"/><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>左</button>
-          <button type="button" role="radio" aria-checked="true" data-setting="lever" data-value="right">
-            <svg width="16" height="22" viewBox="0 0 16 24" aria-hidden="true"><rect x="6" y="2" width="4" height="20" rx="2" fill="currentColor" opacity=".45"/><circle cx="8" cy="8" r="5" fill="currentColor"/></svg>右</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="lever" data-value="left">左</button>
+          <button type="button" role="radio" aria-checked="true" data-setting="lever" data-value="right">右</button>
         </div>
       </div>
+      <button type="button" class="bg-ghost-chip" data-bg-action="ghost" aria-pressed="true" aria-label="ゴースト表示"><span class="bg-ghost-label">ゴースト </span><span data-ghost-state>ON</span></button>
       <button type="button" class="bg-start" data-bg-action="start">スタート ▶</button>
     </div>
     
@@ -1236,7 +1361,6 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
         card.classList.toggle('is-cleared',!!st.cleared);
         card.classList.toggle('is-new-unlock',!!st.isNew);
         card.setAttribute('aria-disabled',String(!!st.locked));
-        var best=card.querySelector('[data-best]');if(best&&st.locked)best.textContent=(k==='emerald'?'通常':'南国')+'クリアで解放';
       });
       if(stageStates[settings.stage]&&stageStates[settings.stage].locked){settings.stage='normal';applySettings();emit('boat-ui:settings',{settings:snapshot()})}
     },
