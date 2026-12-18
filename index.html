@@ -62,8 +62,19 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
 @keyframes bg-unlock-ring{0%,100%{box-shadow:0 0 0 0 rgba(255,210,62,0)}50%{box-shadow:0 0 0 7px rgba(255,210,62,.75)}}
 .bg-card.is-new-unlock{animation:bg-unlock-ring 1s ease-in-out 2}
 #bg-ui[data-mode="cruise"] .bg-card-best{opacity:.55}
-.bg-cruise-end{display:none;position:absolute;top:var(--sat);left:50%;transform:translateX(-50%);z-index:9;width:140px;height:48px;border-radius:999px;background:var(--navy);border:2px solid var(--brass);font-size:20px;font-weight:900;pointer-events:auto}
-#bg-ui[data-screen="hud"][data-mode="cruise"] .bg-cruise-end{display:block}
+/* 「港」ボタン: 両モード共通・上部HUDの空き。タイトルボタンは置かない。
+   横は進行と計器の間、縦は進行とミニマップの間。走行中は2段階タップで誤爆防止。 */
+.bg-port{display:none;position:absolute;top:calc(var(--sat) + 1px);left:calc(var(--sal) + 184px);z-index:9;
+ width:max(60px,min(76px,calc(50*var(--vw1,1dvw) - 129px - var(--sal) - 201px)));height:44px;
+ border-radius:999px;background:var(--navy);border:2px solid var(--brass);
+ font-size:23px;font-weight:900;letter-spacing:.1em;pointer-events:auto;overflow:hidden}
+#bg-ui[data-screen="hud"] .bg-port{display:block}
+.bg-port:active{transform:scale(.96)}
+.bg-port.is-armed{background:var(--gold);color:#17324a;border-color:#fff;font-size:19px;letter-spacing:0}
+.bg-port.is-armed::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;
+ background:#17324a;transform-origin:left;animation:bg-port-bar 3s linear forwards}
+@keyframes bg-port-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.bg-port.is-armed::after{animation:none}}
 #bg-ui[data-mode="cruise"] .bg-progress,#bg-ui[data-mode="cruise"] .bg-meter{display:none!important}
 .bg-btn-next{display:none;background:var(--gold)!important;color:#17324a!important}
 .bg-finish.has-unlock .bg-btn-next{display:block}
@@ -72,7 +83,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
  .bg-mode-row{min-height:52px;gap:8px;flex-wrap:wrap}.bg-mode-seg{flex:1 1 100%}.bg-mode-seg button{font-size:19px;letter-spacing:.04em;white-space:nowrap}
  .bg-screen--select .bg-sound{margin-left:auto}
  .bg-ghost-chip{min-width:132px;font-size:16px}
- .bg-cruise-end{left:20px;transform:none;width:130px}
+ .bg-port{top:calc(var(--sat) + 64px);left:calc(var(--sal) + 172px);width:max(60px,min(88px,calc(100*var(--vw1,1dvw) - var(--sar) - var(--sal) - 262px)))}
 }
 @media (prefers-reduced-motion:reduce){.bg-card.is-shake,.bg-card.is-new-unlock{animation:none}}
 </style>
@@ -406,7 +417,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
   100%{opacity:1;transform:translate(-50%,-50%) translateY(0) scale(1)}}
 @keyframes bg-finish-btns-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 /* フィニッシュ中: HUDは消し、操作系は薄く（実画面が主役） */
-#bg-ui.is-finishing .bg-meter,#bg-ui.is-finishing .bg-progress,#bg-ui.is-finishing .bg-hud-btns,
+#bg-ui.is-finishing .bg-meter,#bg-ui.is-finishing .bg-progress,#bg-ui.is-finishing .bg-hud-btns,#bg-ui.is-finishing .bg-port,
 #bg-ui.is-finishing .bgp-minimap,#bg-ui.is-finishing .bgp-arrow{opacity:0;pointer-events:none;transition:opacity .3s}
 #bg-ui.is-finishing .bg-steer-panel,#bg-ui.is-finishing .bg-lever,#bg-ui.is-finishing .bg-speed,
 #bg-ui.is-finishing .bgp-lean-boat{opacity:.18;transition:opacity .3s}
@@ -1092,7 +1103,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
       <span class="bg-meter-best"><small>BEST</small><b data-bg-best>--</b></span>
       <span class="bg-penalty" data-bg-penalty>+3秒</span>
     </div>
-    <button type="button" class="bg-cruise-end" data-bg-action="cruise-end">帰港</button>
+    <button type="button" class="bg-port" data-bg-action="port" aria-label="港へ戻る（ステージ選択）">港</button>
     <div class="bg-hud-btns">
       <button type="button" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
       <button type="button" data-bg-action="restart" aria-label="リスタート">↺</button>
@@ -1268,11 +1279,26 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
     });
   }
   var armTimer=0,armedDown=null,resultClickAt=0;
-  function show(name){if(name==='result'){root.dataset.screen='hud';root.classList.add('is-finishing','is-result')}else root.dataset.screen=name}
+  /* 「港」: 走行中(portConfirm)だけ2段階タップ。1回目で武装、3秒で自動解除。 */
+  var portConfirm=false,portArmedAt=0,portTimer=0,portDown=false;
+  function portBtn(){return root.querySelector('.bg-port')}
+  function disarmPort(){clearTimeout(portTimer);portTimer=0;portArmedAt=0;
+    var b=portBtn();if(b){b.classList.remove('is-armed');b.textContent='港';
+      b.setAttribute('aria-label','港へ戻る（ステージ選択）')}}
+  function armPort(){var b=portBtn();if(!b)return;disarmPort();
+    portArmedAt=performance.now();void b.offsetWidth;b.classList.add('is-armed');b.textContent='港へ？';
+    b.setAttribute('aria-label','もう一度押すと港へ戻る');
+    portTimer=setTimeout(disarmPort,3000)}
+  addEventListener('resize',disarmPort);
+  function show(name){disarmPort();if(name==='result'){root.dataset.screen='hud';root.classList.add('is-finishing','is-result')}else root.dataset.screen=name}
 
   root.addEventListener('pointerdown',function(ev){
     var b=ev.target.closest&&ev.target.closest('.bg-finish-btns button');
     armedDown=(b&&root.classList.contains('is-armed'))?b.dataset.bgAction:null;
+    var pb=ev.target.closest&&ev.target.closest('[data-bg-action]');
+    portDown=!!(pb&&pb.dataset.bgAction==='port');
+    if(pb&&pb.dataset.bgAction!=='port')disarmPort();
+    if(portDown)setTimeout(function(){portDown=false},400);
   },true);
   root.addEventListener('click',function(ev){
     var btn=ev.target.closest('[data-bg-action]');
@@ -1296,7 +1322,14 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
     else if(a==='stage'){if(emit('boat-ui:stage'))show('select')}
     else if(a==='restart'){emit('boat-ui:restart',{settings:snapshot()})}
     else if(a==='ghost'){settings.ghost=!settings.ghost;applySettings();emit('boat-ui:settings',{settings:snapshot()})}
-    else if(a==='cruise-end'){if(emit('boat-ui:cruise-end',{settings:snapshot()}))show('select')}
+    else if(a==='port'){
+      if(root.classList.contains('is-finishing')||root.classList.contains('is-result'))return;
+      if(ev.detail!==0&&!portDown)return; /* 落下クリックでは帰港しない */
+      portDown=false;
+      if(portConfirm&&!portArmedAt){armPort();return}
+      if(portArmedAt&&performance.now()-portArmedAt<250)return; /* 連打バウンス防止 */
+      disarmPort();resultClickAt=performance.now();
+      if(emit('boat-ui:port',{settings:snapshot()}))show('select')}
     else if(a==='next-stage'){if(emit('boat-ui:next-stage',{settings:snapshot()}))show('hud')}
     else if(a==='sound'){setSound(!soundOn);emit('boat-ui:sound',{on:soundOn})}
     else if(a==='copy-invite'){copyInvite(btn)}
@@ -1363,6 +1396,8 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
   }
   window.BoatUI={
     show:show,
+    setPortConfirm:function(v){portConfirm=!!v;if(!portConfirm)disarmPort()},
+    disarmPort:disarmPort,
     getSettings:snapshot,
     setSettings:function(s){
       s=s||{};
@@ -5956,7 +5991,7 @@ function reset(){applyCourse(settings.stage);runId++;finishAt=0;clearTimeout(res
  cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;RAMPS.forEach(r=>r._sounded=false);ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));clearScreenLock();
- prevPortraitCam=null;if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
+ prevPortraitCam=null;if(BoatUI.setPortConfirm)BoatUI.setPortConfirm(false);if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
 function progressOf(){return BGPhysics.progressSection(cp,finished)} /* 0スラローム/1ヘアピン/2 8の字/3ジャンプ/4完了 */
 function startGame(s){inputGuardUntil=performance.now()+250;settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever,mode:s.mode==='cruise'?'cruise':'gymkhana',ghost:s.ghost!==false};
  const pr=progressState();if(pr.states[settings.stage].locked)settings.stage='normal';
@@ -5967,7 +6002,7 @@ document.addEventListener('boat-ui:start',e=>startGame(e.detail.settings||BoatUI
 document.addEventListener('boat-ui:retry',()=>startGame(BoatUI.getSettings()));
 document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.getSettings())});
 document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();newUnlockStage=null;BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
-document.addEventListener('boat-ui:cruise-end',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];if(BoatMusic.returnPort)BoatMusic.returnPort(bgmStage);else BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:port',()=>{const wasCruise=settings.mode==='cruise';for(const k in keys)keys[k]=0;lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear();if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();reset();playing=false;refreshBests();newUnlockStage=null;BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];if(wasCruise&&BoatMusic.returnPort)BoatMusic.returnPort(bgmStage);else BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:next-stage',e=>{const s=Object.assign({},BoatUI.getSettings());if(goalSnapshot&&goalSnapshot.nextStage)s.stage=goalSnapshot.nextStage;s.mode='gymkhana';startGame(s)});
 document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=normalizeView(s0.view);applyCourse(settings.stage);refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
@@ -6000,7 +6035,7 @@ function refreshScreenLock(){const on=ctrlLockPtrs.size>0;
 function lockScreenFor(id){ctrlLockPtrs.add(id);refreshScreenLock()}
 function unlockScreenFor(id){if(ctrlLockPtrs.delete(id))refreshScreenLock()}
 function clearScreenLock(){if(ctrlLockPtrs.size){ctrlLockPtrs.clear();refreshScreenLock()}}
-cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();if(lostTimers.has(e.pointerId)){clearTimeout(lostTimers.get(e.pointerId));lostTimers.delete(e.pointerId)}try{cv.setPointerCapture(e.pointerId)}catch(_){}
+cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();if(BoatUI.disarmPort)BoatUI.disarmPort();if(lostTimers.has(e.pointerId)){clearTimeout(lostTimers.get(e.pointerId));lostTimers.delete(e.pointerId)}try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(window.BoatMusic)BoatMusic.init();
  if(!playing||finished||performance.now()<inputGuardUntil)return;
  const rects=controlRectsNow();
@@ -6062,7 +6097,7 @@ function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;
   viewLabel:g.view==='oblique'?'斜め上':'真上',unlockedLabel:g.unlockedLabel||null,nextLabel:g.nextLabel||null});
  if(window.BoatMusic&&BoatMusic.jumpGoalResult)BoatMusic.jumpGoalResult();}
 function onLanded(){/* 結果表示は固定タイムライン(finish+1.25s)。着水音のみ現行どおり */}
-function finish(){if(finished||settings.mode!=='gymkhana'||location.hash==='#shot')return;finished=true;clearScreenLock();const id=runId;
+function finish(){if(finished||settings.mode!=='gymkhana'||location.hash==='#shot')return;finished=true;clearScreenLock();if(BoatUI.setPortConfirm)BoatUI.setPortConfirm(false);if(BoatUI.disarmPort)BoatUI.disarmPort();const id=runId;
  const base=elapsed,pen=penalty,total=base+pen,prev=getBest(settings.stage,settings.view);
  const isBest=!prev||total<prev;
  const pr=progressState(),wasCleared=!!pr.cleared[settings.stage];
@@ -6081,7 +6116,7 @@ function step(dt){
  BGPhysics.keyInput(cs,keys);
  const ctl=testInput?testInput:(playing?BGPhysics.updateControls(cs,dt):{lean:0,throttle:0});
  const input=finished?{lean:0,throttle:0}:ctl;
- if(settings.mode==='gymkhana'&&playing&&!started&&input.throttle!==0)started=true;
+ if(settings.mode==='gymkhana'&&playing&&!started&&input.throttle!==0){started=true;if(BoatUI.setPortConfirm)BoatUI.setPortConfirm(true)}
  if(settings.mode==='gymkhana'&&started&&!finished)elapsed+=dt;
  const fx=Math.cos(boat.a),fy=Math.sin(boat.a);
  phys.holdSpeed=finished;
