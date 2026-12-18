@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   画面遷移: BoatUI.show('title'|'select'|'hud'|'result')
   設定取得: BoatUI.getSettings() -> {stage, view, origin, lever, leanOrigin, leverSide}
             stage: normal|emerald|sunset（描画班と同名）/ view: topdown|oblique（旧firstpersonはobliqueへ移行）
-            origin=leanOrigin: center（レバー中心）|floating（触点） / lever=leverSide: left|right
+            origin=leanOrigin: center（中心）|floating（触点） / lever=leverSide: left|right
             （localStorage: boat-gymkhana-ui と操作班の boat-gymkhana-controls 両方へ保存）
   イベント（#bg-uiから bubbles。preventDefault()で既定の画面遷移を止められる）:
     boat-ui:title-tap / boat-ui:start / boat-ui:retry / boat-ui:stage
@@ -38,6 +38,41 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
             BoatUI.setLever(-1..1) / setSteer(-1..1)（操舵ノブ位置・ハンドル連動回転）
             BoatUI.setPlayCount(人数)（遊んだ人数カウンタ側から入れる）
 -->
+<style>
+/* mode/ghost/cruise */
+.bg-mode-row{display:flex;align-items:stretch;gap:10px;min-height:48px}
+.bg-mode-seg{flex:1;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(6,38,66,.88);border:2px solid rgba(201,162,75,.65)}
+.bg-mode-seg button{flex:1;border-radius:999px;border:0;background:transparent;font-size:20px;font-weight:900;letter-spacing:.08em}
+.bg-mode-seg button[aria-checked="true"]{background:var(--gold);color:#17324a}
+.bg-ghost-chip{min-width:148px;border-radius:999px;background:rgba(6,38,66,.88);border:2px solid rgba(201,162,75,.8);color:var(--gold);font-size:17px;font-weight:900}
+.bg-ghost-chip[aria-pressed="false"]{color:rgba(255,255,255,.62);border-color:rgba(255,255,255,.3)}
+.bg-ghost-chip.is-unavailable{opacity:.38;pointer-events:none}
+.bg-screen--select .bg-sound{position:static;flex:0 0 44px;width:44px;height:44px;align-self:center}
+.bg-card .bg-clear{position:absolute;top:8px;left:8px;z-index:3;display:none;padding:4px 12px;border-radius:999px;background:#37d67a;color:#06351a;font-size:14px;font-weight:900}
+.bg-card.is-cleared .bg-clear{display:block}
+.bg-card .bg-lock{position:absolute;top:8px;left:8px;z-index:3;display:none;font-size:36px;line-height:1;text-shadow:0 3px 12px rgba(0,0,0,.6)}
+.bg-card.is-locked .bg-lock{display:block}.bg-card.is-locked .bg-card-art{filter:saturate(.25) brightness(.55)}
+.bg-card.is-locked{border-color:rgba(255,255,255,.16)}
+@keyframes bg-shake{0%,100%{transform:none}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bg-card.is-shake{animation:bg-shake .25s ease-in-out}
+@keyframes bg-unlock-ring{0%,100%{box-shadow:0 0 0 0 rgba(255,210,62,0)}50%{box-shadow:0 0 0 7px rgba(255,210,62,.75)}}
+.bg-card.is-new-unlock{animation:bg-unlock-ring 1s ease-in-out 2}
+#bg-ui[data-mode="cruise"] .bg-card-best{opacity:.55}
+.bg-cruise-end{display:none;position:absolute;top:var(--sat);left:50%;transform:translateX(-50%);z-index:9;width:140px;height:48px;border-radius:999px;background:var(--navy);border:2px solid var(--brass);font-size:20px;font-weight:900;pointer-events:auto}
+#bg-ui[data-screen="hud"][data-mode="cruise"] .bg-cruise-end{display:block}
+#bg-ui[data-mode="cruise"] .bg-progress,#bg-ui[data-mode="cruise"] .bg-meter{display:none!important}
+.bg-result-unlock{display:none;margin-top:8px;color:var(--gold);font-size:22px;font-weight:900;letter-spacing:.08em}
+.bg-result-panel.has-unlock .bg-result-unlock{display:block}
+.bg-btn-next{display:none;background:var(--gold)!important;color:#17324a!important}
+.bg-result-panel.has-unlock ~ .bg-result-btns .bg-btn-next{display:block}
+@media (orientation:portrait){
+ .bg-mode-row{min-height:52px;gap:8px;flex-wrap:wrap}.bg-mode-seg{flex:1 1 100%}.bg-mode-seg button{font-size:19px;letter-spacing:.04em;white-space:nowrap}
+ .bg-screen--select .bg-sound{margin-left:auto}
+ .bg-ghost-chip{min-width:132px;font-size:16px}
+ .bg-cruise-end{left:20px;transform:none;width:130px}
+}
+@media (prefers-reduced-motion:reduce){.bg-card.is-shake,.bg-card.is-new-unlock{animation:none}}
+</style>
 <style>
 #bg-ui,#bg-ui *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 #bg-ui{
@@ -795,25 +830,32 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   <!-- ステージ選択＋視点＋操作設定 -->
   <section class="bg-screen bg-screen--select bg-sea" aria-label="ステージ選択">
     <div class="bg-select-main">
-      <div class="bg-select-head">ステージ</div>
+      <div class="bg-mode-row">
+        <div class="bg-mode-seg" role="radiogroup" aria-label="モード">
+          <button type="button" role="radio" aria-checked="true" data-setting="mode" data-value="gymkhana">ジムカーナ</button>
+          <button type="button" role="radio" aria-checked="false" data-setting="mode" data-value="cruise">クルージング</button>
+        </div>
+        <button type="button" class="bg-ghost-chip" data-bg-action="ghost" aria-pressed="true" aria-label="ゴースト表示"><span class="bg-ghost-label">ゴースト </span><span data-ghost-state>ON</span></button>
+        <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+      </div>
       <div class="bg-cards" role="radiogroup" aria-label="ステージ">
         <button type="button" class="bg-card bg-card--normal" role="radio" aria-checked="true"
                 data-setting="stage" data-value="normal" style="--buoy:#e8382f">
-          <span class="bg-check">✓</span>
+          <span class="bg-check">✓</span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true">🔒</span>
           <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
             <span class="bg-card-name">通常</span></span>
           <span class="bg-card-best">BEST <b data-best="normal">--</b></span>
         </button>
         <button type="button" class="bg-card bg-card--emerald" role="radio" aria-checked="false"
                 data-setting="stage" data-value="emerald" style="--buoy:#e8382f">
-          <span class="bg-check">✓</span>
+          <span class="bg-check">✓</span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true">🔒</span>
           <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
             <span class="bg-card-name">南国</span></span>
           <span class="bg-card-best">BEST <b data-best="emerald">--</b></span>
         </button>
         <button type="button" class="bg-card bg-card--sunset" role="radio" aria-checked="false"
                 data-setting="stage" data-value="sunset" style="--buoy:#ffd23e">
-          <span class="bg-check">✓</span>
+          <span class="bg-check">✓</span><span class="bg-clear">✓ クリア</span><span class="bg-lock" aria-hidden="true">🔒</span>
           <span class="bg-card-art"><svg viewBox="0 0 180 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><use href="#bg-course-art"/></svg>
             <span class="bg-card-name">夕焼</span></span>
           <span class="bg-card-best">BEST <b data-best="sunset">--</b></span>
@@ -835,7 +877,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
         <div class="bg-set-label">起点</div>
         <div class="bg-seg" role="radiogroup" aria-label="操舵レバー起点">
           <button type="button" role="radio" aria-checked="true" data-setting="origin" data-value="center">
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>レバー中心</button>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-dasharray="3.5 3"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/></svg>中心</button>
           <button type="button" role="radio" aria-checked="false" data-setting="origin" data-value="floating">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="8" cy="15" r="2" fill="currentColor"/><path d="M14 9 L21 3 M17.5 3 H21 V6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>浮動</button>
         </div>
@@ -851,7 +893,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       </div>
       <button type="button" class="bg-start" data-bg-action="start">スタート ▶</button>
     </div>
-    <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+    
   </section>
 
   <!-- HUD：計器1個＋進行アイコン -->
@@ -869,6 +911,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <span class="bg-meter-best"><small>BEST</small><b data-bg-best>--</b></span>
       <span class="bg-penalty" data-bg-penalty>+3秒</span>
     </div>
+    <button type="button" class="bg-cruise-end" data-bg-action="cruise-end">帰港</button>
     <div class="bg-goal-flash" data-bg-goal-flash aria-hidden="true">ゴール！</div>
     <div class="bg-hud-btns">
       <button type="button" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
@@ -923,6 +966,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
         <polyline points="75,346 47,314 103,287 47,260 103,233 103,165 88,150 73,165 73,220 58,235 43,220 43,160 43,105 75,88 107,105 75,122 43,105 75,93 75,69"
           fill="none" stroke="rgba(255,255,255,.45)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
         <circle data-bgp-mm-target cx="47" cy="314" r="11" fill="none" stroke="#ffd23e" stroke-width="4"/>
+        <circle data-bgp-mm-ghost cx="75" cy="346" r="5" fill="rgba(190,235,255,.55)" style="display:none"/>
         <circle data-bgp-mm-boat cx="75" cy="346" r="7" fill="#fff" stroke="#17324a" stroke-width="2.5"/>
         <path d="M75 69 V42" stroke="#ffd23e" stroke-width="4" stroke-linecap="round"/><path d="M75 42 L96 49 L75 56 Z" fill="#ffd23e"/>
       </svg>
@@ -958,10 +1002,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
         <div class="bg-result-goal">ゴール！</div>
         <div class="bg-result-time" data-bg-result-time>24.10</div>
         <div class="bg-result-break" data-bg-result-break>21.10 ＋ 3</div>
+        <div class="bg-result-unlock" data-bg-result-unlock></div>
         <div class="bg-result-meta"><span data-bg-result-meta>通常・真上</span>　BEST <span data-bg-result-best>24.10</span></div>
       </div>
       <div class="bg-result-btns">
         <button type="button" class="bg-btn-retry" data-bg-action="retry">↺ もう一度</button>
+        <button type="button" class="bg-btn-next" data-bg-action="next-stage">次へ ▶</button>
         <button type="button" class="bg-btn-stage" data-bg-action="stage">ステージ</button>
       </div>
     </div>
@@ -998,11 +1044,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   root.dataset.bgReady='1';
   var $=function(s){return root.querySelector(s)};
   var $$=function(s){return Array.prototype.slice.call(root.querySelectorAll(s))};
-  var settings={stage:'normal',view:'topdown',origin:'center',lever:'right'};
+  var settings={stage:'normal',view:'topdown',origin:'center',lever:'right',mode:'gymkhana',ghost:true};
+  var stageStates={normal:{cleared:false,locked:false},emerald:{cleared:false,locked:true},sunset:{cleared:false,locked:true}},ghostAvailable=false;
   function normalizeView(v){return v==='oblique'||v==='firstperson'?'oblique':'topdown'}
   try{
     var saved=JSON.parse(localStorage.getItem('boat-gymkhana-ui')||'{}');
-    var VALID={stage:['normal','emerald','sunset'],view:['topdown','oblique'],origin:['center','floating'],lever:['left','right']};
+    var VALID={stage:['normal','emerald','sunset'],view:['topdown','oblique'],origin:['center','floating'],lever:['left','right'],mode:['gymkhana','cruise'],ghost:[true,false]};
     if(saved.view)saved.view=normalizeView(saved.view);
     Object.keys(settings).forEach(function(k){if(VALID[k].indexOf(saved[k])>=0)settings[k]=saved[k]});
     var ctl=JSON.parse(localStorage.getItem('boat-gymkhana-controls')||'{}');
@@ -1010,7 +1057,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     if(!saved.lever&&VALID.lever.indexOf(ctl.leverSide)>=0)settings.lever=ctl.leverSide;
   }catch(e){}
   function snapshot(){
-    return {stage:settings.stage,view:settings.view,origin:settings.origin,lever:settings.lever,
+    return {stage:settings.stage,view:settings.view,origin:settings.origin,lever:settings.lever,mode:settings.mode,ghost:settings.ghost,
             leanOrigin:settings.origin,leverSide:settings.lever};
   }
   function fmt(v){
@@ -1023,7 +1070,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   }
   function applySettings(){
     root.dataset.stage=settings.stage;root.dataset.view=settings.view;
-    root.dataset.origin=settings.origin;root.dataset.lever=settings.lever;
+    root.dataset.origin=settings.origin;root.dataset.lever=settings.lever;root.dataset.mode=settings.mode;
+    var gc=$('[data-bg-action="ghost"]');if(gc){gc.setAttribute('aria-pressed',String(!!settings.ghost));$('[data-ghost-state]').textContent=settings.ghost?'ON':'OFF';gc.classList.toggle('is-unavailable',settings.mode==='cruise'||!ghostAvailable)}
+    var stBtn=$('[data-bg-action="start"]');if(stBtn)stBtn.textContent=settings.mode==='cruise'?'出航 ▶':'スタート ▶';
     $$('[data-setting]').forEach(function(b){
       b.setAttribute('aria-checked',String(settings[b.dataset.setting]===b.dataset.value));
     });
@@ -1035,6 +1084,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   }
   $$('[data-setting]').forEach(function(b){
     b.addEventListener('click',function(){
+      if(b.dataset.setting==='stage'&&stageStates[b.dataset.value]&&stageStates[b.dataset.value].locked){b.classList.remove('is-shake');void b.offsetWidth;b.classList.add('is-shake');return}
       settings[b.dataset.setting]=b.dataset.setting==='view'?normalizeView(b.dataset.value):b.dataset.value;applySettings();
       emit('boat-ui:settings',{settings:snapshot()});
     });
@@ -1063,6 +1113,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     else if(a==='retry'){if(emit('boat-ui:retry',{settings:snapshot()}))show('hud')}
     else if(a==='stage'){if(emit('boat-ui:stage'))show('select')}
     else if(a==='restart'){emit('boat-ui:restart',{settings:snapshot()})}
+    else if(a==='ghost'){settings.ghost=!settings.ghost;applySettings();emit('boat-ui:settings',{settings:snapshot()})}
+    else if(a==='cruise-end'){if(emit('boat-ui:cruise-end',{settings:snapshot()}))show('select')}
+    else if(a==='next-stage'){if(emit('boat-ui:next-stage',{settings:snapshot()}))show('hud')}
     else if(a==='sound'){setSound(!soundOn);emit('boat-ui:sound',{on:soundOn})}
     else if(a==='copy-invite'){copyInvite(btn)}
   });
@@ -1118,6 +1171,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       var org=s.origin||s.leanOrigin,lev=s.lever||s.leverSide;
       if(['center','floating'].indexOf(org)>=0)settings.origin=org;
       if(['left','right'].indexOf(lev)>=0)settings.lever=lev;
+      if(['gymkhana','cruise'].indexOf(s.mode)>=0)settings.mode=s.mode;
+      if(typeof s.ghost==='boolean')settings.ghost=s.ghost;
       applySettings();
     },
     setSound:setSound,
@@ -1169,6 +1224,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     setPlayCount:function(n){
       $('#bg-play-count').textContent=(n==null||!isFinite(+n))?'—':(+n).toLocaleString('ja-JP');
     },
+    setStageStates:function(map){
+      stageStates=map||stageStates;
+      ['normal','emerald','sunset'].forEach(function(k){
+        var card=root.querySelector('[data-setting="stage"][data-value="'+k+'"]');if(!card)return;
+        var st=stageStates[k]||{};card.classList.toggle('is-locked',!!st.locked);
+        card.classList.toggle('is-cleared',!!st.cleared);
+        card.classList.toggle('is-new-unlock',!!st.isNew);
+        card.setAttribute('aria-disabled',String(!!st.locked));
+        var best=card.querySelector('[data-best]');if(best&&st.locked)best.textContent=(k==='emerald'?'通常':'南国')+'クリアで解放';
+      });
+      if(stageStates[settings.stage]&&stageStates[settings.stage].locked){settings.stage='normal';applySettings();emit('boat-ui:settings',{settings:snapshot()})}
+    },
+    setGhostAvailable:function(v){ghostAvailable=!!v;applySettings()},
     setResult:function(r){
       r=r||{};
       $('[data-bg-result-time]').textContent=fmt(r.time);
@@ -1179,6 +1247,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
         $('[data-bg-result-meta]').textContent=[r.stageLabel,r.viewLabel].filter(Boolean).join('・');
       }
       $('[data-bg-result-panel]').classList.toggle('is-best',!!r.isBest);
+      var un=$('[data-bg-result-unlock]'),panel=$('[data-bg-result-panel]');
+      if(un)un.textContent=r.unlockedLabel?r.unlockedLabel+' 解放！':'';
+      if(panel)panel.classList.toggle('has-unlock',!!r.unlockedLabel);
+      var nb=$('[data-bg-action="next-stage"]');if(nb&&r.nextLabel)nb.textContent=r.nextLabel+'へ ▶';
       show('result');
     }
   };
@@ -1331,9 +1403,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     api.setAttitude = function (v) { // att.roll/0.36。デッキ小船の傾き
       if (ui) ui.style.setProperty('--bgp-att', clamp(+v || 0, -1, 1));
     };
-    api.setMinimap = function (boatW, targetW, boatS, targetS) { // ワールド座標＋船/目標の画面座標
+    api.setMinimap = function (boatW, targetW, boatS, targetS, ghostW) { // ワールド座標＋船/目標の画面座標
       var mm = q('[data-bgp-minimap]'); if (!mm) return;
-      var b = q('[data-bgp-mm-boat]'), t = q('[data-bgp-mm-target]');
+      var b = q('[data-bgp-mm-boat]'), t = q('[data-bgp-mm-target]'), gh=q('[data-bgp-mm-ghost]');
+      if(gh){if(ghostW){var gp=minimapPoint(ghostW);gh.setAttribute('cx',gp.x);gh.setAttribute('cy',gp.y);gh.style.display=''}else gh.style.display='none'}
       if (b && boatW) { var bp = minimapPoint(boatW); b.setAttribute('cx', bp.x); b.setAttribute('cy', bp.y); }
       if (t) { t.style.display = targetW ? '' : 'none'; if (targetW) { var tp = minimapPoint(targetW); t.setAttribute('cx', tp.x); t.setAttribute('cy', tp.y); } }
       if (boatS || targetS) { // 船か目標がミニマップの下に来たら薄くしてコースを優先
@@ -1395,7 +1468,7 @@ const BGPhysics = (() => {
 
   // ============================================================
   // 1. 設定: 体重移動の起点 / レバーの左右配置 (スタート画面でのみ変更可・走行中変更不可)
-  //    leanOrigin: 'center' レバー中心基準 / 'floating' 触点基準
+  //    leanOrigin: 'center' 中心基準 / 'floating' 触点基準
   //    leverSide : スロットル左右。操舵左右レバーは反対側。物理は左右で完全同一。
   // ============================================================
   const DEFAULT_SETTINGS = { leanOrigin: "center", leverSide: "right" };
@@ -1422,7 +1495,7 @@ const BGPhysics = (() => {
 
   // ============================================================
   // 2. 操舵左右レバー(lean: -1左倒し 〜 +1右倒し)
-  //    center  : レバー中心からの距離が倒し量（絶対位置方式）
+  //    center  : 中心からの距離が倒し量（絶対位置方式）
   //    floating: 触れた場所からの左右移動量が倒し量（相対方式）
   //    ノブ可動域travel=フルスケール。中心から離れるほど速く切れる
   //    （dead 0.08 / expo 1.15）。離すと中立バネ10/s。
@@ -1431,7 +1504,7 @@ const BGPhysics = (() => {
   //    ラッチ中pointercancelは0.40s猶予保持（画面端切断で中立化しない）。
   //    ハンドル表示はノブ位置に連動して回るだけ（入力ではない）。
   // ============================================================
-  const LEAN = { dead: 0.08, expo: 1.15, commit: 0.55, spring: 10, attack: 16,
+  const LEAN = { dead: 0.04, expo: 1.05, commit: 0.55, spring: 14, attack: 24,
                  latchAt: 1.10, latchGrace: 0.40 };
   function leanFullScale(W) { return clamp(W * 0.11, 64, 110); }
   function leanFromDx(dx, fullScale) {
@@ -1479,13 +1552,14 @@ const BGPhysics = (() => {
                   y: H - (sab + 28) - leverH, w: leverW, h: leverH }
     };
   }
-  // pointerdown振り分け。操舵はslider中心±40の帯のみ。コース/ハンドル表示/デッキ空きはdead。
+  // pointerdown振り分け。操舵はパネル全高＋左右18px余白（ハンドル表示部も掴める）。
+  // パネル下のデッキ空き・コース・速度計はdead。画面端12pxでも矩形内なら受ける。
   function classifyControlPointer(x, y, rects, W, H) {
     if (!isFinite(x) || !isFinite(y)) return "dead";
-    if (x < 12 || x > W - 12 || y > H - 12) return "dead";
     const S = rects.steer, T = rects.throttle;
-    // 拡張判定はしない: 速度計・ハンドル表示・コースを掴まないため矩形内のみ
-    if (x >= S.x && x <= S.x + S.w && y >= S.cy - 40 && y <= S.cy + 40) return "steer";
+    const inward = W < 360 ? 0 : 6;
+    const ml = S.side === "left" ? 18 : inward, mr = S.side === "left" ? inward : 18;
+    if (x >= S.x - ml && x <= S.x + S.w + mr && y >= S.y - 16 && y <= S.y + S.h) return "steer";
     if (x >= T.x && x <= T.x + T.w && y >= T.y && y <= T.y + T.h) return "throttle";
     return "dead";
   }
@@ -1551,15 +1625,14 @@ const BGPhysics = (() => {
     cs.leanPtr = id; cs.steerRect = rect;
     cs.steerFullScale = rect.travel;
     cs.originY = rect.cy;
-    if (cs.steerLatch && cs.steerLatchGraceT > 0) {
-      // cancel猶予中の掴み直し: ラッチ継続。centerで反対側commit位置ならカウンター解除
+    if (cs.steerLatchGraceT > 0 && (cs.steerLatch || cs.leanTarget !== 0)) {
+      // cancel猶予中の掴み直し: ラッチ/倒し継続。centerで反対側commit位置ならカウンター解除
       cs.steerLatchGraceT = 0;
       if (cs.settings.leanOrigin === "center") {
-        // centerは解除基準をレバー中心に固定（指を中心へ戻して逆倒しにならない）
-        if (cs.steerLatch * leanFromDx(x - rect.cx, rect.travel) <= -LEAN.commit)
+        if (cs.steerLatch && cs.steerLatch * leanFromDx(x - rect.cx, rect.travel) <= -LEAN.commit)
           cs.steerLatch = 0;
         cs.originX = rect.cx;
-      } else cs.originX = x; // floatingは解除基準を掴んだ位置から
+      } else cs.originX = cs.steerLatch ? x : x - cs.steerDx;
       applySteerDx(cs, x);
       return true;
     }
@@ -1581,7 +1654,7 @@ const BGPhysics = (() => {
     if (id !== cs.leanPtr) return "ignored";
     if (cs.steerStandbyPtr !== null) {
       cs.leanPtr = cs.steerStandbyPtr; cs.steerStandbyPtr = null;
-      // ラッチ中: centerはレバー中心固定、floatingは解除基準を新しい指に置き直す
+      // ラッチ中: centerは中心固定、floatingは解除基準を新しい指に置き直す
       cs.originX = cs.steerLatch
         ? (cs.settings.leanOrigin === "center" && cs.steerRect
             ? cs.steerRect.cx : cs.steerStandbyX)
@@ -1590,7 +1663,7 @@ const BGPhysics = (() => {
       return "transferred";
     }
     cs.leanPtr = null;
-    if (cancelled && cs.steerLatch) {
+    if (cancelled && (cs.steerLatch || cs.leanTarget !== 0)) {
       cs.steerLatchGraceT = LEAN.latchGrace; // leanTarget/steerDxは保持
       return "grace";
     }
@@ -2850,7 +2923,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     ctx.fillStyle = '#c62f3b'; ctx.beginPath(); ctx.arc(52, 0, 2.4, 0, TAU); ctx.fill();
 
     /* デッキ内容は倒れた側へ寄る（高い物ほど大きく＝視差） */
-    ctx.save(); ctx.translate(0, rollS * 10);
+    ctx.save(); ctx.translate(0, rollS * 5);
     // コックピット(内張りベージュ・床・シート)
     ctx.beginPath();
     ctx.moveTo(17, -20.5); ctx.lineTo(-38, -22);
@@ -2863,63 +2936,9 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     ctx.strokeStyle = 'rgba(110,90,60,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
     ctx.fillStyle = '#8a7a5c'; rrect(ctx, -34, -13, 40, 26, 5); ctx.fill();   // 床
     ctx.fillStyle = 'rgba(255,255,255,0.14)'; rrect(ctx, -34, -13, 40, 9, 5); ctx.fill();
-    // 後部ベンチ+前席2脚(赤の差し色)
-    ctx.fillStyle = '#f0e6d2'; rrect(ctx, -44, -19, 11, 38, 4); ctx.fill();
-    ctx.fillStyle = '#c62f3b'; rrect(ctx, -44, -19, 4.5, 38, 2); ctx.fill();
-    [-11.5, 11.5].forEach(function (sy) {
-      ctx.fillStyle = '#f4ecda'; rrect(ctx, -13, sy - 8.5, 15, 17, 4); ctx.fill();
-      ctx.strokeStyle = 'rgba(110,90,60,0.5)'; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = '#c62f3b'; rrect(ctx, -13, sy - 8.5, 4, 17, 2); ctx.fill();
-    });
-
-    // コンソール+風防
-    ctx.fillStyle = '#2b323a'; rrect(ctx, 4, -17, 12, 34, 4); ctx.fill();
-    ctx.fillStyle = '#454f5a'; rrect(ctx, 6, -15, 8, 30, 3); ctx.fill();
-    ctx.fillStyle = '#7fd4e8'; ctx.beginPath(); ctx.arc(10, -8, 3.2, 0, TAU); ctx.fill();  // 計器
-    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(10, 2, 2.4, 0, TAU); ctx.fill();
-    ctx.beginPath();   // 風防(半透明の弧+照り返し)
-    ctx.moveTo(19, -20); ctx.quadraticCurveTo(25, 0, 19, 20);
-    ctx.lineTo(15.5, 19); ctx.quadraticCurveTo(20.5, 0, 15.5, -19); ctx.closePath();
-    var wg2 = ctx.createLinearGradient(15, -20, 25, 20);
-    wg2.addColorStop(0, 'rgba(170,225,245,0.75)'); wg2.addColorStop(0.5, 'rgba(110,190,225,0.38)');
-    wg2.addColorStop(1, 'rgba(170,225,245,0.6)');
-    ctx.fillStyle = wg2; ctx.fill();
-    ctx.strokeStyle = 'rgba(240,252,255,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
-
-    /* ドライバー(右舷席。ライフジャケット+ヘルメット+舵を握る腕) */
-    var dx = -6, dy = 11.5 + rollS * 3 + (state && state.lean ? state.lean * 1.5 : 0);
-    ctx.strokeStyle = '#24303e'; ctx.lineWidth = 5.4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(dx + 2, dy - 6); ctx.quadraticCurveTo(dx + 9, dy - 8, dx + 12.5, dy - 4.5); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(dx + 2, dy + 6); ctx.quadraticCurveTo(dx + 9, dy + 8, dx + 12.5, dy + 4.5); ctx.stroke();
-    ctx.fillStyle = '#e8b08a';   // 手
-    ctx.beginPath(); ctx.arc(dx + 13, dy - 4.5, 2.7, 0, TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(dx + 13, dy + 4.5, 2.7, 0, TAU); ctx.fill();
-    // 舵輪
-    ctx.strokeStyle = '#161b21'; ctx.lineWidth = 2.6;
-    ellipse(ctx, dx + 13.5, dy, 3.4, 7.6, 0); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(dx + 13.5, dy - 7.6); ctx.lineTo(dx + 13.5, dy + 7.6); ctx.stroke();
-    // 胴(赤ライフジャケット+黒ベルト)
-    var vg = ctx.createLinearGradient(dx - 9, dy - 10, dx + 7, dy + 10);
-    vg.addColorStop(0, '#f0442e'); vg.addColorStop(1, '#b81f16');
-    ctx.fillStyle = vg; ellipse(ctx, dx, dy, 9.5, 10.5, 0); ctx.fill();
-    ctx.strokeStyle = 'rgba(90,10,5,0.5)'; ctx.lineWidth = 1.3; ctx.stroke();
-    ctx.strokeStyle = '#1d232b'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(dx - 7, dy - 8); ctx.lineTo(dx - 7, dy + 8); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(dx + 3.5, dy - 9.5); ctx.lineTo(dx + 3.5, dy + 9.5); ctx.stroke();
-    ctx.fillStyle = '#ffd166'; ctx.fillRect(dx - 1.6, dy - 2.6, 5.2, 5.2);  // バックル
-    // ヘルメット(黄+バイザー+照り返し)
-    var hg2 = ctx.createRadialGradient(dx - 3, dy - 4, 2, dx, dy, 10);
-    hg2.addColorStop(0, '#ffe98a'); hg2.addColorStop(0.6, '#ffc61a'); hg2.addColorStop(1, '#d99406');
-    ctx.fillStyle = hg2; ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(120,80,0,0.55)'; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.fillStyle = '#22303e';   // バイザー(船首側)
-    ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, -0.85, 0.85);
-    ctx.quadraticCurveTo(dx + 3.5, dy, dx - 1 + Math.cos(-0.85) * 8.6, dy + Math.sin(-0.85) * 8.6);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ellipse(ctx, dx - 4.5, dy - 4.2, 3.4, 1.9, -0.6); ctx.fill();
-    ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = 2.4;   // ヘルメットの赤ライン
-    ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
+    var pose = pilotPose({lean:state&&state.lean,mk:state&&state.mk,phase:state&&state.phase,dir:state&&state.dir,throttle:state&&state.throttle,att:att,reducedMotion:state&&state.reducedMotion,air:z>6});
+    drawCenterCockpit(ctx,pose,false);
+    drawPilotCenter(ctx,pose,false);
     ctx.restore();   // デッキ寄り
 
     /* 船首の被り泡: 沈み込みが深い瞬間だけ船首に泡の三日月 */
@@ -2959,6 +2978,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       }
     }
     drawWakeTopDown(ctx, state);
+    drawCruiseLayer(ctx,state,'fish');
     drawRampTopDown(ctx, state.ramp, state);
     drawGoalLipTopDown(ctx, state.ramp, state);
     drawGoalSplashTopDown(ctx, state, false);
@@ -2971,6 +2991,8 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       ctx.beginPath(); ctx.arc(tg.x, tg.y, tg.r || 90, 0, TAU); ctx.stroke();
       ctx.setLineDash([]);
     }
+    drawCruiseLayer(ctx,state,'dolphin');
+    drawGhostBoat(ctx,state.ghost,state);
     var buoys = state.buoys || [];
     for (i = 0; i < buoys.length; i++) {
       if (!inView(buoys[i].x, buoys[i].y)) continue;
@@ -3116,6 +3138,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       ctx.restore();
     }
 
+    drawCruiseLayer(ctx,state,'fish');
     /* スタートライン */
     if (state.startLine) {
       var sl = state.startLine;
@@ -3280,6 +3303,8 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       if (bq2.v < -1500 || bq2.v > 3200 || Math.abs(bq2.u) > uMax + 400) continue;
       items.push({ k: 'buoy', b: buoys[bi2], v: bq2.v });
     }
+if(state.ghost)items.push({k:'ghost',v:uvOf(state.ghost.x,state.ghost.y).v});
+    if(state.cruise)state.cruise.dolphins.forEach(function(d){if(d.alive)items.push({k:'dolphin',d:d,v:uvOf(d.x,d.y).v})});
     items.push({ k: 'boat', v: bq.v });
     items.sort(function (a2, b2) { return b2.v - a2.v; });
     items.forEach(function (it) {
@@ -3295,6 +3320,10 @@ function drawGoalLipTopDown(ctx, ramp, state) {
         clone.x = 0; clone.y = 0;
         drawBuoyTopDown(ctx, clone, state);
         ctx.restore();
+      } else if(it.k==='ghost'){
+        localJacobian(state.ghost.x,state.ghost.y,function(){drawGhostBoat(ctx,state.ghost,state)});
+      } else if(it.k==='dolphin'){
+        localJacobian(it.d.x,it.d.y,function(){drawDolphin(ctx,it.d,key,t)});
       } else {
         localJacobian(boat.x, boat.y, function () { drawBoatTopDown(ctx, boat, state); });
       }
@@ -3331,13 +3360,747 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     };
   }
 
+/*
+ * BOAT GYMKHANA — pilot-ghost-cruise.js（グラフィック班 / 実装断片）
+ * 船中央1人パイロット＋旋回/モンキー体重移動 / ゴースト半透明 /
+ * クルージングのイルカ・熱帯魚（20km/h以下で寄る・超で逃げる）
+ *
+ * 貼り込み先: index.html の BoatGraphics IIFE 内、drawBoatTopDown の直後。
+ *   依存（同スコープに既存）: clamp / ellipse / rrect / hash / hullPath /
+ *   stageOf / stageKey / TAU。名前衝突を避けるため新規名は pc* / drawPilot* /
+ *   drawGhost* / drawCruise* / createCruise / stepCruise のみ。
+ *   Node単体でも読めるよう、依存が無い場合は最小フォールバックを定義する
+ *   （本番貼り込み時は既存実装が優先される）。
+ *
+ * state 追加（統合班が draw() の state に1行ずつ足す。無くても落ちない）:
+ *   phase: phys.phase, dir: phys.dir, kmh: phys.att.kmhDisp,
+ *   ghost: null | {x,y,a,vx,vy,z, roll,pitch,sink, lean,mk,phase,dir, fade}
+ *   cruise: null | createCruise() の戻り値（stepCruise で毎フレーム更新）
+ *
+ * 方針（現行の約束を継続）: 文字を船・顔に重ねない／モンキー成功文字なし／
+ *   航跡の色変更なし（ゴースト航跡だけ水色で薄く＝別船と読むため）／
+ *   shadowBlur 不使用／外部画像なし（＝白フチの発生源なし）／粒子上限つき。
+ */
+'use strict';
+
+/* ---------- 依存フォールバック（Nodeテスト用。本番では既存が使われる） ---------- */
+var pcClamp = (typeof clamp === 'function') ? clamp
+  : function (v, a, b) { return v < a ? a : v > b ? b : v; };
+var pcEllipse = (typeof ellipse === 'function') ? ellipse
+  : function (ctx, x, y, rx, ry, rot) {
+      ctx.beginPath();
+      ctx.ellipse(x, y, Math.max(rx, 0.1), Math.max(ry, 0.1), rot || 0, 0, Math.PI * 2);
+    };
+var pcRrect = (typeof rrect === 'function') ? rrect
+  : function (ctx, x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+    };
+var pcHullPath = (typeof hullPath === 'function') ? hullPath
+  : function (ctx, s) { /* 現行 hullPath と同形（長さ約118・幅58・船首+x） */
+      s = s || 1;
+      ctx.beginPath();
+      ctx.moveTo(60 * s, 0);
+      ctx.bezierCurveTo(46 * s, -17 * s, 26 * s, -27 * s, 2 * s, -29 * s);
+      ctx.lineTo(-36 * s, -27 * s);
+      ctx.quadraticCurveTo(-48 * s, -26 * s, -48 * s, -14 * s);
+      ctx.lineTo(-48 * s, 14 * s);
+      ctx.quadraticCurveTo(-48 * s, 26 * s, -36 * s, 27 * s);
+      ctx.lineTo(2 * s, 29 * s);
+      ctx.bezierCurveTo(26 * s, 27 * s, 46 * s, 17 * s, 60 * s, 0);
+      ctx.closePath();
+    };
+var PC_TAU = Math.PI * 2;
+
+/* ================================================================
+ * 1. 船中央1人パイロット＋体重移動
+ * ================================================================
+ * 船ローカル座標（drawBoatTopDown 内、船首+x / 右舷+y / 原点=船中心）。
+ * 現行は右舷席 dy=11.5・前席2脚・幅34コンソール。これを
+ * 中央バケット席1脚（y=0）・幅22コンソール・両舷対称の小物入れに替える。
+ * 左右対称になるので「中央に1人」が一目で読め、体重移動の左右差も際立つ。
+ *
+ * 体重移動の読み方（上から）:
+ *   席とコンソールと舵は船に固定。手は舵に固定したまま、
+ *   腰 0.35 / 胴 0.72 / 肩・ヘルメット 1.00 の比率で旋回内側へ寄る。
+ *   内側の肘は曲がって外へ張り、外側の腕は伸びる＝倒し込みが読める。
+ *   ヘルメットのバイザーは旋回方向へ少し向く（視線が先へ行く）。
+ * 符号: roll>0=右旋回・右舷沈下、lean>0=右倒し。shift>0=右舷（内側）へ。
+ *   逆（カウンター）にしたい場合は PC_PILOT_IN を -1 にするだけでよい。
+ */
+var PC_PILOT_IN = 1;            // +1=旋回内側へ倒す / -1=外側カウンター
+var PC_SHIFT_MAX = 7.5;         // ヘルメット横移動の上限（ワールドpx）
+var PC_SEAT = { x: -6, y: 0 };  // 席中心（現行ドライバー dx=-6 を中央へ）
+var PC_WHEEL = { x: 7.5, y: 0, rx: 3.4, ry: 7.6 }; // 舵輪（現行と同寸・中央）
+
+/* ポーズ計算（純粋関数・状態を持たない）。
+ * lean は操作側で平滑済み、att.roll/env は姿勢スプリング済みなので
+ * ここで追加の平滑化はしない（遅れ・二重平滑を避ける）。
+ * src: {lean, mk, phase, dir, throttle, att:{roll,pitch,sink,env,rel},
+ *       reducedMotion, air}  ※ ghost でも同じ形を渡せば同じポーズになる */
+function pilotPose(src) {
+  src = src || {};
+  var att = src.att || {};
+  var lean = pcClamp(src.lean || 0, -1, 1);
+  var roll = att.roll != null ? att.roll : (src.roll || 0);
+  var env = att.env != null ? pcClamp(att.env, 0, 1)
+    : (src.phase === 'sliding' ? 1 : pcClamp(src.mk || 0, 0, 1));
+  var dir = src.dir || Math.sign(lean) || Math.sign(roll) || 0;
+  var leanShape = Math.sign(lean) * Math.pow(Math.abs(lean), 0.85);
+  var rollNorm = pcClamp(Math.sin(roll) / Math.sin(20 * Math.PI / 180), -1, 1);
+  /* 軽く切る(lean.3,roll7°)≈1.9 / しっかり旋回(1,15°)≈5.2 /
+     モンキー(1,20°,env1)=8.0→上限7.5。画面では縦0.50倍で最大3.8px、
+     デッキ視差（§graphics.md: rollS*5→最大1.7px）と合わせて約5.5px。 */
+  var shift = PC_PILOT_IN * pcClamp(
+    3.2 * leanShape + 2.6 * rollNorm + 2.2 * env * dir,
+    -PC_SHIFT_MAX, PC_SHIFT_MAX);
+  var f = (src.reducedMotion ? 0.35 : 1) * (src.air ? 0.5 : 1);
+  shift *= f;
+  var throttle = pcClamp(src.throttle || 0, -0.55, 1);
+  return {
+    shift: shift,                       // ヘルメット横移動（+y=右舷）
+    hipY: shift * 0.35, torsoY: shift * 0.72,
+    braceX: (-1.8 * env + 0.8 * Math.max(throttle, 0)) * f, // 放つと後ろへ踏ん張る
+    look: pcClamp(0.55 * leanShape + 0.45 * rollNorm, -1, 1) * 0.38 * f, // 視線ヨー(rad)
+    env: env, dir: dir, lean: lean, rollNorm: rollNorm,
+    /* 手は舵に固定。操舵で左右の手が前後にずれる（右切りで左手が前へ） */
+    handL: { x: PC_WHEEL.x - 0.5 + 2.2 * lean * f, y: PC_WHEEL.y - 4.5 },
+    handR: { x: PC_WHEEL.x - 0.5 - 2.2 * lean * f, y: PC_WHEEL.y + 4.5 }
+  };
+}
+
+/* 中央席まわり（コックピット内張りの後、パイロットの前に描く）。
+ * 現行の「後部ベンチ＋前席2脚＋幅34コンソール＋風防」を置き換える。
+ * 呼び出し側は既に ctx.translate(0, rollS*5) 済みのデッキ座標にいる想定。 */
+function drawCenterCockpit(ctx, pose, ghost) {
+  var P = ghost ? PC_GHOST_PAL : null;
+  function col(normal, key) { return ghost ? P[key] : normal; }
+  /* 両舷の小物入れ（対称。中央席が意図だと読ませる・空席に見せない） */
+  [-1, 1].forEach(function (side) {
+    ctx.fillStyle = col('#e3d5b8', 'deck');
+    pcRrect(ctx, -30, side > 0 ? 14.5 : -21.5, 34, 7, 3); ctx.fill();
+    ctx.strokeStyle = col('rgba(110,90,60,0.45)', 'line'); ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.fillStyle = col('rgba(110,90,60,0.5)', 'line');
+    pcRrect(ctx, -16, side * 18 - 1, 8, 2, 1); ctx.fill();       // 蓋の取っ手
+  });
+  /* 中央バケット席: 背もたれ＋座面＋両側ボルスター。
+     倒れた側のボルスターは体重で潰れて濃く・薄くなる（shift で変形）。 */
+  var sh = pose ? pose.shift : 0;
+  ctx.fillStyle = col('#f0e6d2', 'deck');
+  pcRrect(ctx, -23, -13, 9, 26, 4); ctx.fill();                  // 背もたれ
+  ctx.fillStyle = col('#c62f3b', 'accent');
+  pcRrect(ctx, -23, -13, 4, 26, 2); ctx.fill();                  // 背の赤帯
+  ctx.fillStyle = col('#f4ecda', 'deck');
+  pcRrect(ctx, -16, -11.5, 19, 23, 5); ctx.fill();               // 座面
+  ctx.strokeStyle = col('rgba(110,90,60,0.5)', 'line'); ctx.lineWidth = 1.2; ctx.stroke();
+  [-1, 1].forEach(function (side) {
+    var press = pcClamp(side * sh / PC_SHIFT_MAX, 0, 1);         // 寄った側が潰れる
+    ctx.fillStyle = col(press > 0.05 ? '#d9c9a8' : '#efe3cb', 'deck');
+    pcEllipse(ctx, -6, side * (12.2 - press * 1.6), 10, 3.4 - press * 1.2, 0); ctx.fill();
+    ctx.strokeStyle = col('rgba(110,90,60,0.4)', 'line'); ctx.lineWidth = 1; ctx.stroke();
+  });
+  /* 中央コンソール（幅22）＋計器＋風防（幅26） */
+  ctx.fillStyle = col('#2b323a', 'dark'); pcRrect(ctx, 5, -9.5, 11, 19, 4); ctx.fill();
+  ctx.fillStyle = col('#454f5a', 'dark'); pcRrect(ctx, 7, -7.5, 7, 15, 3); ctx.fill();
+  if (!ghost) {
+    ctx.fillStyle = '#7fd4e8'; ctx.beginPath(); ctx.arc(10.5, -4, 2.8, 0, PC_TAU); ctx.fill();
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(10.5, 3.2, 2.2, 0, PC_TAU); ctx.fill();
+  }
+  ctx.beginPath();
+  ctx.moveTo(19, -13); ctx.quadraticCurveTo(24.5, 0, 19, 13);
+  ctx.lineTo(15.5, 12); ctx.quadraticCurveTo(20, 0, 15.5, -12); ctx.closePath();
+  if (ghost) { ctx.fillStyle = P.glass; }
+  else {
+    var wg = ctx.createLinearGradient(15, -13, 25, 13);
+    wg.addColorStop(0, 'rgba(170,225,245,0.75)');
+    wg.addColorStop(0.5, 'rgba(110,190,225,0.38)');
+    wg.addColorStop(1, 'rgba(170,225,245,0.6)');
+    ctx.fillStyle = wg;
+  }
+  ctx.fill();
+  ctx.strokeStyle = col('rgba(240,252,255,0.9)', 'line'); ctx.lineWidth = 1.6; ctx.stroke();
+}
+
+/* パイロット本体（上から）。席→脚→胴→腕→舵→ヘルメットの順。
+ * 単純な楕円の寄せ集めにしない: 肩の張り・ベストの前後パネル・
+ * 肘の張り出し・太もも/ブーツで「座って舵を握る人」の輪郭を作る。
+ * 実寸ではヘルメット径 約9px（縦）/11px（横）なので線は太く少なく。 */
+function drawPilotCenter(ctx, pose, ghost) {
+  var P = ghost ? PC_GHOST_PAL : null;
+  function col(n, key) { return ghost ? P[key] : n; }
+  var dx = PC_SEAT.x + pose.braceX;                 // 腰の前後
+  var hipY = PC_SEAT.y + pose.hipY;
+  var torsoY = PC_SEAT.y + pose.torsoY;
+  var headX = dx + 0.5, headY = PC_SEAT.y + pose.shift;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+
+  /* 脚: 太ももはコンソール両脇へ前へ、ブーツは足元。腰の寄りに追随（0.5） */
+  [-1, 1].forEach(function (side) {
+    var kneeX = 1.5, kneeY = side * 8.6 + pose.hipY * 0.5;
+    ctx.strokeStyle = col('#24303e', 'dark'); ctx.lineWidth = 5.6;
+    ctx.beginPath();
+    ctx.moveTo(dx + 3, hipY + side * 5.5);
+    ctx.quadraticCurveTo(dx + 8, hipY + side * 8, kneeX, kneeY);
+    ctx.stroke();
+    ctx.fillStyle = col('#161b21', 'dark');                       // ブーツ
+    pcEllipse(ctx, kneeX + 2.6, kneeY, 3.4, 2.4, side * 0.25); ctx.fill();
+  });
+
+  /* 腕: 肩（胴に追随）→肘（外へ張る）→手（舵に固定）。
+     内側の腕は肘が大きく張り、外側は伸びる。手だけ先に置くので
+     倒し込んでも手が舵から離れて見えない。 */
+  var shoulders = [
+    { x: dx + 3, y: torsoY - 9, hand: pose.handL, side: -1 },
+    { x: dx + 3, y: torsoY + 9, hand: pose.handR, side: 1 }
+  ];
+  shoulders.forEach(function (s) {
+    var mx = (s.x + s.hand.x) / 2, my = (s.y + s.hand.y) / 2;
+    var bend = 3.2 + 3.4 * pcClamp(s.side * pose.shift / PC_SHIFT_MAX, 0, 1)
+             - 1.6 * pcClamp(-s.side * pose.shift / PC_SHIFT_MAX, 0, 1);
+    var elbowX = mx - bend * 0.55, elbowY = my + s.side * bend;
+    ctx.strokeStyle = col('#24303e', 'dark'); ctx.lineWidth = 5.2;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y);
+    ctx.quadraticCurveTo(elbowX, elbowY, s.hand.x, s.hand.y); ctx.stroke();
+    /* 袖口の赤（ライフジャケットの袖が読める最小の差し色） */
+    ctx.strokeStyle = col('#c62f3b', 'accent'); ctx.lineWidth = 5.4;
+    ctx.beginPath(); ctx.moveTo(s.x, s.y);
+    ctx.quadraticCurveTo(s.x + (elbowX - s.x) * 0.4, s.y + (elbowY - s.y) * 0.4,
+                         s.x + (elbowX - s.x) * 0.62, s.y + (elbowY - s.y) * 0.62);
+    ctx.stroke();
+  });
+
+  /* 胴: 肩幅のあるベスト輪郭（前が細く背が広い台形＋丸み） */
+  ctx.beginPath();
+  ctx.moveTo(dx + 7, torsoY - 6);
+  ctx.quadraticCurveTo(dx + 9, torsoY, dx + 7, torsoY + 6);
+  ctx.quadraticCurveTo(dx + 3, torsoY + 11, dx - 4, torsoY + 11);
+  ctx.quadraticCurveTo(dx - 13.5, torsoY + 9, dx - 13.5, torsoY);
+  ctx.quadraticCurveTo(dx - 13.5, torsoY - 9, dx - 4, torsoY - 11);
+  ctx.quadraticCurveTo(dx + 3, torsoY - 11, dx + 7, torsoY - 6);
+  ctx.closePath();
+  if (ghost) ctx.fillStyle = P.vest;
+  else {
+    var vg = ctx.createLinearGradient(dx - 9, torsoY - 10, dx + 7, torsoY + 10);
+    vg.addColorStop(0, '#f0442e'); vg.addColorStop(1, '#b81f16');
+    ctx.fillStyle = vg;
+  }
+  ctx.fill();
+  ctx.strokeStyle = col('rgba(90,10,5,0.5)', 'line'); ctx.lineWidth = 1.3; ctx.stroke();
+  /* ベストの前後パネル境＋ベルト＋バックル（胴の寄りと一緒に動く） */
+  ctx.strokeStyle = col('rgba(90,10,5,0.45)', 'line'); ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(dx + 1.5, torsoY - 10.6);
+  ctx.quadraticCurveTo(dx + 3.5, torsoY, dx + 1.5, torsoY + 10.6); ctx.stroke();
+  ctx.strokeStyle = col('#1d232b', 'dark'); ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(dx - 8.5, torsoY - 9.6); ctx.lineTo(dx - 8.5, torsoY + 9.6); ctx.stroke();
+  ctx.fillStyle = col('#ffd166', 'accent');
+  ctx.fillRect(dx - 10.1, torsoY - 2.6, 3.2, 5.2);
+
+  /* 舵輪＋手（胴の後・ヘルメットの前。手が輪の上に乗る） */
+  ctx.strokeStyle = col('#161b21', 'dark'); ctx.lineWidth = 2.6;
+  pcEllipse(ctx, PC_WHEEL.x, PC_WHEEL.y, PC_WHEEL.rx, PC_WHEEL.ry, 0); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(PC_WHEEL.x, PC_WHEEL.y - PC_WHEEL.ry);
+  ctx.lineTo(PC_WHEEL.x, PC_WHEEL.y + PC_WHEEL.ry); ctx.stroke();
+  ctx.beginPath(); ctx.arc(PC_WHEEL.x, PC_WHEEL.y, 1.9, 0, PC_TAU);
+  ctx.fillStyle = col('#454f5a', 'dark'); ctx.fill();
+  [pose.handL, pose.handR].forEach(function (h) {
+    ctx.fillStyle = col('#e8b08a', 'skin');
+    ctx.beginPath(); ctx.arc(h.x, h.y, 2.7, 0, PC_TAU); ctx.fill();
+    ctx.strokeStyle = col('rgba(120,70,40,0.45)', 'line'); ctx.lineWidth = 0.9; ctx.stroke();
+  });
+
+  /* ヘルメット: 黄＋バイザー（視線ヨーで旋回側へ回る）＋赤ライン＋照り返し。
+     文字は一切重ねない。 */
+  if (ghost) ctx.fillStyle = P.helmet;
+  else {
+    var hg = ctx.createRadialGradient(headX - 3, headY - 4, 2, headX, headY, 10);
+    hg.addColorStop(0, '#ffe98a'); hg.addColorStop(0.6, '#ffc61a'); hg.addColorStop(1, '#d99406');
+    ctx.fillStyle = hg;
+  }
+  ctx.beginPath(); ctx.arc(headX, headY, 8.6, 0, PC_TAU); ctx.fill();
+  ctx.strokeStyle = col('rgba(120,80,0,0.55)', 'line'); ctx.lineWidth = 1.4; ctx.stroke();
+  var look = pose.look;                                     // バイザー中心角
+  ctx.fillStyle = col('#22303e', 'dark');
+  ctx.beginPath();
+  ctx.arc(headX, headY, 8.6, look - 0.85, look + 0.85);
+  ctx.quadraticCurveTo(headX + Math.cos(look) * 4.5, headY + Math.sin(look) * 4.5,
+    headX + Math.cos(look - 0.85) * 8.6, headY + Math.sin(look - 0.85) * 8.6);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = col('#c62f3b', 'accent'); ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(headX, headY, 8.6, look + Math.PI * 0.72, look + Math.PI * 1.28); ctx.stroke();
+  if (!ghost) {
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    pcEllipse(ctx, headX - 4.5, headY - 4.2, 3.4, 1.9, -0.6); ctx.fill();
+  }
+}
+
+/* ================================================================
+ * 2. ゴースト（半透明の別船）
+ * ================================================================
+ * 全色のまま globalAlpha を下げるだけだと赤ベスト・黄ヘルメットが
+ * 自船と混ざる。輪郭・寸法・傾き・体重移動は自船と同一にし、
+ * 色だけ水色単色に置き換えた「同じ船の影」として描く。
+ * 影なし・泡なし・しぶきなし。航跡は水色の細い2本線だけ。
+ */
+var PC_GHOST_PAL = {
+  hull: 'rgba(196,238,255,0.40)', hullEdge: 'rgba(235,252,255,0.85)',
+  stripe: 'rgba(110,205,245,0.55)', deck: 'rgba(180,228,250,0.34)',
+  dark: 'rgba(70,150,195,0.55)', vest: 'rgba(140,220,250,0.62)',
+  helmet: 'rgba(225,250,255,0.78)', accent: 'rgba(90,190,235,0.65)',
+  skin: 'rgba(210,242,255,0.8)', glass: 'rgba(200,240,255,0.30)',
+  line: 'rgba(220,248,255,0.55)', under: 'rgba(6,60,90,0.30)'
+};
+var PC_GHOST_ALPHA = 0.92;      // パレット側で既に薄いので全体はほぼ1
+/* 自船と重なったら薄くして自船を隠さない。fade は開始/終了の出入り用 */
+function ghostAlpha(ghost, boat) {
+  if (!ghost) return 0;
+  var a = PC_GHOST_ALPHA * pcClamp(ghost.fade == null ? 1 : ghost.fade, 0, 1);
+  if (boat) {
+    var d = Math.hypot((ghost.x || 0) - (boat.x || 0), (ghost.y || 0) - (boat.y || 0));
+    if (d < 110) a *= 0.35 + 0.65 * pcClamp((d - 45) / 65, 0, 1); // 45以内で0.35倍
+  }
+  if ((ghost.z || 0) > 6) a *= 0.8;
+  return a;
+}
+/* ワールド座標で描く（真上はカメラ変換内、斜め上は localJacobian 内）。
+ * tilt は自船と同じ式: 横幅 1-0.22|sin roll|、デッキ視差 rollS*5。 */
+function drawGhostBoat(ctx, ghost, state) {
+  if (!ghost) return;
+  var alpha = ghostAlpha(ghost, state && state.boat);
+  if (alpha <= 0.01) return;
+  var rollS = Math.sin(ghost.roll || 0);
+  var pose = pilotPose({
+    lean: ghost.lean, mk: ghost.mk, phase: ghost.phase, dir: ghost.dir,
+    throttle: ghost.throttle, att: { roll: ghost.roll || 0, env: ghost.env },
+    reducedMotion: state && state.reducedMotion, air: (ghost.z || 0) > 6
+  });
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  /* 航跡: 進行方向へ水色の細線2本（自船の白い航跡と混ざらない） */
+  var sp = Math.hypot(ghost.vx || 0, ghost.vy || 0);
+  if (sp > 40 && (ghost.z || 0) <= 6) {
+    var va = Math.atan2(ghost.vy || 0, ghost.vx || 0);
+    var vfx = Math.cos(va), vfy = Math.sin(va), vrx = -vfy, vry = vfx;
+    var len = 70 + sp * 0.42;
+    ctx.strokeStyle = 'rgba(170,230,255,0.34)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.setLineDash([16, 12]);
+    [-1, 1].forEach(function (side) {
+      ctx.beginPath();
+      ctx.moveTo(ghost.x - vfx * 34 + vrx * side * 15, ghost.y - vfy * 34 + vry * side * 15);
+      ctx.lineTo(ghost.x - vfx * (34 + len) + vrx * side * (15 + len * 0.30),
+                 ghost.y - vfy * (34 + len) + vry * side * (15 + len * 0.30));
+      ctx.stroke();
+    });
+    ctx.setLineDash([]);
+  }
+  ctx.translate(ghost.x, ghost.y); ctx.rotate(ghost.a || 0);
+  var zs = 1 + (ghost.z || 0) / 300;
+  ctx.scale(zs, zs * (1 - 0.22 * Math.abs(rollS)));
+  /* 船外機 */
+  ctx.fillStyle = PC_GHOST_PAL.dark;
+  pcRrect(ctx, -63, -11, 19, 22, 7); ctx.fill();
+  /* 船体: 濃い下線→水色面→明るい輪郭（エメラルドの海でも沈まない） */
+  pcHullPath(ctx, 1.02); ctx.fillStyle = PC_GHOST_PAL.under; ctx.fill();
+  pcHullPath(ctx, 1); ctx.fillStyle = PC_GHOST_PAL.hull; ctx.fill();
+  ctx.strokeStyle = PC_GHOST_PAL.hullEdge; ctx.lineWidth = 1.8; ctx.stroke();
+  /* 赤ストライプ位置に水色帯（自船との対応が読める） */
+  ctx.save(); pcHullPath(ctx, 1); ctx.clip();
+  [-1, 1].forEach(function (side) {
+    ctx.beginPath();
+    ctx.moveTo(62, side * 1.5);
+    ctx.bezierCurveTo(44, side * 15, 24, side * 24.5, 0, side * 26.5);
+    ctx.lineTo(-48, side * 24.5); ctx.lineTo(-48, side * 19.5);
+    ctx.lineTo(0, side * 21.5);
+    ctx.bezierCurveTo(24, side * 19.5, 42, side * 11, 58, side * 0.5);
+    ctx.closePath(); ctx.fillStyle = PC_GHOST_PAL.stripe; ctx.fill();
+  });
+  ctx.restore();
+  /* 船首デッキ＋コックピット（簡略・同寸） */
+  ctx.beginPath();
+  ctx.moveTo(56, 0);
+  ctx.bezierCurveTo(43, -13.5, 30, -20, 18, -21.5);
+  ctx.lineTo(18, 21.5);
+  ctx.bezierCurveTo(30, 20, 43, 13.5, 56, 0);
+  ctx.closePath(); ctx.fillStyle = PC_GHOST_PAL.deck; ctx.fill();
+  ctx.save(); ctx.translate(0, rollS * 5);
+  ctx.beginPath();
+  ctx.moveTo(17, -20.5); ctx.lineTo(-38, -22);
+  ctx.quadraticCurveTo(-45, -21, -45, -12); ctx.lineTo(-45, 12);
+  ctx.quadraticCurveTo(-45, 21, -38, 22); ctx.lineTo(17, 20.5);
+  ctx.quadraticCurveTo(21, 0, 17, -20.5); ctx.closePath();
+  ctx.fillStyle = PC_GHOST_PAL.deck; ctx.fill();
+  ctx.strokeStyle = PC_GHOST_PAL.line; ctx.lineWidth = 1.4; ctx.stroke();
+  drawCenterCockpit(ctx, pose, true);
+  drawPilotCenter(ctx, pose, true);
+  ctx.restore();
+  ctx.restore();
+}
+
+/* ================================================================
+ * 3. クルージング: イルカ＋熱帯魚（20km/h以下で寄る・超で逃げる）
+ * ================================================================
+ * 速度は表示速度 kmhDisp（平滑済み）で判定する。境界20ちょうどで
+ * 行ったり来たりしないよう、寄る≤19.8 / 逃げる≥20.2 のヒステリシス＋
+ * 最低滞在0.8秒を入れる（判定の中心は20のまま。§graphics.md 判断点）。
+ * 1km/h = 1/0.36 px/s なので 20km/h = 55.6px/s。
+ */
+var PC_CRUISE = {
+  approachKmh: 19.8, fleeKmh: 20.2, dwell: 0.8,
+  dolphins: 3, fish: 18, rings: 12,
+  dolphinLen: 56, fishLen: 19
+};
+function cruiseModeOf(kmh, prevMode, modeT) {
+  if (modeT < PC_CRUISE.dwell) return prevMode || 'approach';
+  if (kmh <= PC_CRUISE.approachKmh) return 'approach';
+  if (kmh >= PC_CRUISE.fleeKmh) return 'flee';
+  return prevMode || 'approach';
+}
+function createCruise(seed) {
+  var rnd = mulberry(seed == null ? 20261218 : seed);
+  var dolphins = [], fish = [], i;
+  for (i = 0; i < PC_CRUISE.dolphins; i++) {
+    dolphins.push({
+      x: 0, y: 0, a: 0, sp: 0, depth: 0.6, phase: rnd() * PC_TAU,
+      scale: i === 2 ? 0.66 : 0.92 + rnd() * 0.16,   // 3頭目は子ども
+      slot: i, alive: false, respawnT: i * 2.5
+    });
+  }
+  for (i = 0; i < PC_CRUISE.fish; i++) {
+    fish.push({
+      ox: (rnd() - 0.5) * 150, oy: (rnd() - 0.5) * 96,
+      phase: rnd() * PC_TAU, scale: 0.78 + rnd() * 0.5,
+      kind: i % 3, scatter: 0, sx: 0, sy: 0
+    });
+  }
+  return {
+    mode: 'approach', modeT: 99, dolphins: dolphins, fish: fish,
+    school: { x: 0, y: 0, a: 0, sp: 0, depth: 0.55, init: false },
+    rings: [], rndState: (seed == null ? 20261218 : seed) >>> 0, t: 0
+  };
+}
+function mulberry(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    var t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function pcRand(c) { /* 状態を持つ決定的乱数（再現性・テスト用） */
+  c.rndState = (c.rndState + 0x6D2B79F5) | 0;
+  var t = Math.imul(c.rndState ^ c.rndState >>> 15, 1 | c.rndState);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function pcTurnToward(a, target, maxStep) {
+  var d = target - a;
+  while (d > Math.PI) d -= PC_TAU;
+  while (d < -Math.PI) d += PC_TAU;
+  return a + pcClamp(d, -maxStep, maxStep);
+}
+/* 毎フレーム更新（物理班へ移してもよい純粋更新。描画は state.cruise を読むだけ）。
+ * boat:{x,y,vx,vy,a,z} / kmh: 表示速度 / dt: 秒 */
+function stepCruise(c, boat, kmh, dt) {
+  if (!c || !boat) return c;
+  dt = pcClamp(dt || 1 / 60, 0.0005, 1 / 20);
+  c.t += dt; c.modeT += dt;
+  var mode = cruiseModeOf(kmh || 0, c.mode, c.modeT);
+  if (mode !== c.mode) { c.mode = mode; c.modeT = 0; }
+  var fx = Math.cos(boat.a || 0), fy = Math.sin(boat.a || 0);
+  var rx = -fy, ry = fx;
+  var boatSp = Math.hypot(boat.vx || 0, boat.vy || 0);
+
+  /* --- イルカ --- */
+  c.dolphins.forEach(function (d) {
+    if (!d.alive) {
+      d.respawnT -= dt;
+      if (c.mode === 'approach' && d.respawnT <= 0) {
+        /* 船首の前方・左右どちらか 460〜640 先に現れる（画面外から入る） */
+        var side = pcRand(c) < 0.5 ? -1 : 1;
+        var ahead = 460 + pcRand(c) * 180, lat = side * (140 + pcRand(c) * 160);
+        d.x = boat.x + fx * ahead + rx * lat;
+        d.y = boat.y + fy * ahead + ry * lat;
+        d.a = Math.atan2(boat.y - d.y, boat.x - d.x);
+        d.sp = 44; d.depth = 0.55; d.alive = true;
+      }
+      return;
+    }
+    var tx, ty, wantSp, wantDepth;
+    if (c.mode === 'approach') {
+      /* 船首波乗り2頭（左右）＋横の伴走1頭。船が止まれば周りをゆっくり回る */
+      var slotPos = [
+        { f: 78, r: -42 }, { f: 86, r: 44 }, { f: -6, r: 84 }
+      ][d.slot % 3];
+      if (boatSp < 14) { /* 停船時は船の周りを半径150で周回 */
+        var ang = c.t * 0.22 + d.slot * (PC_TAU / 3);
+        tx = boat.x + Math.cos(ang) * 155; ty = boat.y + Math.sin(ang) * 155;
+        wantSp = 40;
+      } else {
+        tx = boat.x + fx * slotPos.f + rx * slotPos.r;
+        ty = boat.y + fy * slotPos.f + ry * slotPos.r;
+        wantSp = pcClamp(boatSp + 14, 40, 74);
+      }
+      wantDepth = 0.12;                       // 水面近く（背びれが出る）
+    } else {
+      /* 逃げる: 船の進行方向から外へ開いて潜る */
+      var away = Math.atan2(d.y - boat.y, d.x - boat.x);
+      var fleeA = away + (d.slot - 1) * 0.5;
+      tx = d.x + Math.cos(fleeA) * 400; ty = d.y + Math.sin(fleeA) * 400;
+      wantSp = 185; wantDepth = 0.85;
+    }
+    var dist = Math.hypot(tx - d.x, ty - d.y);
+    var targetA = Math.atan2(ty - d.y, tx - d.x);
+    d.a = pcTurnToward(d.a, targetA, (c.mode === 'flee' ? 2.6 : 1.9) * dt);
+    var spT = c.mode === 'approach' && dist < 60
+      ? Math.max(30, wantSp * dist / 60 + boatSp * 0.55) : wantSp;
+    d.sp += (spT - d.sp) * (1 - Math.exp(-dt / 0.55));
+    d.x += Math.cos(d.a) * d.sp * dt;
+    d.y += Math.sin(d.a) * d.sp * dt;
+    /* 船体にはぶつからない（中心間46未満は押し出す） */
+    var bd = Math.hypot(d.x - boat.x, d.y - boat.y);
+    if (bd < 46 && bd > 0.01) {
+      d.x = boat.x + (d.x - boat.x) / bd * 46;
+      d.y = boat.y + (d.y - boat.y) / bd * 46;
+    }
+    d.depth += (wantDepth - d.depth) * (1 - Math.exp(-dt / 0.9));
+    d.phase += dt * (2.2 + d.sp * 0.045);     // 尾びれの拍動
+    /* 水面に出た瞬間の波紋（上限つき） */
+    if (d.depth < 0.25 && Math.sin(d.phase) > 0.985 && c.rings.length < PC_CRUISE.rings) {
+      c.rings.push({ x: d.x, y: d.y, r: 8, l: 1 });
+    }
+    if (bd > 950) { d.alive = false; d.respawnT = 3 + pcRand(c) * 5; }
+  });
+
+  /* --- 熱帯魚の群れ --- */
+  var s = c.school;
+  if (!s.init) { s.x = boat.x + fx * 260 + rx * 180; s.y = boat.y + fy * 260 + ry * 180; s.init = true; }
+  var stx, sty, sWantSp, sWantDepth;
+  if (c.mode === 'approach') {
+    /* 船の横 150〜210 をゆっくり漂いながら付いてくる */
+    var drift = Math.sin(c.t * 0.13) * 46;
+    stx = boat.x + fx * (30 + drift) + rx * 178;
+    sty = boat.y + fy * (30 + drift) + ry * 178;
+    sWantSp = pcClamp(boatSp + 10, 24, 66); sWantDepth = 0.42;
+  } else {
+    var saway = Math.atan2(s.y - boat.y, s.x - boat.x);
+    stx = s.x + Math.cos(saway) * 420; sty = s.y + Math.sin(saway) * 420;
+    sWantSp = 138; sWantDepth = 0.82;
+  }
+  var sDist = Math.hypot(stx - s.x, sty - s.y);
+  s.a = pcTurnToward(s.a, Math.atan2(sty - s.y, stx - s.x), 1.6 * dt);
+  var sSpT = c.mode === 'approach' && sDist < 70 ? Math.max(16, boatSp * 0.8) : sWantSp;
+  s.sp += (sSpT - s.sp) * (1 - Math.exp(-dt / 0.7));
+  s.x += Math.cos(s.a) * s.sp * dt;
+  s.y += Math.sin(s.a) * s.sp * dt;
+  s.depth += (sWantDepth - s.depth) * (1 - Math.exp(-dt / 1.1));
+  c.fish.forEach(function (f) {
+    /* 逃げる瞬間だけ個々に散る（scatter 0→1→0） */
+    var want = c.mode === 'flee' ? 1 : 0;
+    f.scatter += (want - f.scatter) * (1 - Math.exp(-dt / (want ? 0.16 : 1.4)));
+    if (f.scatter > 0.02 && f.sx === 0 && f.sy === 0) {
+      var fa = pcRand(c) * PC_TAU;
+      f.sx = Math.cos(fa) * (60 + pcRand(c) * 90);
+      f.sy = Math.sin(fa) * (60 + pcRand(c) * 90);
+    }
+    if (f.scatter < 0.02) { f.sx = 0; f.sy = 0; }
+    f.phase += dt * (7 + s.sp * 0.09);
+  });
+  for (var i = c.rings.length - 1; i >= 0; i--) {
+    c.rings[i].r += 34 * dt; c.rings[i].l -= dt / 1.15;
+    if (c.rings[i].l <= 0) c.rings.splice(i, 1);
+  }
+  return c;
+}
+
+/* --- イルカ描画（上から・ローカル座標: 頭+x / 長さ56×scale） ---
+ * 背の曲線・くちばし・胸びれ・背びれ・尾びれの輪郭で描く（楕円寄せ集めにしない）。
+ * depth 0=水面（濃い・背びれ立つ） 1=深い（海色に溶けて薄い）。 */
+function drawDolphin(ctx, d, stageKeyName, time) {
+  var depth = pcClamp(d.depth || 0, 0, 1);
+  var alpha = 1 - depth * 0.62;
+  var sunset = stageKeyName === 'sunset';
+  var back = sunset ? 'rgba(104,98,158,' : 'rgba(62,96,116,';
+  var flank = sunset ? 'rgba(198,150,150,' : 'rgba(126,164,182,';
+  var beat = Math.sin(d.phase || 0);                 // 尾の左右振れ
+  var porp = depth < 0.3 ? Math.max(0, Math.sin((d.phase || 0) * 0.5)) : 0;
+  ctx.save();
+  ctx.translate(d.x, d.y); ctx.rotate(d.a || 0);
+  var sc = (d.scale || 1) * (1 - depth * 0.07) * (1 + porp * 0.05);
+  ctx.scale(sc, sc);
+  ctx.globalAlpha *= alpha;
+  ctx.lineJoin = 'round';
+  /* 影（水面に近いほど濃く船と同じ右下へ） */
+  ctx.save(); ctx.translate(7, 10);
+  ctx.fillStyle = 'rgba(2,28,52,' + (0.26 * (1 - depth)).toFixed(3) + ')';
+  dolphinBodyPath(ctx, beat); ctx.fill(); ctx.restore();
+  /* 胸びれ（体の下から後ろへ掃く） */
+  [-1, 1].forEach(function (side) {
+    ctx.beginPath();
+    ctx.moveTo(12, side * 6.5);
+    ctx.quadraticCurveTo(2, side * 15, -6, side * 16.5);
+    ctx.quadraticCurveTo(-2, side * 9.5, 6, side * 7.5);
+    ctx.closePath(); ctx.fillStyle = back + '0.92)'; ctx.fill();
+  });
+  /* 尾びれ（水平の二枚。拍動で左右に振れる） */
+  ctx.save(); ctx.translate(-25, beat * 2.6); ctx.rotate(beat * 0.16);
+  [-1, 1].forEach(function (side) {
+    ctx.beginPath();
+    ctx.moveTo(2, 0);
+    ctx.quadraticCurveTo(-5, side * 8, -11, side * 13.5);
+    ctx.quadraticCurveTo(-6, side * 5, -1, side * 1.6);
+    ctx.closePath(); ctx.fillStyle = back + '0.95)'; ctx.fill();
+  });
+  ctx.restore();
+  /* 体 */
+  dolphinBodyPath(ctx, beat);
+  var bg = ctx.createLinearGradient(0, -9, 0, 9);
+  bg.addColorStop(0, flank + '1)');
+  bg.addColorStop(0.42, back + '1)');
+  bg.addColorStop(0.58, back + '1)');
+  bg.addColorStop(1, flank + '1)');
+  ctx.fillStyle = bg; ctx.fill();
+  ctx.strokeStyle = back + '0.55)'; ctx.lineWidth = 1.1; ctx.stroke();
+  /* 背びれ（上からは背の中心線に立つ薄い葉形＋影） */
+  ctx.beginPath();
+  ctx.moveTo(4, 0);
+  ctx.quadraticCurveTo(-3, -2.6 - porp * 1.2, -9, -0.6);
+  ctx.quadraticCurveTo(-3, 1.8, 4, 0);
+  ctx.closePath(); ctx.fillStyle = back + '0.96)'; ctx.fill();
+  /* くちばしとメロンの境・目（実寸で潰れない最小限） */
+  ctx.strokeStyle = back + '0.5)'; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(20, -3.4); ctx.quadraticCurveTo(23, 0, 20, 3.4); ctx.stroke();
+  ctx.fillStyle = 'rgba(10,24,36,0.85)';
+  [-1, 1].forEach(function (side) {
+    ctx.beginPath(); ctx.arc(17.5, side * 4.6, 1.15, 0, PC_TAU); ctx.fill();
+  });
+  /* 水面の泡・波紋（背が出ているときだけ） */
+  if (depth < 0.3) {
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.4 * (1 - depth / 0.3)).toFixed(3) + ')';
+    ctx.lineWidth = 2; ctx.lineCap = 'round';
+    ctx.setLineDash([9, 7]); ctx.lineDashOffset = -(time || 0) * 46;
+    ctx.beginPath(); pcEllipsePath(ctx, -2, 0, 30, 11.5); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+function dolphinBodyPath(ctx, beat) {
+  ctx.beginPath();
+  ctx.moveTo(29, 0);                                        // くちばし先
+  ctx.quadraticCurveTo(24, -3.2, 19, -5.2);                 // メロン
+  ctx.bezierCurveTo(10, -8.6, -4, -8.8, -14, -5.4);        // 背
+  ctx.quadraticCurveTo(-22, -3 + beat * 1.8, -27, beat * 2.6); // 尾柄
+  ctx.quadraticCurveTo(-22, 3 + beat * 1.8, -14, 5.4);
+  ctx.bezierCurveTo(-4, 8.8, 10, 8.6, 19, 5.2);
+  ctx.quadraticCurveTo(24, 3.2, 29, 0);
+  ctx.closePath();
+}
+function pcEllipsePath(ctx, x, y, rx, ry) {
+  ctx.ellipse(x, y, Math.max(rx, 0.1), Math.max(ry, 0.1), 0, 0, PC_TAU);
+}
+
+/* --- 熱帯魚描画（上から・長さ19×scale。群れの向き＋尾の振れ） --- */
+var PC_FISH_PAL = {
+  normal: [ /* 銀青 / 黄 / 青 */
+    { body: 'rgba(150,195,220,', stripe: 'rgba(70,120,165,', tail: 'rgba(190,220,240,' },
+    { body: 'rgba(245,205,80,', stripe: 'rgba(210,150,40,', tail: 'rgba(250,225,130,' },
+    { body: 'rgba(70,130,220,', stripe: 'rgba(250,210,70,', tail: 'rgba(120,180,245,' }
+  ],
+  emerald: [ /* 黄タン / 青タン / 白黒ストライプ */
+    { body: 'rgba(250,214,64,', stripe: 'rgba(235,170,30,', tail: 'rgba(252,232,140,' },
+    { body: 'rgba(46,110,225,', stripe: 'rgba(250,214,64,', tail: 'rgba(90,160,245,' },
+    { body: 'rgba(245,248,250,', stripe: 'rgba(30,40,55,', tail: 'rgba(245,248,250,' }
+  ],
+  sunset: [ /* 夕景でも沈まない暖色（影色にすると海と同化して消える） */
+    { body: 'rgba(238,160,96,', stripe: 'rgba(120,80,140,', tail: 'rgba(250,200,140,' },
+    { body: 'rgba(240,196,96,', stripe: 'rgba(200,110,90,', tail: 'rgba(252,224,150,' },
+    { body: 'rgba(170,160,225,', stripe: 'rgba(255,180,110,', tail: 'rgba(205,195,240,' }
+  ]
+};
+function drawTropicalFish(ctx, x, y, a, f, stageKeyName, depth) {
+  var pal = (PC_FISH_PAL[stageKeyName] || PC_FISH_PAL.normal)[f.kind % 3];
+  var alpha = 1 - pcClamp(depth || 0, 0, 1) * 0.58;
+  var wag = Math.sin(f.phase || 0);
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(a + wag * 0.10);
+  ctx.scale(f.scale || 1, f.scale || 1);
+  ctx.globalAlpha *= alpha;
+  ctx.lineJoin = 'round';
+  /* 尾びれ（二又） */
+  ctx.save(); ctx.translate(-7.5, wag * 1.7); ctx.rotate(wag * 0.3);
+  ctx.beginPath();
+  ctx.moveTo(1, 0); ctx.lineTo(-5.5, -4.6); ctx.lineTo(-3.6, 0); ctx.lineTo(-5.5, 4.6);
+  ctx.closePath(); ctx.fillStyle = pal.tail + '0.9)'; ctx.fill();
+  ctx.restore();
+  /* 体（葉形。頭が丸く尾が細い） */
+  ctx.beginPath();
+  ctx.moveTo(9.5, 0);
+  ctx.quadraticCurveTo(5, -4.4, -1, -3.9);
+  ctx.quadraticCurveTo(-6.5, -2.6, -8, wag * 0.9);
+  ctx.quadraticCurveTo(-6.5, 2.6, -1, 3.9);
+  ctx.quadraticCurveTo(5, 4.4, 9.5, 0);
+  ctx.closePath(); ctx.fillStyle = pal.body + '0.96)'; ctx.fill();
+  /* 縞2本（体でクリップ） */
+  ctx.save(); ctx.clip();
+  ctx.fillStyle = pal.stripe + '0.9)';
+  ctx.fillRect(2.6, -5, 2.5, 10);
+  ctx.fillRect(-2.8, -5, 2.1, 10);
+  ctx.restore();
+  /* 胸びれ＋目 */
+  [-1, 1].forEach(function (side) {
+    ctx.beginPath();
+    ctx.moveTo(3.5, side * 3.2);
+    ctx.quadraticCurveTo(0, side * 6.4, -2.5, side * 6.2);
+    ctx.quadraticCurveTo(0.5, side * 3.8, 3.5, side * 3.2);
+    ctx.closePath(); ctx.fillStyle = pal.tail + '0.75)'; ctx.fill();
+    ctx.fillStyle = 'rgba(12,24,36,0.9)';
+    ctx.beginPath(); ctx.arc(6.6, side * 2.1, 0.95, 0, PC_TAU); ctx.fill();
+  });
+  ctx.restore();
+}
+/* 群れ＋波紋をワールド座標で描く。魚は水中なので航跡・ブイ・船の下、
+ * イルカは水面なので航跡の上・ブイ/船と奥行き順（統合側で分ける）。
+ * layer: 'fish' | 'dolphin' */
+function drawCruiseLayer(ctx, state, layer) {
+  var c = state && state.cruise;
+  if (!c) return;
+  var key = (typeof stageKey === 'function') ? stageKey(state)
+    : (PC_FISH_PAL[state.stage] ? state.stage : 'normal');
+  var t = state.time || 0;
+  if (layer === 'fish') {
+    var s = c.school;
+    if (!s.init) return;
+    var ca = Math.cos(s.a), sa = Math.sin(s.a);
+    c.fish.forEach(function (f) {
+      var ox = f.ox + f.sx * f.scatter, oy = f.oy + f.sy * f.scatter;
+      var x = s.x + ox * ca - oy * sa, y = s.y + ox * sa + oy * ca;
+      drawTropicalFish(ctx, x, y, s.a, f, key, s.depth);
+    });
+  } else {
+    c.rings.forEach(function (r) {
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.34 * Math.max(r.l, 0)).toFixed(3) + ')';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, PC_TAU); ctx.stroke();
+    });
+    c.dolphins.forEach(function (d) {
+      if (d.alive) drawDolphin(ctx, d, key, t);
+    });
+  }
+}
+
+
   /* ---------------- 公開 ---------------- */
   var api = {
     STAGES: STAGES,
     drawTopDown: drawTopDown,
     drawOblique: drawOblique,
     drawSeaTopDown: drawSeaTopDown,
-    drawBoatTopDown: drawBoatTopDown,
+    drawBoatTopDown: drawBoatTopDown, pilotPose:pilotPose, drawGhostBoat:drawGhostBoat, createCruise:createCruise, stepCruise:stepCruise, drawCruiseLayer:drawCruiseLayer,
     drawBuoyTopDown: drawBuoyTopDown,
     drawRampTopDown: drawRampTopDown,
     drawGoalSplashTopDown: drawGoalSplashTopDown,
@@ -3429,6 +4192,12 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       melody: [[78,2],[76,1],[74,1], [71,1.5],[74,.5],[79,2],
                [78,2],[76,1],[74,1], [73,1.5],[76,.5],[69,2],
                [71,1],[74,1],[78,1],[76,1], [74,3],[0,1]]
+    },
+    4: { bpm:76,bars:8,lead:'whistle',leadVel:0.17,
+      roots:[50,47,43,45,50,47,43,45],
+      chords:[[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,71],[62,66,69,73],[59,62,66,69],[55,59,62,66],[57,61,64,71]],
+      arp:[[69,74,78,74],[71,74,78,74],[71,74,79,74],[69,73,76,71],[69,74,78,81],[71,74,78,74],[71,74,79,74],[69,73,76,74]],
+      melody:[[78,2],[81,1],[78,1],[76,2],[74,2],[74,1],[78,1],[76,1],[74,1],[71,2],[0,2],[78,2],[81,1],[83,1],[81,2],[78,1],[76,1],[76,1],[74,1],[71,1],[74,1],[74,3],[0,1]]
     }
   };
   // メロディを「16分ステップ番号 -> [{midi, beats}]」へ事前展開
@@ -3452,6 +4221,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
   var splashLevel = 0;     // 水滴の粒の発生確率用
   var dipT0 = -10, dipDepth = 0; // モンキー/着水時の回転数落ち込み
   var dropletTimer = null;
+  var cruiseMix=0,cruiseTarget=0,dolphinState='none',dolphinNextAt=0,dolphinFleeDone=false;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function mf(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
@@ -3667,6 +4437,11 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       shaker(t, inBar % 4 === 2 ? 0.055 : 0.03, false, 0.35, dest); // 16分で推進力
       if (inBar === 0) kick(t, 0.27, dest);
       if (inBar === 10) kick(t, 0.20, dest);
+    } else if(stageNo===4){ var barDur4=beat*4;
+      if(inBar===0){tone(root,t,barDur4,'bass',0.15,0,dest,0.1);chord.forEach(function(m,j){tone(m,t+j*0.03,barDur4,'rhodes',0.07,-0.2+j*0.13,dest,0.45);tone(m,t,barDur4,'pad',0.03,-0.3+j*0.2,dest,0.4)})}
+      if(inBar===8)tone(root+7,t,beat*2,'bass',0.08,0,dest,0.1);
+      if(inBar%2===0){var seq4=st.arp[bar];tone(seq4[(inBar/2)%4],t,0.7,'guitar',0.06,0.3,dest,0.35)}
+      if(inBar===4||inBar===12)brush(t,0.04,inBar===4?-0.2:0.2,dest);
     } else { // stage 3
       var barDur = beat * 4;
       if (inBar === 0) {
@@ -3712,13 +4487,15 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     }
   }
 
+  function startCruise(){cruiseTarget=1;startStage(4)}
   function startStage(n) {
+    if(n!==4)cruiseTarget=0;
     init();
     resetEngineState();
     goalActive = false; goalLanded = false; goalFinalDone = false; silenceJumpGoal();
     if (!ctx) return;
     n = STAGES[n] ? n : 1;
-    if (playing) { if (n !== stageNo) pendingStage = n; return; }
+    if (playing) { pendingStage = n !== stageNo ? n : 0; return; }
     stageNo = n; pendingStage = 0; playing = true; step = 0;
     bgmBuses[0].gain.cancelScheduledValues(now());
     bgmBuses[1].gain.cancelScheduledValues(now());
@@ -3766,7 +4543,7 @@ var ENG_TUNE = {
   exhGainFull: 0.042,  // 排気ノイズ上限
   splashGainMax: 0.17, // 水しぶき上限（モンキー中含む）
   bgmTrimFull: 0.82,   // 全開時にBGMを下げる量（約-1.7dB。エンジンを上げずに前に出す）
-  stageTrim: { 1: 1.0, 2: 0.94, 3: 0.88 } // 静かな夕焼けBGMではエンジンを少し引く
+  stageTrim: { 1: 1.0, 2: 0.94, 3: 0.88, 4: 0.80 } // 静かな夕焼けBGMではエンジンを少し引く
 };
 
 /* 純粋な写像（テスト可能）。throttle は実入力域 -0.55..1（後進は
@@ -4013,6 +4790,24 @@ function setEngine(o) {
   eng.exhBp.frequency.setTargetAtTime(550 + 900 * rpm, t, 0.07);
 
   var stageTrim = ENG_TUNE.stageTrim[pendingStage || stageNo] || 1;
+  if(o.mode)cruiseTarget=o.mode==='cruise'?1:0;
+  cruiseMix += (cruiseTarget-cruiseMix)*(1-Math.exp(-(1/60)/0.8));
+  var kmhNow=isFinite(o.kmh)?o.kmh:(o.speed||0)*126.7;
+  var motorTrim=1-0.40*cruiseMix*clamp((35-kmhNow)/15,0,1)*clamp((0.65-throttle)/0.35,0,1);
+  stageTrim*=motorTrim;
+  if(o.dolphin&&o.dolphin.state){var ds=o.dolphin.state;
+    if(ds==='flee'&&dolphinState!=='flee'&&!dolphinFleeDone&&ready()){dolphinFleeDone=true;
+      var fo=ctx.createOscillator(),fg=ctx.createGain();fo.type='sine';fo.frequency.setValueAtTime(2400,t);fo.frequency.exponentialRampToValueAtTime(1100,t+0.4);
+      fg.gain.setValueAtTime(0.0001,t);fg.gain.exponentialRampToValueAtTime(0.025,t+0.04);fg.gain.exponentialRampToValueAtTime(0.0001,t+0.42);
+      fo.connect(fg);fg.connect(seBus);fo.start(t);fo.stop(t+0.45);noiseHit(t,0.35,'bandpass',1100,0.7,0.05,o.dolphin.pan||0,seBus)}
+    if(ds!=='flee')dolphinFleeDone=false;
+    if((ds==='approach'||ds==='alongside')&&ready()&&t>=dolphinNextAt){dolphinNextAt=t+6+Math.random()*8;
+      var vel=(ds==='alongside'?0.026:0.02)*(1-clamp(o.dolphin.dist01||0,0,1));
+      if(vel>0.004){var wo=ctx.createOscillator(),wg=ctx.createGain();wo.type='sine';wo.frequency.setValueAtTime(1480,t);wo.frequency.exponentialRampToValueAtTime(1760,t+0.3);
+      wg.gain.setValueAtTime(0.0001,t);wg.gain.exponentialRampToValueAtTime(vel,t+0.05);wg.gain.exponentialRampToValueAtTime(0.0001,t+0.36);
+      wo.connect(wg);wg.connect(seBus);wo.start(t);wo.stop(t+0.4)}}
+    dolphinState=ds;
+  }
   // 音量も平滑化後の回転から出す（音程と音量がずれて聞こえないように）。
   // 後進・惰性の特例だけモデル値をそのまま使う。
   var engGain = (throttle >= 0 && throttle >= 0.05)
@@ -4023,9 +4818,9 @@ function setEngine(o) {
   eng.gain.gain.setTargetAtTime(on ? (air ? 0.018 : engGain * stageTrim) : 0, t, tcG);
   eng.biteGain.gain.setTargetAtTime(on && !air ? biteGain * stageTrim : 0, t, tcG);
   eng.exhGain.gain.setTargetAtTime(on && !air ? exhGain * stageTrim : 0, t, tcG);
-  eng.waterGain.gain.setTargetAtTime(on && !air ? m.waterGain : 0, t, 0.15);
+  eng.waterGain.gain.setTargetAtTime(on && !air ? (m.waterGain*(1-cruiseMix)+(0.020+0.025*clamp(kmhNow/20,0,1))*cruiseMix) : 0, t, 0.15);
 
-  var splash = on && !air ? m.splashGain : 0;
+  var splash = on && !air ? (m.splashGain*(1-cruiseMix)+Math.min(0.10,0.012+0.038*Math.sqrt(Math.max(kmhNow,0)/20))*cruiseMix) : 0;
   splashLevel = clamp(splash / ENG_TUNE.splashGainMax, 0, 1); // 水滴の粒の発生率用
   eng.splashGain.gain.setTargetAtTime(splash, t, 0.13);
   eng.swellDepth.gain.setTargetAtTime(splash * 0.35, t, 0.13);
@@ -4039,7 +4834,7 @@ function setEngine(o) {
 
   // 連続音バスの開閉とBGMトリム（全開でBGM約-1.7dB、惰性/停止で戻す）
   eng.contBus.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.08 : 0.05);
-  var trim = on && !air ? 1 - (1 - ENG_TUNE.bgmTrimFull) * clamp(throttle, 0, 1) : 1;
+  var trim = on && !air ? 1 - (1 - (ENG_TUNE.bgmTrimFull*(1-cruiseMix)+0.94*cruiseMix)) * clamp(throttle, 0, 1) : 1;
   eng.bgmTrim.gain.setTargetAtTime(trim, t, 0.25);
 
   if (!on) { engSt.prevThr = throttle; engSt.prevCommitted = false; engSt.thrRate = 0; }
@@ -4375,7 +5170,7 @@ function monkeySuccess(dir) {
 
   var api = {
     init: init,
-    startStage: startStage,
+    startStage: startStage, startCruise:startCruise,
     setStage: startStage,
     stopBgm: stopBgm,
     goal: goal,
@@ -4419,44 +5214,81 @@ function buildBuoys(){buoys=[];const seen=new Set();
 buildBuoys();
 const boat={x:240,y:750,vx:0,vy:0,a:0,av:0,z:0,vz:0};
 let phys=BGPhysics.createPhysState();
-let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right'};
+let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right',mode:'gymkhana',ghost:true};
 function normalizeView(v){return v==='oblique'||v==='firstperson'?'oblique':'topdown'}
 let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
 let testInput=null;let bgmStage=0;let prevPortraitCam=null,hintUsed={steer:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
 const wake=[],splash=[],keys={};
 const STAGE_NUM={normal:1,emerald:2,sunset:3};
 function bestKey(){return 'boat-gymkhana-best-jump2-'+settings.stage+'-'+settings.view} /* 速度1.1倍で旧記録と比較不能のため版上げ。旧キーは消さない */
-function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump2-'+stage+'-'+view);return isFinite(v)&&v>0?v:null}catch(e){return null}}
-function refreshBests(){const b={};for(const s of['normal','emerald','sunset'])b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view))}
+function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump2-'+stage+'-'+view);return isFinite(v)&&v>=20&&v<=900?v:null}catch(e){return null}}
+const STAGE_ORDER=['normal','emerald','sunset'];
+let cruiseState=null,ghostData=null,ghostRec=[],ghostLastT=-1,ghostPose=null,newUnlockStage=null;
+function hasRecord(stage){for(const v of['topdown','oblique'])if(getBest(stage,v))return true;
+ try{for(const v of['topdown','oblique','firstperson']){const x=+localStorage.getItem('boat-gymkhana-best-jump-'+stage+'-'+v);if(isFinite(x)&&x>=20&&x<=900)return true}}catch(e){}return false}
+function progressState(){let raw={};try{const j=JSON.parse(localStorage.getItem('boat-gymkhana-progress-v1')||'{}');if(j&&j.cleared&&typeof j.cleared==='object')raw=j.cleared}catch(e){}
+ const rec={};STAGE_ORDER.forEach(st=>rec[st]=hasRecord(st));
+ // 旧記録がある海域は、そこへ到達していた前提で手前もクリア済みに移行する
+ if(rec.sunset){raw.normal=true;raw.emerald=true;raw.sunset=true}
+ else if(rec.emerald){raw.normal=true;raw.emerald=true}
+ else if(rec.normal)raw.normal=true;
+ const cleared={};let prefix=true;
+ STAGE_ORDER.forEach(st=>{prefix=prefix&&raw[st]===true;cleared[st]=prefix});
+ let unlocked=STAGE_ORDER.findIndex(st=>!cleared[st]);if(unlocked<0)unlocked=2;
+ const out={};
+ STAGE_ORDER.forEach((st,i)=>out[st]={cleared:cleared[st],locked:i>unlocked,isNew:st===newUnlockStage});
+ return{cleared,unlocked,states:out}}
+function saveProgress(cleared){try{localStorage.setItem('boat-gymkhana-progress-v1',JSON.stringify({cleared}))}catch(e){}}
+function ghostKey(stage,view){return 'boat-gymkhana-ghost-v1-'+stage+'-'+view}
+function loadGhost(stage,view){try{const j=JSON.parse(localStorage.getItem(ghostKey(stage,view))||'null');
+ if(!j||j.v!==1||!isFinite(j.total)||j.total<20||j.total>900)return null;
+ if(!Array.isArray(j.pts)||j.pts.length<2||j.pts.length>4000)return null;
+ const best=getBest(stage,view);if(best&&Math.abs(j.total-best)>0.05)return null;
+ let prevT=-1;
+ for(const q of j.pts){if(!Array.isArray(q)||q.length<7||q.some(x=>typeof x!=='number'||!isFinite(x)))return null;
+  if(q[0]<=prevT||q[0]>j.total+0.2)return null;prevT=q[0];
+  if(q[1]<0||q[1]>WORLD.w||q[2]<0||q[2]>WORLD.h||Math.abs(q[3])>Math.PI*4||q[4]<0||q[4]>300||Math.abs(q[5])>1||Math.abs(q[6])>1)return null}
+ if(prevT<j.total-1)return null;
+ return j}catch(e){return null}}
+function refreshBests(){const b={};for(const s of STAGE_ORDER)b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view));
+ const pr=progressState();if(BoatUI.setStageStates)BoatUI.setStageStates(pr.states);
+ if(BoatUI.setGhostAvailable)BoatUI.setGhostAvailable(settings.mode==='gymkhana'&&!!loadGhost(settings.stage,settings.view))}
 function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
  boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
  phys=BGPhysics.createPhysState();prevMonkeys=0;
- cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;
+ cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));
  prevPortraitCam=null;if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
 function progressOf(){if(finished)return 3;if(cp<11)return 0;if(cp<16)return 1;return 2}
-function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
+function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever,mode:s.mode==='cruise'?'cruise':'gymkhana',ghost:s.ghost!==false};
+ const pr=progressState();if(pr.states[settings.stage].locked)settings.stage='normal';
+ if(BoatUI.setSettings)BoatUI.setSettings(settings);
  reset();playing=true;BoatUI.show('hud');
- if(window.BoatMusic){BoatMusic.init();const n=STAGE_NUM[settings.stage];if(bgmStage!==n){bgmStage=n;BoatMusic.startStage(n)}}}
+ if(window.BoatMusic){BoatMusic.init();if(settings.mode==='cruise'){bgmStage=4;BoatMusic.startCruise()}else{const n=STAGE_NUM[settings.stage];if(bgmStage!==n){bgmStage=n;BoatMusic.startStage(n)}}}}
 document.addEventListener('boat-ui:start',e=>startGame(e.detail.settings||BoatUI.getSettings()));
 document.addEventListener('boat-ui:retry',()=>startGame(BoatUI.getSettings()));
 document.addEventListener('boat-ui:restart',()=>{if(playing)startGame(BoatUI.getSettings())});
-document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:stage',()=>{reset();playing=false;refreshBests();newUnlockStage=null;BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:cruise-end',()=>{reset();playing=false;refreshBests();BoatUI.show('select');if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:next-stage',e=>{const s=Object.assign({},BoatUI.getSettings());if(goalSnapshot&&goalSnapshot.nextStage)s.stage=goalSnapshot.nextStage;s.mode='gymkhana';startGame(s)});
 document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings();settings.stage=s0.stage;settings.view=normalizeView(s0.view);refreshBests();if(window.BoatMusic){BoatMusic.init();bgmStage=STAGE_NUM[settings.stage];BoatMusic.startStage(bgmStage)}});
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
 try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
-document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=normalizeView(s.view);settings.stage=s.stage;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
+document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=normalizeView(s.view);settings.stage=s.stage;settings.mode=s.mode==='cruise'?'cruise':'gymkhana';settings.ghost=s.ghost!==false;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
 function isPortraitHud(){return innerHeight>=innerWidth}
-let safeProbe=null;function safePx(){const ui=document.getElementById('bg-ui');
+let safeProbe=null,safeCache=null,safeCacheKey='';
+function safePx(){const key=innerWidth+'x'+innerHeight;
+ if(safeCache&&safeCacheKey===key)return safeCache;
+ const ui=document.getElementById('bg-ui');
  if(!safeProbe){safeProbe=document.createElement('div');safeProbe.style.cssText='position:absolute;left:-9999px;top:0;height:1px;visibility:hidden;pointer-events:none';ui.appendChild(safeProbe)}
  const v=n=>{safeProbe.style.width='var('+n+')';return safeProbe.getBoundingClientRect().width||0};
- return{l:v('--sal'),r:v('--sar'),t:v('--sat'),b:v('--sab')}}
+ safeCache={l:v('--sal'),r:v('--sar'),t:v('--sat'),b:v('--sab')};safeCacheKey=key;return safeCache}
 function portraitGeom(){return window.BoatPortraitUI?BoatPortraitUI.portraitGeometry(innerWidth,innerHeight,safePx(),settings.leverSide):null}
 function worldScreenPos(x,y){return lastCam&&lastCam.project?lastCam.project(x,y):lastCam?{x:(x-lastCam.camX)*lastCam.scale,y:(y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2}}
 function controlRectsNow(){return BGPhysics.controlRects(innerWidth,innerHeight,settings.leverSide,safePx(),isPortraitHud())}
 function disarmMonkey(){phys.holdT=0;phys.holdGrace=0;if(phys.phase==='armed'){phys.phase='idle';phys.armT=0}}
-cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();if(lostTimers.has(e.pointerId)){clearTimeout(lostTimers.get(e.pointerId));lostTimers.delete(e.pointerId)}try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(window.BoatMusic)BoatMusic.init();
  if(!playing)return;
  const rects=controlRectsNow();
@@ -4465,42 +5297,58 @@ cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();tr
  else if(kind==='throttle'){if(BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY,rects.throttle.h))hintUsed.lever=true}
  /* dead: コース/ハンドル表示/デッキ空き。滑り込みでは掴まない */});
 cv.addEventListener('pointermove',e=>{
- if(e.pointerId===cs.leanPtr||e.pointerId===cs.steerStandbyPtr)BGPhysics.steerPointerMove(cs,e.pointerId,e.clientX,e.clientY);
- else if(e.pointerId===cs.leverPtr||e.pointerId===cs.leverStandbyPtr)BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY)});
+ const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+ for(const ev of (evs.length?evs:[e])){
+  if(ev.pointerId===cs.leanPtr||ev.pointerId===cs.steerStandbyPtr)BGPhysics.steerPointerMove(cs,ev.pointerId,ev.clientX,ev.clientY);
+  else if(ev.pointerId===cs.leverPtr||ev.pointerId===cs.leverStandbyPtr)BGPhysics.leverPointerMove(cs,ev.pointerId,ev.clientY)}});
+const lostTimers=new Map();
 const ptrEnd=(e,abnormal)=>{
+ if(lostTimers.has(e.pointerId)){clearTimeout(lostTimers.get(e.pointerId));lostTimers.delete(e.pointerId)}
  BGPhysics.steerPointerUp(cs,e.pointerId,abnormal);
  const r=BGPhysics.leverPointerUp(cs,e.pointerId);
  if(abnormal&&r==='released')disarmMonkey(); /* OS都合の切断を「放る」と誤認しない */};
 cv.addEventListener('pointerup',e=>ptrEnd(e,false));
 cv.addEventListener('pointercancel',e=>ptrEnd(e,true));
-cv.addEventListener('lostpointercapture',e=>ptrEnd(e,true));
+/* lostpointercaptureは通常up/cancel後。先に来る環境でも即切断せず、
+   250ms以内にup/cancelが来なければ異常終了として扱う（張り付き防止）。 */
+cv.addEventListener('lostpointercapture',e=>{
+ if(lostTimers.has(e.pointerId))return;
+ lostTimers.set(e.pointerId,setTimeout(()=>{lostTimers.delete(e.pointerId);ptrEnd(e,true)},250));});
 let lastPortraitOrient=innerHeight>=innerWidth,lastInnerW=innerWidth;
 addEventListener('resize',()=>{
- const p=innerHeight>=innerWidth,widthChanged=innerWidth!==lastInnerW;
+ const p=innerHeight>=innerWidth,widthDelta=Math.abs(innerWidth-lastInnerW);
  lastInnerW=innerWidth;
- if(p===lastPortraitOrient&&!widthChanged)return; /* 高さだけ(URLバー)では入力を切らない */
+ if(p===lastPortraitOrient&&widthDelta<=80)return; /* URLバー等の小変化では入力を切らない */
  const flipped=p!==lastPortraitOrient;
  lastPortraitOrient=p;
  if(flipped)prevPortraitCam=null;
- BGPhysics.cancelAllPointers(cs);disarmMonkey();
+ BGPhysics.cancelAllPointers(cs);disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear();
  if(flipped){const veil=document.querySelector('[data-bg-orient-veil]');
   if(veil){veil.classList.add('is-on');requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('is-on')))}}
 });
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(window.BoatMusic)BoatMusic.init()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey()}});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()}});
 addEventListener('contextmenu',e=>e.preventDefault());
 function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;playing=false;const g=goalSnapshot;
  BoatUI.setResult({time:g.total,base:g.base,penalty:g.penalty,best:g.isBest?g.total:g.prev,isBest:g.isBest,
   stageLabel:{normal:'通常の海',emerald:'エメラルド南国',sunset:'夕焼けの海'}[g.stage],
-  viewLabel:g.view==='oblique'?'斜め上':'真上'});
+  viewLabel:g.view==='oblique'?'斜め上':'真上',unlockedLabel:g.unlockedLabel||null,nextLabel:g.nextLabel||null});
  if(window.BoatMusic&&BoatMusic.jumpGoalResult)BoatMusic.jumpGoalResult();}
 function onLanded(){if(!finished)return;const id=runId;clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),400)}
-function finish(){if(finished)return;finished=true;const id=runId;
+function finish(){if(finished||settings.mode!=='gymkhana'||location.hash==='#shot')return;finished=true;const id=runId;
  const base=elapsed,pen=penalty,total=base+pen,prev=getBest(settings.stage,settings.view);
- const isBest=!prev||total<prev;if(isBest)try{localStorage.setItem(bestKey(),total)}catch(e){}
- goalSnapshot={base,penalty:pen,total,prev,isBest,stage:settings.stage,view:settings.view};
+ const isBest=!prev||total<prev;
+ const pr=progressState(),wasCleared=!!pr.cleared[settings.stage];
+ pr.cleared[settings.stage]=true;saveProgress(pr.cleared);
+ const idx=STAGE_ORDER.indexOf(settings.stage),nextStage=!wasCleared&&idx<2?STAGE_ORDER[idx+1]:null;
+ newUnlockStage=nextStage;
+ if(isBest&&ghostRec.length>1){try{localStorage.setItem(ghostKey(settings.stage,settings.view),JSON.stringify({v:1,total,pts:ghostRec}))}catch(e){try{localStorage.removeItem(ghostKey(settings.stage,settings.view))}catch(_){}}}
+ if(isBest)try{localStorage.setItem(bestKey(),total)}catch(e){}
+ goalSnapshot={base,penalty:pen,total,prev,isBest,stage:settings.stage,view:settings.view,nextStage,
+  unlockedLabel:nextStage?{emerald:'南国',sunset:'夕焼'}[nextStage]:null,
+  nextLabel:nextStage?{emerald:'南国',sunset:'夕焼'}[nextStage]:null};
  bgmStage=0;BoatUI.setGoal(total);
  if(window.BoatMusic&&BoatMusic.jumpGoal)BoatMusic.jumpGoal();
  clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),1800);}
@@ -4508,14 +5356,17 @@ function step(dt){
  BGPhysics.keyInput(cs,keys);
  const ctl=testInput?testInput:(playing?BGPhysics.updateControls(cs,dt):{lean:0,throttle:0});
  const input=finished?{lean:0,throttle:0}:ctl;
- if(playing&&!started&&input.throttle!==0)started=true;
- if(started&&!finished)elapsed+=dt;
+ if(settings.mode==='gymkhana'&&playing&&!started&&input.throttle!==0)started=true;
+ if(settings.mode==='gymkhana'&&started&&!finished)elapsed+=dt;
  const fx=Math.cos(boat.a),fy=Math.sin(boat.a);
  phys.holdSpeed=finished;
  if(!air){BGPhysics.stepBoat(boat,input,phys,dt);
   boat.x=clamp(boat.x,50,WORLD.w-50);boat.y=clamp(boat.y,50,WORLD.h-50);
- }else{boat.vz-=1089*dt;boat.z+=boat.vz*dt;boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
-  if(boat.z<=0){boat.z=0;air=false;if(window.BoatMusic)BoatMusic.jumpLand();
+  if(settings.mode==='cruise'){const m=310;const damp=(d,v)=>{const u=clamp(d/m,0,1);return v*Math.pow(u*u*(3-2*u),Math.min(1,dt*3))};
+   if(boat.vx<0)boat.vx=damp(boat.x-50,boat.vx);if(boat.vx>0)boat.vx=damp(WORLD.w-50-boat.x,boat.vx);
+   if(boat.vy<0)boat.vy=damp(boat.y-50,boat.vy);if(boat.vy>0)boat.vy=damp(WORLD.h-50-boat.y,boat.vy)}
+ }else{boat.vz-=1089*dt;boat.z+=boat.vz*dt;boat.x=clamp(boat.x+boat.vx*dt,50,WORLD.w-50);boat.y=clamp(boat.y+boat.vy*dt,50,WORLD.h-50);
+  if(boat.z<=0){boat.z=0;air=false;if(window.BoatMusic&&settings.mode==='gymkhana')BoatMusic.jumpLand();
    const rx=-Math.sin(boat.a),ry=Math.cos(boat.a);
    for(let i=0;i<44;i++){const side=i%2?1:-1;splash.push({x:boat.x+rx*side*30,y:boat.y+ry*side*30,vx:boat.vx*.25+rx*side*(120+Math.random()*220),vy:boat.vy*.25+ry*side*(120+Math.random()*220),l:.75})}
    onLanded()}
@@ -4526,39 +5377,59 @@ function step(dt){
  if(wake.length>260)wake.splice(0,wake.length-260);
  for(let i=wake.length-1;i>=0;i--){wake[i].l-=dt;wake[i].s+=22*dt;if(wake[i].l<=0)wake.splice(i,1)}
  for(let i=splash.length-1;i>=0;i--){const p=splash[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0)splash.splice(i,1)}
- for(const b of buoys){b.wob=Math.max(0,b.wob-dt*2);
+ for(const b of (settings.mode==='gymkhana'?buoys:[])){b.wob=Math.max(0,b.wob-dt*2);
   if(air)continue;const d=hyp(boat.x-b.x,boat.y-b.y);
   if(d>b.r+44)b.touch=false;
   if(d<b.r+24){const nx=(boat.x-b.x)/(d||1),ny=(boat.y-b.y)/(d||1);
    boat.x=b.x+nx*(b.r+24);boat.y=b.y+ny*(b.r+24);
    const vn=boat.vx*nx+boat.vy*ny;if(vn<0){boat.vx-=1.5*vn*nx;boat.vy-=1.5*vn*ny}
    if(!b.touch){boat.vx*=.78;boat.vy*=.78;b.wob=1;phys.invalid=true;
-    if(started&&!finished){penalty+=3;BoatUI.setPenalty(penalty);if(window.BoatMusic)BoatMusic.buoyHit()}}
+    if(started&&!finished){const gt0=elapsed+penalty;penalty+=3;
+     if(ghostRec.length<3600){const pose=[0,boat.x,boat.y,boat.a,boat.z,phys.att.roll,input.lean].map((v,i)=>i?Math.round(v*1000)/1000:v);
+      ghostRec.push([Math.round(gt0*1000)/1000,...pose.slice(1)]);ghostRec.push([Math.round((gt0+3)*1000)/1000,...pose.slice(1)]);ghostLastT=gt0+3}
+     BoatUI.setPenalty(penalty);if(window.BoatMusic)BoatMusic.buoyHit()}}
    b.touch=true}}
  const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
- if(!air&&!finished&&c&&c.jump&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
+ if(!air&&!finished&&(settings.mode==='cruise'||(c&&c.jump))&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
   if(!rampSounded&&sp>132){rampSounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
   if(boat.x>RAMP.x+18&&sp>203.5&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>154){air=true;jumped=true;boat.vz=396+sp*.42;
-   goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}}
- if(c&&started&&!finished&&!c.jump){
+   if(settings.mode==='gymkhana'){goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}else if(window.BoatMusic&&BoatMusic.jumpTakeoff)BoatMusic.jumpTakeoff()}}
+ if(settings.mode==='gymkhana'&&c&&started&&!finished&&!c.jump){
   if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){cp++;BoatUI.setProgress(progressOf());
    if(window.BoatMusic)BoatMusic.checkpoint()}}
- if(window.BoatMusic)BoatMusic.setEngine({throttle:input.throttle,speed:clamp(sp/352,0,1),
+ if(settings.mode==='gymkhana'&&started&&!finished){const gt=elapsed+penalty;
+  if(gt-ghostLastT>=0.1&&ghostRec.length<3600){ghostLastT=gt;ghostRec.push([Math.round(gt*1000)/1000,Math.round(boat.x*10)/10,Math.round(boat.y*10)/10,Math.round(boat.a*1000)/1000,Math.round(boat.z*10)/10,Math.round(phys.att.roll*1000)/1000,Math.round(input.lean*1000)/1000])}}
+ ghostPose=null;
+ if(settings.mode==='gymkhana'&&settings.ghost&&ghostData&&started&&!finished){const gt=elapsed+penalty,pts=ghostData.pts;
+  if(gt<=ghostData.total+0.6){let i=0;while(i<pts.length-2&&pts[i+1][0]<gt)i++;
+   const A=pts[i],B=pts[Math.min(i+1,pts.length-1)],u=B[0]>A[0]?clamp((gt-A[0])/(B[0]-A[0]),0,1):0;
+   let da=B[3]-A[3];while(da>Math.PI)da-=Math.PI*2;while(da<-Math.PI)da+=Math.PI*2;
+   ghostPose={x:A[1]+(B[1]-A[1])*u,y:A[2]+(B[2]-A[2])*u,a:A[3]+da*u,z:A[4]+(B[4]-A[4])*u,
+    roll:A[5]+(B[5]-A[5])*u,lean:A[6]+(B[6]-A[6])*u,vx:B[0]>A[0]?(B[1]-A[1])/(B[0]-A[0]):0,vy:B[0]>A[0]?(B[2]-A[2])/(B[0]-A[0]):0,
+    fade:clamp(Math.min(gt/0.4,(ghostData.total+0.6-gt)/0.6),0,1)}}}
+ let dolphinAudio=null;
+ if(settings.mode==='cruise'&&cruiseState&&window.BoatGraphics){BoatGraphics.stepCruise(cruiseState,boat,phys.att.kmhDisp,dt);
+  const alive=cruiseState.dolphins.filter(d=>d.alive);
+  if(alive.length){const d=alive.reduce((a,b)=>Math.hypot(a.x-boat.x,a.y-boat.y)<Math.hypot(b.x-boat.x,b.y-boat.y)?a:b);
+   const dist=Math.hypot(d.x-boat.x,d.y-boat.y);
+   dolphinAudio={state:cruiseState.mode==='flee'?'flee':dist<180?'alongside':'approach',dist01:clamp(dist/700,0,1),pan:clamp((d.y-boat.y)/500,-0.7,0.7)}}}
+ if(window.BoatMusic)BoatMusic.setEngine({throttle:input.throttle,speed:clamp(sp/352,0,1),mode:settings.mode,dolphin:dolphinAudio,
   steer:input.lean,running:playing&&!finished,airborne:air,
   kmh:phys.att.kmhDisp,driftDeg:phys.driftDeg,mk:phys.mk,
   phase:phys.phase,committed:phys.committed,dir:phys.dir});
- if(!finished)BoatUI.setTime(elapsed+penalty);
+ if(settings.mode==='gymkhana'&&!finished)BoatUI.setTime(elapsed+penalty);
  BoatUI.setLever(cs.lever);
  if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,
   monkey:phys.phase==='sliding',spin:phys.lockT>0,reverse:phys.att.reverse});
  if(BoatUI.setSteer)BoatUI.setSteer(cs.steerKnob);
 }
+let hintEl=null;const reducedMq=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
 function draw(){
  const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
  for(const b of buoys)b.next=!!(c&&c.buoy&&b.x===c.buoy[0]&&b.y===c.buoy[1]);
- const targetC=cp>=16?{x:RAMP.x,y:RAMP.y,r:90}:c;
- const state={stage:settings.stage,time:simT,boat,buoys,ramp:RAMP,wake,splash,goalFx,
-  reducedMotion:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),
+ const targetC=settings.mode==='cruise'?null:(cp>=16?{x:RAMP.x,y:RAMP.y,r:90}:c);
+ const state={stage:settings.stage,time:simT,boat,buoys:settings.mode==='cruise'?[]:buoys,ramp:RAMP,wake,splash,goalFx,ghost:ghostPose,cruise:settings.mode==='cruise'?cruiseState:null,phase:phys.phase,dir:phys.dir,
+  reducedMotion:!!(reducedMq&&reducedMq.matches),
   target:targetC&&!finished?{x:targetC.x,y:targetC.y,r:targetC.r||120}:null,
   world:WORLD,
   dt:lastFrameDt||1/60,att:phys.att,roll:phys.att.roll,pitch:phys.att.pitch,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
@@ -4570,8 +5441,8 @@ function draw(){
   const bs=worldScreenPos(boat.x,boat.y);
   const ts=targetC&&!finished?worldScreenPos(targetC.x,targetC.y):null;
   if(BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36);
-  BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs,ts);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);}
- {const hint=document.querySelector('[data-bgp-hint]');
+  BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs,ts,ghostPose);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);}
+ {if(!hintEl)hintEl=document.querySelector('[data-bgp-hint]');const hint=hintEl;
   if(hint)hint.classList.toggle('is-on',playing&&!finished&&!(hintUsed.steer&&hintUsed.lever));}
  /* 横画面の次地点ガイド: 画面外・HUD下の目標だけ縁矢印＋距離 */
  if(playing&&!finished&&targetC&&W>H){
@@ -4604,15 +5475,17 @@ let last=performance.now(),lastFrameDt=1/60;
 function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;lastFrameDt=dt;simT+=dt;if(goalFx&&location.hash!=='#shot'){goalFx.t+=dt;if(goalFx.t>1.6)goalFx=null}
  if(playing){step(dt/2);step(dt/2)}else if(window.BoatMusic)BoatMusic.setEngine({throttle:0,speed:0,steer:0,running:false,airborne:false});
  draw();requestAnimationFrame(frame)}
-{const s0=BoatUI.getSettings();settings={stage:s0.stage,view:normalizeView(s0.view),leanOrigin:s0.leanOrigin,leverSide:s0.leverSide};}reset();refreshBests();
+{const s0=BoatUI.getSettings();settings={stage:s0.stage,view:normalizeView(s0.view),leanOrigin:s0.leanOrigin,leverSide:s0.leverSide,mode:s0.mode==='cruise'?'cruise':'gymkhana',ghost:s0.ghost!==false};const pr0=progressState();if(pr0.states[settings.stage].locked){settings.stage='normal';if(BoatUI.setSettings)BoatUI.setSettings(settings)}}reset();refreshBests();
 if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
  if(['normal','emerald','sunset'].includes(q.get('stage')))settings.stage=q.get('stage');
  settings.view=normalizeView(q.get('view')||settings.view);
  if(['left','right'].includes(q.get('lever')))settings.leverSide=q.get('lever');
+ if(q.get('mode')==='cruise')settings.mode='cruise';
+ if(q.get('ghost')){ghostData={v:1,total:99,pts:[[0,760,620,-0.2,0,0.25,0.8],[99,760,620,-0.2,0,0.25,0.8]]};settings.ghost=true}
  if(['center','floating'].includes(q.get('origin')))settings.leanOrigin=q.get('origin');
  BoatUI.setSettings(settings);reset();
- if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'))}
- else{playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud');
+ if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'));if(q.get('screen')==='result'&&q.get('unlock'))BoatUI.setResult({time:52.34,base:49.34,penalty:3,best:52.34,isBest:true,stageLabel:'通常',viewLabel:'真上',unlockedLabel:q.get('unlock')==='sunset'?'夕焼':'南国',nextLabel:q.get('unlock')==='sunset'?'夕焼':'南国'})}
+ else{playing=true;started=settings.mode==='gymkhana'&&!!q.get('ghost');boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud');
   phys.att.kmhDisp=Math.hypot(boat.vx,boat.vy)*0.36;phys.att.kmhInt=Math.round(phys.att.kmhDisp);
   if(q.get('roll'))phys.att.roll=+q.get('roll')*Math.PI/180;
   if(q.get('sink'))phys.att.sink=+q.get('sink');
@@ -4621,6 +5494,9 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
   if(q.get('steer')){cs.steerKnob=clamp(+q.get('steer')||0,-1,1);cs.lean=cs.steerKnob;cs.leanTarget=cs.steerKnob;if(BoatUI.setSteer)BoatUI.setSteer(cs.steerKnob)}
   if(q.get('throttle')){cs.lever=clamp(+q.get('throttle')||0,-1,1);BoatUI.setLever(cs.lever)}
   if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,monkey:phys.phase==='sliding',spin:false,reverse:false});
+  if(settings.mode==='cruise'&&window.BoatGraphics){cruiseState=BoatGraphics.createCruise(7);boat.vx=28;boat.vy=-8;phys.att.kmhDisp=11;phys.att.kmhInt=11;
+   for(let i=0;i<240;i++)BoatGraphics.stepCruise(cruiseState,boat,11,1/60);if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:11,kmhInt:11,monkey:false,spin:false,reverse:false})}
+  if(q.get('ghost')){ghostPose={x:boat.x+170,y:boat.y-120,a:-0.2,vx:180,vy:-40,z:0,roll:0.3,lean:0.8,fade:1}}
   if(q.get('freeze')){playing=false;window.__shotHud=true;
    if(window.BoatPortraitUI&&BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36)}
   if(q.get('goal')){boat.x=RAMP.x+35;boat.y=RAMP.y;boat.vx=330;boat.vy=0;boat.a=0;boat.z=95;cp=17;air=true;jumped=true;started=true;elapsed=24.1;goalFx={t:.45,x:RAMP.x+18,y:RAMP.y,a:0,sp:330};finished=true;BoatUI.setGoal(24.1)}}}
@@ -4637,10 +5513,10 @@ requestAnimationFrame(frame);
   .then(n=>{if(typeof n!=='number')throw new Error('bad');return n})};
  call('app_hit').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)})
   .catch(()=>call('app_get').then(n=>{if(typeof n==='number')BoatUI.setPlayCount(n)}).catch(()=>{}));})();
-if(location.hash.includes('test'))window.__bg={boat,CPS,step,reset,get cp(){return cp},get penalty(){return penalty},
+if(location.hash.includes('test'))window.__bg={boat,CPS,step,reset,get cp(){return cp},setCp:v=>{cp=v},get penalty(){return penalty},
  get air(){return air},get finished(){return finished},get elapsed(){return elapsed},get goalFx(){return goalFx},get goalSnapshot(){return goalSnapshot},
  get cs(){return cs},get phys(){return phys},BGPhysics,
- startGame,settings:()=>settings,setTestInput:v=>{testInput=v},setPlaying:v=>{playing=v}};
+ startGame,settings:()=>settings,progressState,loadGhost,get ghostPose(){return ghostPose},get cruiseState(){return cruiseState},setTestInput:v=>{testInput=v},setPlaying:v=>{playing=v}};
 
 </script>
 </body></html>
