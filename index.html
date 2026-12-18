@@ -208,7 +208,7 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
   background:var(--red);transform:rotate(-38deg)}
 
 /* 操舵左右レバー＋半透明ハンドル重ね（スロットルの反対側）。
-   パネル上端＝スロットル筐体上端に揃え、高さ120に圧縮。slider中心は上端+60。
+   縦はスロットル上端整列、横は下端16dvhで約44px下げ画面を見やすくする。
    ハンドルはslider中心に重ねる表示専用（opacity .38）で、レバーが上。 */
 .bg-steer-panel{position:absolute;z-index:6;pointer-events:none;
   --steer-panel-w:calc(clamp(64px,calc(11*var(--vw1,1dvw)),110px)*2 + 44px);
@@ -220,6 +220,9 @@ body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
   border:2px solid rgba(201,162,75,.65);box-shadow:0 10px 24px rgba(0,0,0,.35);
   display:none;padding:0}
 #bg-ui[data-screen="hud"] .bg-steer-panel{display:block}
+@media (orientation:landscape){
+  .bg-steer-panel{bottom:max(calc(16*var(--vh1,1dvh)),calc(var(--sab) + 36px))}
+}
 #bg-ui[data-lever="right"] .bg-steer-panel{left:var(--sal)}
 #bg-ui[data-lever="left"] .bg-steer-panel{right:var(--sar)}
 .bg-steer-arrows{position:absolute;left:0;right:0;top:6px;height:18px;z-index:3}
@@ -1721,8 +1724,8 @@ const BGPhysics = (() => {
     return Math.sign(v) * Math.pow(n, LEAN.expo);
   }
   // 操舵パネル矩形。CSS .bg-steer-panel と同じ式。
-  // パネル上端＝スロットル筐体上端、高さ120、slider中心は上端+60。
-  // 縦390x844: y610 cy670 / 横844x390: y164 cy224（どちらも従来より下）。
+  // 縦はスロットル上端整列（390x844: y610 cy670）。
+  // 横は下端16%H（844x390: y207.6 cy267.6、従来より約44px下）。
   function steerRect(W, H, leverSide, safe, portrait) {
     safe = safe || {};
     const side = steerSideFor(leverSide), h = 120;
@@ -1737,11 +1740,11 @@ const BGPhysics = (() => {
                travel: Math.max(24, (w - 44) / 2), side };
     }
     const sal = Math.max(16, safe.l || 0), sar = Math.max(16, safe.r || 0);
+    const sab = Math.max(10, safe.b || 0);
     const travel = leanFullScale(W), w = travel * 2 + 44;
-    const leverH = Math.min(190, Math.round(H * 0.46));
-    const bottom = Math.max(Math.round(H * 0.12), safe.b || 0);
+    const bottomOff = Math.max(H * 0.16, sab + 36);
     const x = side === "left" ? sal : W - sar - w;
-    const y = H - bottom - leverH;
+    const y = H - bottomOff - h;
     return { x, y, w, h, cx: x + w / 2, cy: y + 60, travel, side };
   }
   function controlRects(W, H, leverSide, safe, portrait) {
@@ -3080,6 +3083,42 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     ctx.bezierCurveTo(26 * s, 27 * s, 46 * s, 17 * s, 60 * s, 0);
     ctx.closePath();
   }
+
+  /* 疑似3D: 水線輪郭（判定フットプリント）は固定し、高さhの層ほど
+     画面上方向へK*hずらして積む。傾き/ピッチは高さ勾配シアーで表し、
+     船全体を潰さない。K真上0.36/斜め上0.78。 */
+  var P3=null;
+  function hullPathInset(ctx,bow,stern,neg,pos){
+    var bx=60-bow,sx=-48+stern,ny=29-neg,py=29-pos;
+    ctx.beginPath();ctx.moveTo(bx,0);
+    ctx.bezierCurveTo(bx-14,-(ny*.58),26,-(ny-2),2,-ny);
+    ctx.lineTo(-36,-(ny-2));ctx.quadraticCurveTo(sx,-(ny-3),sx,-14);
+    ctx.lineTo(sx,14);ctx.quadraticCurveTo(sx,py-3,-36,py-2);
+    ctx.lineTo(2,py);ctx.bezierCurveTo(26,py-2,bx-14,py*.58,bx,0);ctx.closePath();
+  }
+  function p3Make(state,a,att,attF){
+    var up=screenUpWorld(state),ca=Math.cos(a),sa=Math.sin(a);
+    return {ux:ca*up.x+sa*up.y,uy:-sa*up.x+ca*up.y,
+      K:(state&&state.viewMode==='oblique')?0.78:0.36,
+      rollS:Math.sin((att.roll||0)*attF),pitch:(att.pitch||0)*attF,
+      sink:(att.sink||0)*attF};
+  }
+  function p3Wrap(ctx,h,fn){
+    if(!P3){fn();return;}
+    var he=Math.max(h-0.35*Math.max(P3.sink,0),0.45*h),K=P3.K;
+    ctx.save();
+    ctx.transform(1+P3.ux*K*P3.pitch,P3.uy*K*P3.pitch,
+      -P3.ux*K*P3.rollS,1-P3.uy*K*P3.rollS,P3.ux*K*he,P3.uy*K*he);
+    fn();ctx.restore();
+  }
+  function p3Insets(){
+    var rollN=clamp(P3.rollS/Math.sin(20*Math.PI/180),-1,1),sink=P3.sink;
+    // roll>0右舷(+y)沈下: 左舷(-y)帯広く、右舷帯狭く
+    return {bow:clamp(5.5+30*P3.pitch-0.18*sink,1.2,8),
+      stern:clamp(3.2-18*P3.pitch-0.12*sink,1.2,6),
+      neg:clamp(3.4-0.16*sink+1.6*Math.abs(rollN)*(rollN>0?1:-1),1,6.2),
+      pos:clamp(3.4-0.16*sink-1.6*Math.abs(rollN)*(rollN>0?1:-1),1,6.2)};
+  }
   function drawBoatTopDown(ctx, boat, state) {
     var t = (state && state.time) || 0;
     var z = boat.z || 0;
@@ -3092,26 +3131,31 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     var rollS = Math.sin((att.roll || 0) * attF);       // 符号付き傾き量
     var sinkN = (att.sink || 0) * attF;
     var pitchS = Math.sin(Math.abs(att.pitch || 0)) * attF;
-    // 影(画面右下へ離れ、高度で薄く大きく)
-    ctx.save();
+    // 影3層(画面右下へ離れ、高度で薄く大きく)。層のずらしは画面基準なので
+    // 船首回転の外で加える（回転内だと方位で影の分離方向が回ってしまう）
     var shadowSep = clamp(1 - 0.05 * sinkN, 0.45, 1.15);
-    ctx.translate(boat.x + (right.x * 9 - up.x * 15) * shadowSep + right.x * z * 0.34 - up.x * z * 0.42,
-                  boat.y + (right.y * 9 - up.y * 15) * shadowSep + right.y * z * 0.34 - up.y * z * 0.42);
-    ctx.rotate(a);
-    ctx.translate(0, -rollS * 7);   // 影は浮いた側へ寄り、沈んだ側は船体に密着
-    ctx.scale(1, 1 - 0.10 * Math.abs(rollS));
-    ctx.fillStyle = 'rgba(2,28,52,' + clamp(0.34 - z * 0.0011 + 0.012 * Math.max(sinkN, 0), 0.10, 0.42).toFixed(3) + ')';
-    hullPath(ctx, 1 + z / 420); ctx.fill();
-    ctx.restore();
+    var shA=clamp(0.30 - z * 0.0011 + 0.012 * Math.max(sinkN, 0), 0.08, 0.42);
+    [[1.07,0.07,7,9],[1.04,0.16,4,6],[1.015,shA,0,0]].forEach(function(L){
+      ctx.save();
+      ctx.translate(boat.x + right.x*(9*shadowSep+L[2]) - up.x*(15*shadowSep+L[3]) + right.x*z*0.34 - up.x*z*0.42,
+                    boat.y + right.y*(9*shadowSep+L[2]) - up.y*(15*shadowSep+L[3]) + right.y*z*0.34 - up.y*z*0.42);
+      ctx.rotate(a);
+      ctx.translate(0, -rollS * 5);
+      ctx.scale(1, 1 - 0.10 * Math.abs(rollS));
+      ctx.fillStyle='rgba(2,28,52,'+L[1].toFixed(3)+')';
+      hullPath(ctx,L[0]+z/420);ctx.fill();ctx.restore();
+    });
 
     ctx.save();
     ctx.translate(boat.x + up.x * z * 0.5, boat.y + up.y * z * 0.5); ctx.rotate(a);
     var zs = (1 + z / 300) * (1 - 0.006 * sinkN);
-    ctx.scale(zs * (1 - 0.35 * pitchS), zs * (1 - 0.22 * Math.abs(rollS)));
+    ctx.scale(zs, zs); // 全体潰し廃止。傾きは高さシアーで表す
+    P3=p3Make(state,a,att,attF);
     // 波による微振動(静止時も生きて見せる。走行時は船首が少し浮く表現を影側で)
     ctx.translate(0, Math.sin(t * 2.3) * clamp(1 - sp / 200, 0, 1) * 0.8);
 
-    // 船外機(船尾の黒いカウル)
+    // 船外機(船尾の黒いカウル。画面下側の側面帯で厚み)
+    ctx.fillStyle='#0c0f13';rrect(ctx,-63,-8,19,22,7);ctx.fill();
     var og = ctx.createLinearGradient(-64, -11, -44, 11);
     og.addColorStop(0, '#3a4048'); og.addColorStop(0.5, '#14181e'); og.addColorStop(1, '#2c323a');
     ctx.fillStyle = og; rrect(ctx, -63, -11, 19, 22, 7); ctx.fill();
@@ -3119,67 +3163,33 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; rrect(ctx, -57, -8, 9, 5, 2.5); ctx.fill();
     ctx.fillStyle = '#0c0f13'; ctx.fillRect(-67, -3, 5, 6);   // シャフト
 
-    /* 傾き: 浮いた側は舷側帯（白→赤→喫水）が見え、沈んだ側は喫水泡が食い込む */
-    if (Math.abs(rollS) > 0.02) {
-      var upSide = rollS > 0 ? -1 : 1, downSide = -upSide, kAbs = Math.abs(rollS);
-      var bandW = 2 + 15 * kAbs;                 // 最大約7px（roll20°）
-      ctx.save();
-      ctx.beginPath();                            // 舷側帯（船体輪郭の外側）
-      ctx.moveTo(58, upSide * 2);
-      ctx.bezierCurveTo(44, upSide * (16 + bandW * 0.4), 24, upSide * (27 + bandW), 0, upSide * (29 + bandW));
-      ctx.lineTo(-38, upSide * (27 + bandW));
-      ctx.quadraticCurveTo(-49, upSide * (25 + bandW * 0.7), -49, upSide * 13);
-      ctx.lineTo(-49, upSide * 20);
-      ctx.quadraticCurveTo(-40, upSide * 26, -36, upSide * 26.5);
-      ctx.lineTo(2, upSide * 28.5);
-      ctx.bezierCurveTo(26, upSide * 26.5, 46, upSide * 16.5, 58, upSide * 2);
-      ctx.closePath();
-      var bg2 = ctx.createLinearGradient(0, upSide * 28, 0, upSide * (30 + bandW));
-      bg2.addColorStop(0, '#e8eff4'); bg2.addColorStop(0.45, '#c62f3b');
-      bg2.addColorStop(0.72, '#8f1420'); bg2.addColorStop(1, 'rgba(10,50,80,0.85)');
-      ctx.fillStyle = bg2; ctx.fill();
-      ctx.restore();
-      if (sp > 40 && z < 6) {                     // 沈んだ側の喫水泡（破線・速度で太く）
-        var stB = stageOf(state);
-        ctx.save(); ctx.lineCap = 'round';
-        ctx.strokeStyle = stB.foam + (0.35 + 0.5 * kAbs * clamp(sp / 280, 0, 1)).toFixed(3) + ')';
-        ctx.lineWidth = 2.5 + 6 * kAbs * clamp(sp / 280, 0, 1);
-        ctx.setLineDash([13, 8]); ctx.lineDashOffset = -t * (70 + sp * 0.4);
-        ctx.beginPath();
-        ctx.moveTo(54, downSide * 6);
-        ctx.bezierCurveTo(40, downSide * 22, 20, downSide * 30, -6, downSide * 31);
-        ctx.lineTo(-42, downSide * 28);
-        ctx.stroke(); ctx.setLineDash([]);
-        ctx.restore();
-      }
+    /* 舷側5層積層: 直進時から常時厚み。最外周は暗いブートトップで白フチなし。
+       赤ストライプはデッキ模様でなく舷側塗装。 */
+    var ins=p3Insets();
+    [[0,0,'#102f49'],[3,.32,'#c3d0d9'],[5,.53,'#c62f3b'],[7,.74,'#e8eff4'],[9,.95,'#ffffff'],[9.5,1,'#eef3f6']].forEach(function(L){
+      p3Wrap(ctx,L[0],function(){
+        hullPathInset(ctx,ins.bow*L[1],ins.stern*L[1],ins.neg*L[1],ins.pos*L[1]);
+        ctx.fillStyle=L[2];ctx.fill();
+      });
+    });
+    // 舷側明暗（画面基準）＋ラバーレール（内側の暗線）
+    p3Wrap(ctx,9.5,function(){
+      hullPathInset(ctx,ins.bow*.9,ins.stern*.9,ins.neg*.9,ins.pos*.9);
+      ctx.strokeStyle='rgba(40,60,80,0.45)';ctx.lineWidth=1.6;ctx.stroke();
+    });
+    if ((sp > 40 || sinkN > 5) && z < 6 && Math.abs(rollS)>0.02) {
+      var downSide=rollS>0?1:-1,kAbs=Math.abs(rollS),stB=stageOf(state);
+      ctx.save();ctx.lineCap='round';
+      ctx.strokeStyle=stB.foam+(0.35+0.5*kAbs*clamp(sp/280,0,1)).toFixed(3)+')';
+      ctx.lineWidth=2.5+6*kAbs*clamp(sp/280,0,1);
+      ctx.setLineDash([13,8]);ctx.lineDashOffset=-t*(70+sp*0.4);
+      ctx.beginPath();ctx.moveTo(54,downSide*6);
+      ctx.bezierCurveTo(40,downSide*22,20,downSide*30,-6,downSide*31);
+      ctx.lineTo(-42,downSide*28);ctx.stroke();ctx.setLineDash([]);ctx.restore();
     }
-    // 船体(白グラスファイバー。上面の光沢グラデーション)
-    var hg = ctx.createLinearGradient(0, -30, 0, 30);
-    hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.38, '#f2f6f8');
-    hg.addColorStop(0.72, '#d7e0e6'); hg.addColorStop(1, '#aebcc6');
-    hullPath(ctx, 1); ctx.fillStyle = hg; ctx.fill();
-    ctx.strokeStyle = 'rgba(40,60,80,0.55)'; ctx.lineWidth = 1.8; ctx.stroke();
-
-    // 赤ストライプ(両舷。船首で合流)
-    ctx.save(); hullPath(ctx, 1); ctx.clip();
-    for (var side = -1; side <= 1; side += 2) {
-      ctx.beginPath();
-      ctx.moveTo(62, side * 1.5);
-      ctx.bezierCurveTo(44, side * 15, 24, side * 24.5, 0, side * 26.5);
-      ctx.lineTo(-48, side * 24.5); ctx.lineTo(-48, side * 19.5);
-      ctx.lineTo(0, side * 21.5);
-      ctx.bezierCurveTo(24, side * 19.5, 42, side * 11, 58, side * 0.5);
-      ctx.closePath();
-      var sg = ctx.createLinearGradient(0, side * 26, 0, side * 8);
-      sg.addColorStop(0, '#8f1420'); sg.addColorStop(0.55, '#d92332'); sg.addColorStop(1, '#ff5a4e');
-      ctx.fillStyle = sg; ctx.fill();
-    }
-    // ガンネル(縁)の明線と水切り
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.4;
-    hullPath(ctx, 0.965); ctx.stroke();
-    ctx.restore();
-
-    // 船首デッキ(滑り止め+ハッチ+クリート)
+    // 船首デッキ段(h12.5。暗い側面を先に置く)
+    p3Wrap(ctx,9.5,function(){ctx.fillStyle='#9fb0bc';ctx.beginPath();ctx.moveTo(58,0);ctx.bezierCurveTo(45,-15,31,-22,17,-23);ctx.lineTo(17,23);ctx.bezierCurveTo(31,22,45,15,58,0);ctx.closePath();ctx.fill();});
+    ctx.save();if(P3){var bhe=Math.max(12.5-0.35*Math.max(P3.sink,0),0.45*12.5);ctx.transform(1+P3.ux*P3.K*P3.pitch,P3.uy*P3.K*P3.pitch,-P3.ux*P3.K*P3.rollS,1-P3.uy*P3.K*P3.rollS,P3.ux*P3.K*bhe,P3.uy*P3.K*bhe);}
     ctx.beginPath();
     ctx.moveTo(56, 0);
     ctx.bezierCurveTo(43, -13.5, 30, -20, 18, -21.5);
@@ -3199,8 +3209,10 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     ctx.beginPath(); ctx.moveTo(47, -3.4); ctx.lineTo(47, 3.4); ctx.stroke();  // クリート
     ctx.fillStyle = '#c62f3b'; ctx.beginPath(); ctx.arc(52, 0, 2.4, 0, TAU); ctx.fill();
 
-    /* デッキ内容は倒れた側へ寄る（高い物ほど大きく＝視差） */
-    ctx.save(); ctx.translate(0, rollS * 5);
+    ctx.strokeStyle='rgba(90,110,130,0.45)';ctx.lineWidth=1.4;rrect(ctx,30,-9,14,18,3);ctx.stroke();
+    ctx.restore(); // 船首デッキ段
+    /* コックピット井戸＋パイロット（高さ別リフト） */
+    ctx.save();
     // コックピット(内張りベージュ・床・シート)
     ctx.beginPath();
     ctx.moveTo(17, -20.5); ctx.lineTo(-38, -22);
@@ -3211,9 +3223,10 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     cg2.addColorStop(0, '#e8dcc4'); cg2.addColorStop(0.5, '#d9c9a8'); cg2.addColorStop(1, '#b8a37e');
     ctx.fillStyle = cg2; ctx.fill();
     ctx.strokeStyle = 'rgba(110,90,60,0.55)'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = '#8a7a5c'; rrect(ctx, -34, -13, 40, 26, 5); ctx.fill();   // 床
-    ctx.fillStyle = 'rgba(255,255,255,0.14)'; rrect(ctx, -34, -13, 40, 9, 5); ctx.fill();
+    ctx.fillStyle='rgba(80,60,30,0.28)';rrect(ctx,-40,-17,54,34,6);ctx.fill(); // 内壁影
+    p3Wrap(ctx,3,function(){ctx.fillStyle='#8a7a5c';rrect(ctx,-38,-15,50,30,6);ctx.fill();ctx.fillStyle='rgba(255,255,255,0.12)';rrect(ctx,-38,-15,50,8,6);ctx.fill();}); // 井戸の床h3
     var pose = pilotPose({lean:state&&state.lean,mk:state&&state.mk,phase:state&&state.phase,dir:state&&state.dir,throttle:state&&state.throttle,att:att,reducedMotion:state&&state.reducedMotion,air:z>6});
+    p3Wrap(ctx,3,function(){ctx.fillStyle='rgba(40,30,15,0.22)';ctx.beginPath();ctx.ellipse(-3+pose.hipY*0.3,pose.hipY+3,15,11,0,0,TAU);ctx.fill();});
     drawCenterCockpit(ctx,pose,false);
     drawPilotCenter(ctx,pose,false);
     ctx.restore();   // デッキ寄り
@@ -3230,14 +3243,14 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       ctx.stroke();
       ctx.restore();
     }
-    ctx.restore();
+    P3=null;ctx.restore();
   }
 
   /* 真上メイン。コース進行方向（東）を横画面では右、縦画面では上に固定。
    * 回転角は画面向きだけで決め、船首・次目標では変えない（急回転なし）。
    * HUD/ミニマップ/操作盤は描かない(呼び出し側の責務)。 */
   function drawTopDown(ctx, W, H, state) {
-    state = state || {};
+    state = state || {}; state.viewMode='topdown';
     var boat = state.boat || { x: 0, y: 0, vx: 0, vy: 0, a: 0, z: 0 };
     var cam = normalizeTopCamera(W, H, state, boat);
     state.viewRotation = cam.rotation;
@@ -3306,7 +3319,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
    * 横滑り（船首と航跡軸のズレ）と傾き20°は真上と同じ読み方にする。
    * ================================================================ */
   function drawOblique(ctx, W, H, state) {
-    state = state || {};
+    state = state || {}; state.viewMode='oblique';
     var boat = state.boat || { x: 0, y: 0, vx: 0, vy: 0, a: 0, z: 0 };
     var cam = normalizeTopCamera(W, H, state, boat);
     state.viewRotation = cam.rotation;
@@ -3760,6 +3773,7 @@ function pilotPose(src) {
 function drawCenterCockpit(ctx, pose, ghost) {
   var P = ghost ? PC_GHOST_PAL : null;
   function col(normal, key) { return ghost ? P[key] : normal; }
+p3Wrap(ctx,8,function(){
   /* 両舷の小物入れ（対称。中央席が意図だと読ませる・空席に見せない） */
   [-1, 1].forEach(function (side) {
     ctx.fillStyle = col('#e3d5b8', 'deck');
@@ -3784,6 +3798,8 @@ function drawCenterCockpit(ctx, pose, ghost) {
     pcEllipse(ctx, -6, side * (12.2 - press * 1.6), 10, 3.4 - press * 1.2, 0); ctx.fill();
     ctx.strokeStyle = col('rgba(110,90,60,0.4)', 'line'); ctx.lineWidth = 1; ctx.stroke();
   });
+});
+p3Wrap(ctx,13,function(){
   /* 中央コンソール（幅22）＋計器＋風防（幅26） */
   ctx.fillStyle = col('#2b323a', 'dark'); pcRrect(ctx, 5, -9.5, 11, 19, 4); ctx.fill();
   ctx.fillStyle = col('#454f5a', 'dark'); pcRrect(ctx, 7, -7.5, 7, 15, 3); ctx.fill();
@@ -3804,6 +3820,7 @@ function drawCenterCockpit(ctx, pose, ghost) {
   }
   ctx.fill();
   ctx.strokeStyle = col('rgba(240,252,255,0.9)', 'line'); ctx.lineWidth = 1.6; ctx.stroke();
+});
 }
 
 /* パイロット本体（上から）。席→脚→胴→腕→舵→ヘルメットの順。
@@ -3819,6 +3836,7 @@ function drawPilotCenter(ctx, pose, ghost) {
   var headX = dx + 0.5, headY = PC_SEAT.y + pose.shift;
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
 
+p3Wrap(ctx,5,function(){
   /* 脚: 太ももはコンソール両脇へ前へ、ブーツは足元。腰の寄りに追随（0.5） */
   [-1, 1].forEach(function (side) {
     var kneeX = 1.5, kneeY = side * 8.6 + pose.hipY * 0.5;
@@ -3831,6 +3849,8 @@ function drawPilotCenter(ctx, pose, ghost) {
     pcEllipse(ctx, kneeX + 2.6, kneeY, 3.4, 2.4, side * 0.25); ctx.fill();
   });
 
+});
+p3Wrap(ctx,12,function(){
   /* 腕: 肩（胴に追随）→肘（外へ張る）→手（舵に固定）。
      内側の腕は肘が大きく張り、外側は伸びる。手だけ先に置くので
      倒し込んでも手が舵から離れて見えない。 */
@@ -3854,6 +3874,8 @@ function drawPilotCenter(ctx, pose, ghost) {
     ctx.stroke();
   });
 
+});
+p3Wrap(ctx,13,function(){
   /* 胴: 肩幅のあるベスト輪郭（前が細く背が広い台形＋丸み） */
   ctx.beginPath();
   ctx.moveTo(dx + 7, torsoY - 6);
@@ -3880,6 +3902,8 @@ function drawPilotCenter(ctx, pose, ghost) {
   ctx.fillStyle = col('#ffd166', 'accent');
   ctx.fillRect(dx - 10.1, torsoY - 2.6, 3.2, 5.2);
 
+});
+p3Wrap(ctx,11,function(){
   /* 舵輪＋手（胴の後・ヘルメットの前。手が輪の上に乗る） */
   ctx.strokeStyle = col('#161b21', 'dark'); ctx.lineWidth = 2.6;
   pcEllipse(ctx, PC_WHEEL.x, PC_WHEEL.y, PC_WHEEL.rx, PC_WHEEL.ry, 0); ctx.stroke();
@@ -3894,6 +3918,8 @@ function drawPilotCenter(ctx, pose, ghost) {
     ctx.strokeStyle = col('rgba(120,70,40,0.45)', 'line'); ctx.lineWidth = 0.9; ctx.stroke();
   });
 
+});
+p3Wrap(ctx,18.5,function(){
   /* ヘルメット: 黄＋バイザー（視線ヨーで旋回側へ回る）＋赤ライン＋照り返し。
      文字は一切重ねない。 */
   if (ghost) ctx.fillStyle = P.helmet;
@@ -3918,6 +3944,7 @@ function drawPilotCenter(ctx, pose, ghost) {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     pcEllipse(ctx, headX - 4.5, headY - 4.2, 3.4, 1.9, -0.6); ctx.fill();
   }
+});
 }
 
 /* ================================================================
@@ -3979,36 +4006,28 @@ function drawGhostBoat(ctx, ghost, state) {
     });
     ctx.setLineDash([]);
   }
-  ctx.translate(ghost.x, ghost.y); ctx.rotate(ghost.a || 0);
+  var gup=screenUpWorld(state); /* 自船と同じく空中は画面上へz*0.5持ち上げる */
+  ctx.translate(ghost.x+gup.x*(ghost.z||0)*0.5, ghost.y+gup.y*(ghost.z||0)*0.5); ctx.rotate(ghost.a || 0);
   var zs = 1 + (ghost.z || 0) / 300;
-  ctx.scale(zs, zs * (1 - 0.22 * Math.abs(rollS)));
+  ctx.scale(zs,zs);P3=p3Make(state,ghost.a||0,{roll:ghost.roll||0,pitch:ghost.pitch||0,sink:ghost.sink||0},(state&&state.reducedMotion?0.35:1)*((ghost.z||0)>6?0.35:1));
   /* 船外機 */
   ctx.fillStyle = PC_GHOST_PAL.dark;
   pcRrect(ctx, -63, -11, 19, 22, 7); ctx.fill();
-  /* 船体: 濃い下線→水色面→明るい輪郭（エメラルドの海でも沈まない） */
-  pcHullPath(ctx, 1.02); ctx.fillStyle = PC_GHOST_PAL.under; ctx.fill();
-  pcHullPath(ctx, 1); ctx.fillStyle = PC_GHOST_PAL.hull; ctx.fill();
-  ctx.strokeStyle = PC_GHOST_PAL.hullEdge; ctx.lineWidth = 1.8; ctx.stroke();
-  /* 赤ストライプ位置に水色帯（自船との対応が読める） */
-  ctx.save(); pcHullPath(ctx, 1); ctx.clip();
-  [-1, 1].forEach(function (side) {
-    ctx.beginPath();
-    ctx.moveTo(62, side * 1.5);
-    ctx.bezierCurveTo(44, side * 15, 24, side * 24.5, 0, side * 26.5);
-    ctx.lineTo(-48, side * 24.5); ctx.lineTo(-48, side * 19.5);
-    ctx.lineTo(0, side * 21.5);
-    ctx.bezierCurveTo(24, side * 19.5, 42, side * 11, 58, side * 0.5);
-    ctx.closePath(); ctx.fillStyle = PC_GHOST_PAL.stripe; ctx.fill();
+  /* 船体も自船と同じ5層積層（水色単色）で形を一致させる */
+  var gins=p3Insets();
+  [[0,0,PC_GHOST_PAL.under],[3,.32,PC_GHOST_PAL.hull],[5,.53,PC_GHOST_PAL.stripe],[7,.74,PC_GHOST_PAL.hull],[9.5,1,PC_GHOST_PAL.deck]].forEach(function(L){
+    p3Wrap(ctx,L[0],function(){hullPathInset(ctx,gins.bow*L[1],gins.stern*L[1],gins.neg*L[1],gins.pos*L[1]);ctx.fillStyle=L[2];ctx.fill();});
   });
-  ctx.restore();
-  /* 船首デッキ＋コックピット（簡略・同寸） */
+  /* 船首デッキ＋コックピット（簡略・同寸。船首は自船と同じh12.5リフトで形を一致させる） */
+  p3Wrap(ctx,12.5,function(){
   ctx.beginPath();
   ctx.moveTo(56, 0);
   ctx.bezierCurveTo(43, -13.5, 30, -20, 18, -21.5);
   ctx.lineTo(18, 21.5);
   ctx.bezierCurveTo(30, 20, 43, 13.5, 56, 0);
   ctx.closePath(); ctx.fillStyle = PC_GHOST_PAL.deck; ctx.fill();
-  ctx.save(); ctx.translate(0, rollS * 5);
+  });
+  ctx.save();
   ctx.beginPath();
   ctx.moveTo(17, -20.5); ctx.lineTo(-38, -22);
   ctx.quadraticCurveTo(-45, -21, -45, -12); ctx.lineTo(-45, 12);
@@ -4019,7 +4038,7 @@ function drawGhostBoat(ctx, ghost, state) {
   drawCenterCockpit(ctx, pose, true);
   drawPilotCenter(ctx, pose, true);
   ctx.restore();
-  ctx.restore();
+  P3=null;ctx.restore();
 }
 
 /* ================================================================
