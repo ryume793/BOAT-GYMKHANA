@@ -251,8 +251,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 #bg-ui[data-lever="left"] .bg-speed{right:auto;left:var(--sal)}
 .bg-speed svg{position:absolute;inset:0;width:100%;height:100%}
 .bg-speed-track{fill:none;stroke:rgba(255,255,255,.18);stroke-width:8;stroke-linecap:round}
+.bg-speed-zone{fill:none;stroke-width:8;stroke-linecap:butt}
+.bg-speed-zone--gold{stroke:rgba(255,210,62,.30)}
+.bg-speed-zone--orange{stroke:rgba(255,138,42,.34)}
 .bg-speed-arc{fill:none;stroke:var(--bg-speed-c);stroke-width:8;stroke-linecap:round}
-.bg-speed-tick{stroke:rgba(255,255,255,.95);stroke-width:3;stroke-linecap:round}
+.bg-speed-tick-under{stroke:rgba(3,25,43,.78);stroke-width:5.5;stroke-linecap:round}
+.bg-speed-tick{stroke:rgba(255,255,255,.97);stroke-width:2.6;stroke-linecap:round}
 .bg-speed-num{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);
   text-align:center;font-size:34px;font-weight:900;line-height:1;color:#fff;
   font-variant-numeric:tabular-nums;letter-spacing:.01em}
@@ -261,6 +265,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-speed-rev{display:none;color:#7fd4ff}
 .bg-speed.is-reverse .bg-speed-num{color:#7fd4ff}
 .bg-speed.is-reverse .bg-speed-rev{display:inline}
+.bg-speed.is-ready{box-shadow:0 0 0 2px rgba(255,210,62,.30),0 8px 20px rgba(0,0,0,.35)}
 .bg-speed.is-monkey{box-shadow:0 0 0 3px rgba(255,210,62,.55),0 0 22px rgba(255,210,62,.55),0 8px 20px rgba(0,0,0,.35)}
 .bg-speed.is-monkey .bg-speed-num{color:var(--gold)}
 .bg-speed.is-spin{filter:saturate(.35)}
@@ -877,9 +882,14 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <svg viewBox="0 0 100 100">
         <circle class="bg-speed-track" cx="50" cy="50" r="42"
           stroke-dasharray="198 264" transform="rotate(135 50 50)"/>
+        <circle class="bg-speed-zone bg-speed-zone--gold" cx="50" cy="50" r="42"
+          stroke-dasharray="56.0 208.0" stroke-dashoffset="-111.6" transform="rotate(135 50 50)"/>
+        <circle class="bg-speed-zone bg-speed-zone--orange" cx="50" cy="50" r="42"
+          stroke-dasharray="30.5 233.5" stroke-dashoffset="-167.5" transform="rotate(135 50 50)"/>
         <circle class="bg-speed-arc" data-bg-speed-arc cx="50" cy="50" r="42"
           stroke-dasharray="198 264" stroke-dashoffset="198" transform="rotate(135 50 50)"/>
-        <line class="bg-speed-tick" x1="50" y1="5" x2="50" y2="14" transform="rotate(15.8 50 50)"/>
+        <line class="bg-speed-tick-under" x1="50" y1="4.5" x2="50" y2="15.5" transform="rotate(17.2 50 50)"/>
+        <line class="bg-speed-tick" x1="50" y1="4.5" x2="50" y2="15.5" transform="rotate(17.2 50 50)"/>
       </svg>
       <div class="bg-speed-num"><span data-bg-speed-num>0</span><span class="bg-speed-rev">▼</span></div>
       <div class="bg-speed-unit">km/h</div>
@@ -1112,17 +1122,19 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     },
     setSound:setSound,
     setSpeed:(function(){var lastInt=null,lastMonkey=false,el=null,arc=null,num=null;
-      var stops=[[0,[127,212,255]],[40,[191,230,255]],[58,[235,242,255]],[66.5,[255,210,62]],[100,[255,210,62]],[120,[255,138,42]]];
+      var FULL=130,MONKEY_KMH=73.26; /* 203.5px/s x 0.36。目盛りrotate(17.2)と一致 */
+      var stops=[[0,[127,212,255]],[44,[191,230,255]],[63.8,[235,242,255]],[73.2,[255,210,62]],[110,[255,210,62]],[132,[255,138,42]]];
       function color(kmh){for(var i=1;i<stops.length;i++){if(kmh<=stops[i][0]){
         var a=stops[i-1],b=stops[i],u=(kmh-a[0])/(b[0]-a[0]);
         return 'rgb('+a[1].map(function(c,j){return Math.round(c+(b[1][j]-c)*u)}).join(',')+')'}}
         return 'rgb(255,138,42)'}
       return function(v){if(!el){el=$('[data-bg-speed]');if(!el)return;
           arc=el.querySelector('[data-bg-speed-arc]');num=el.querySelector('[data-bg-speed-num]')}
-        var kmh=Math.max(0,v.kmhDisp||0),frac=Math.min(kmh/120,1);
+        var kmh=Math.max(0,isFinite(v.kmhDisp)?v.kmhDisp:0),frac=Math.min(kmh/FULL,1);
         if(arc)arc.style.strokeDashoffset=(198*(1-frac)).toFixed(1);
         el.style.setProperty('--bg-speed-c',color(kmh));
         if(num&&lastInt!==v.kmhInt){lastInt=v.kmhInt;num.textContent=v.kmhInt}
+        el.classList.toggle('is-ready',kmh>=MONKEY_KMH&&!v.monkey&&!v.reverse);
         el.classList.toggle('is-monkey',!!v.monkey);
         el.classList.toggle('is-spin',!!v.spin);
         el.classList.toggle('is-reverse',!!v.reverse);
@@ -1228,7 +1240,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
      目標追従で回転角は変えないため、ヘアピンでも急回転・酔いが起きない。
      - scale: 390幅で0.50（画面横方向の可視ワールド780・船長約59px）
      - 船アンカーを次目標と反対へ少し寄せ、進行方向の視界を確保する
-     - 速度先読み0.30秒/上限80。中心は3/s、目標方向は2.5/s、アンカーは5/sで
+     - 速度先読み0.273秒/上限80（速度1.1倍で距離保存）。中心は3/s、目標方向は2.5/s、アンカーは5/sで
        平滑化し、CP切替で目標方向が反転しても船が画面上を跳ばない
      - cx,cy はアンカーに置くワールド中心。x,y は画面左上のワールド座標。 */
   function portraitCamera(boat, target, W, H, prev, dt) {
@@ -1253,8 +1265,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     var anchorYMax = Math.max(92, deckTop - 92);
     var anchorY = clamp(H * 0.46 - sdiry * 54,
                         Math.min(150, anchorYMax), anchorYMax); // 東進時442/844
-    var lookX = clamp((boat.vx || 0) * 0.30, -80, 80);
-    var lookY = clamp((boat.vy || 0) * 0.30, -80, 80);
+    var lookX = clamp((boat.vx || 0) * 0.273, -80, 80);
+    var lookY = clamp((boat.vy || 0) * 0.273, -80, 80);
     var cx = clamp(boat.x + lookX, -80, WORLD.w + 80);
     var cy = clamp(boat.y + lookY, 300, WORLD.h - 300);
     if (prev && dt > 0 && prev.cx != null && prev.cy != null) {
@@ -1659,7 +1671,7 @@ const BGPhysics = (() => {
   // 4. モンキーターン判定: 放る → 倒す → 握り直す (専用ボタンなし)
   //    状態: idle → armed(放った直後の窓) → sliding(mk>0) → 終了(内部グレード確定)
   //    - 放る: throttle>=0.6 を0.25秒以上保持した状態から throttle<=0.25 へ落ちる。
-  //      速度>=185px/s(約12ノット)必須。低速域(発進)は現行感触のまま。
+  //      速度>=203.5px/s必須。低速域(発進)は現行感触のまま。
   //      レバーの中立バネで自然に発生。保持時間条件はレバー小刻み操作での連発稼ぎ防止。
   //    - 倒す: armed窓0.45秒以内に |lean|>=0.55。先に倒してから放っても可(放る時点で
   //      倒れていれば即sliding)。倒した向きが旋回方向。
@@ -1669,7 +1681,7 @@ const BGPhysics = (() => {
   //    - 表示: 文字なし・色変更なし。伝えるのは舳先の沈み(trim)、水しぶき量(ドリフト角x速度)、
   //      船体ロール、エンジン音の落ち/上がり、出口で速度が残る事実そのもの。
   //    - 報酬: タイムボーナスなし。committed中かつドリフト角10〜70°の帯で
-  //      推力255→340・前後抵抗基礎0.45→0.28・カーブ力(速度ベクトルを船首へ最大0.70rad/s
+  //      推力308.6→411.4・前後抵抗基礎0.495→0.308・カーブ力(速度ベクトルを船首へ最大0.77rad/s
   //      回し速さはほぼ保存)が働き、出口速度が残る。これが唯一の報酬。
   //    - 内部グレード(perfect/great/good/flowed/spin)は表示せず、テスト/調整用に保持のみ。
   //      ブイ接触で無効(invalid)。コンボ表示もしない(文字なし方針)。
@@ -1678,17 +1690,20 @@ const BGPhysics = (() => {
   //      逆倒し(カウンターlean)はスピンタイマーを速く戻すが mk 減衰は1.5倍(ドリフト維持は第2段階)。
   // ============================================================
   // 数値はproposal標準案を起点に、アナログlean+グリップ増を入れた本実装で
-  // 机上シミュレーション検証して調整した初期値(286px/sから右反転):
+  // 机上シミュレーション検証して調整した初期値(315px/sから右反転):
   // 握りっぱなし 膨らみ305px/90°速度維持76% に対し モンキー 膨らみ237px(-22%)/維持85%/
   // ピークドリフト37°。実機の指の感触で±20%調整前提。
+  // 速度1.1倍は相似変換（時間圧縮）: 速度x1.1 / 推力・角加速度x1.21 / 減衰率x1.1。
+  // 同じ軌道・膨らみ・出口速度比を保ち、全開286->315px/s（103->113km/h）。
+  // gripHold/armWindow/regripWindowは人間の指の時間なので据え置き（検証済みハイブリッド）。
   const MK = {
-    minSpeed: 185, gripHold: 0.25, releaseBelow: 0.25, gripAbove: 0.6,
+    minSpeed: 203.5, gripHold: 0.25, releaseBelow: 0.25, gripAbove: 0.6,
     armWindow: 0.45, regripWindow: 0.65, regripAbove: 0.55, cancelBelow: -0.15,
-    rudderGain: 6.0, rudderGainBase: 3.9, avDamp: 1.9, avDampBase: 3.0, avMax: 2.6,
-    dragLat: 1.8, dragLatBase: 3.2, dragLatOver: 4.5,
-    thrustBand: 340, thrustBase: 255, dragFBaseBand: 0.28, dragFBase: 0.45,
-    curveRate: 0.70, curveLoss: 0.10, bandLo: 10, bandHi: 70,
-    life: 1.8, endDrift: 12, spinDrift: 70, spinTime: 0.25, spinLock: 0.5,
+    rudderGain: 7.26, rudderGainBase: 4.72, avDamp: 2.09, avDampBase: 3.30, avMax: 2.86,
+    dragLat: 1.98, dragLatBase: 3.52, dragLatOver: 4.95,
+    thrustBand: 411.4, thrustBase: 308.6, dragFBaseBand: 0.308, dragFBase: 0.495,
+    curveRate: 0.77, curveLoss: 0.11, bandLo: 10, bandHi: 70,
+    life: 1.636, endDrift: 12, spinDrift: 70, spinTime: 0.227, spinLock: 0.455,
   };
   // --- 姿勢 att（表示専用。判定・力へは一切フィードバックしない） ---
   // roll>0=右舷沈下（右倒し・右旋回で正）/ pitch>0=船首上げ / sink>0=沈む（ワールドpx）
@@ -1727,15 +1742,15 @@ const BGPhysics = (() => {
       const fwd = boat.vx * fx + boat.vy * fy;
       const lat = boat.vx * rx + boat.vy * ry;
       // 右滑走では進行方向が船首の左に残り lat<0 → slip>0 が右倒し
-      att.slip = clamp(-lat / Math.max(sp, 80), -1, 1);
-      const gate = 0.25 + 0.75 * smoothstep(40, 200, sp);
-      const planing = smoothstep(60, 260, sp);
+      att.slip = clamp(-lat / Math.max(sp, 88), -1, 1);
+      const gate = 0.25 + 0.75 * smoothstep(44, 220, sp);
+      const planing = smoothstep(66, 286, sp);
       // 加速度推定（衝突・スピンの速度ジャンプは捨てる）
       let awx = (boat.vx - pvx) / dt, awy = (boat.vy - pvy) / dt;
-      if (Math.hypot(awx, awy) > 900) { awx = 0; awy = 0; }
+      if (Math.hypot(awx, awy) > 1089) { awx = 0; awy = 0; }
       const ka = 1 - Math.exp(-h / 0.08);
-      att.aR += (clamp(awx * rx + awy * ry, -420, 420) - att.aR) * ka;
-      att.aF += (clamp(awx * fx + awy * fy, -380, 300) - att.aF) * ka;
+      att.aR += (clamp(awx * rx + awy * ry, -508, 508) - att.aR) * ka;
+      att.aF += (clamp(awx * fx + awy * fy, -460, 363) - att.aF) * ka;
       // モンキー包絡 env と「放っている度合い」rel
       const envT = opts.air ? 0
         : st.phase === "sliding" ? 1
@@ -1750,17 +1765,17 @@ const BGPhysics = (() => {
       const slideGate = Math.max(st.mk || 0, smoothstep(12, 45, st.driftDeg || 0) * 0.7);
       const boost = (st.dir || 0) * 0.09 * att.env * clamp(lean * (st.dir || 0), 0, 1);
       let raw = gate * (0.23 * leanShape + 0.15 * att.slip * slideGate
-        + 0.10 * Math.tanh(att.aR / 260)) + boost;
+        + 0.10 * Math.tanh(att.aR / 315)) + boost;
       const Rmax = 0.34 + 0.10 * att.env;
       let rollT = Rmax * Math.tanh(raw / Rmax);
       // sink / pitch 目標
-      const drop = clamp((0.55 - throttle) / 0.4, 0, 1) * smoothstep(150, 210, sp);
+      const drop = clamp((0.55 - throttle) / 0.4, 0, 1) * smoothstep(165, 231, sp);
       let sinkT = clamp(2.2 * (1 - planing) + 9.4 * att.env * att.rel
-        + 1.6 * drop * (1 - att.env) + 1.2 * clamp(-att.aF / 220, 0, 1)
+        + 1.6 * drop * (1 - att.env)  + 1.2 * clamp(-att.aF / 266, 0, 1)
         - 1.8 * clamp(throttle, 0, 1) * planing, -2, 10);
       let pitchT = clamp(0.028 * clamp(throttle, 0, 1) * planing
-        - 0.10 * att.env * att.rel - 0.06 * clamp(-att.aF / 260, 0, 1)
-        + 0.02 * clamp(att.aF / 220, 0, 1) - 0.02 * clamp(-throttle, 0, 1),
+        - 0.10 * att.env * att.rel - 0.06 * clamp(-att.aF / 315, 0, 1)
+        + 0.02 * clamp(att.aF / 266, 0, 1) - 0.02 * clamp(-throttle, 0, 1),
         -0.13, 0.07);
       if (opts.air) { rollT *= 0.4; pitchT *= 0.4; sinkT = att.sink; }
       if (st.lockT > 0) { rollT *= 0.45; sinkT = Math.min(10, sinkT + 3); }
@@ -1779,15 +1794,15 @@ const BGPhysics = (() => {
       // 速度表示（km/h = 対地速度px/s × 0.36。ガイド距離10px=1mと同じ物差し）
       if (!opts.air && !opts.hold) {
         const kmhRaw = sp * 0.36;
-        const tau = kmhRaw < att.kmhDisp ? 0.10 : 0.14;
+        const tau = kmhRaw < att.kmhDisp ? 0.091 : 0.127;
         let next = att.kmhDisp + (kmhRaw - att.kmhDisp) * (1 - Math.exp(-h / tau));
-        next = att.kmhDisp + clamp(next - att.kmhDisp, -160 * h, 140 * h);
+        next = att.kmhDisp + clamp(next - att.kmhDisp, -176 * h, 154 * h);
         att.kmhDisp = next;
-        if (sp < 3 && throttle === 0) att.kmhDisp = 0;
+        if (sp < 3.3 && throttle === 0) att.kmhDisp = 0;
         if (Math.abs(att.kmhDisp - att.kmhInt) >= 0.65)
           att.kmhInt = Math.round(att.kmhDisp);
         if (att.kmhDisp < 1.5) att.kmhInt = 0;
-        att.reverse = att.reverse ? fwd < -8 : fwd < -20;
+        att.reverse = att.reverse ? fwd < -8.8 : fwd < -22;
       }
     }
     if (opts.landed) {   // 着水インパルス（上限内）
@@ -1850,31 +1865,31 @@ const BGPhysics = (() => {
       if (!st.committed && throttle >= MK.regripAbove && st.slideT <= MK.regripWindow)
         st.committed = true;
       const counter = lean * st.dir < -LEAN.commit;
-      const decay = !st.committed && st.slideT > MK.regripWindow ? 2.2 // 落としマイ:速く抜ける
+      const decay = !st.committed && st.slideT > MK.regripWindow ? 2.42 // 落としマイ:速く抜ける
         : counter ? 1.5 / MK.life : 1 / MK.life;
       st.mk = Math.max(0, st.mk - decay * dt);
       if (st.exitSpeed90 === null && Math.abs(wrapPi(velAng - st.startVelAng)) >= Math.PI / 2)
         st.exitSpeed90 = speed;
-      if ((st.mk <= 0) || (st.slideT > 0.4 && st.driftDeg < MK.endDrift)) finishSlide(st, speed);
+      if ((st.mk <= 0) || (st.slideT > 0.364 && st.driftDeg < MK.endDrift)) finishSlide(st, speed);
     }
     st.prevThrottle = throttle;
     st.lockT = Math.max(0, st.lockT - dt);
 
     // スピン判定(モンキー中・通常時共通。逆倒しで回復が速い)
-    if (st.driftDeg > MK.spinDrift && speed > 80) {
+    if (st.driftDeg > MK.spinDrift && speed > 88) {
       st.spinT += dt * (lean * Math.sign(drift) > LEAN.commit ? 0.4 : 1);
       if (st.spinT >= MK.spinTime) {
         boat.vx *= 0.55; boat.vy *= 0.55; st.lockT = MK.spinLock; st.spinT = 0; st.spins++;
         if (st.phase === "sliding") { st.grade = "spin"; st.phase = "idle"; st.mk = 0; st.committed = false; }
         speed = Math.hypot(boat.vx, boat.vy);
       }
-    } else st.spinT = Math.max(0, st.spinT - dt * 2);
+    } else st.spinT = Math.max(0, st.spinT - dt * 2.2);
 
     // --- 力 ---
     const fx = Math.cos(boat.a), fy = Math.sin(boat.a);
     const inBand = st.committed && st.driftDeg >= MK.bandLo && st.driftDeg <= MK.bandHi;
     const thrust = throttle > 0 ? throttle * (inBand ? MK.thrustBand : MK.thrustBase)
-      : throttle * 170;
+      : throttle * 205.7;
     boat.vx += fx * thrust * dt; boat.vy += fy * thrust * dt;
 
     // カーブ力: 船体側面の力で進行方向を船首へ寄せる(速さほぼ保存)。出口速度報酬の核。
@@ -1889,8 +1904,8 @@ const BGPhysics = (() => {
     }
     // 異方性抵抗(前後/横)。leanのグリップ増はmkが薄い時だけ(滑走を邪魔しない)。
     const fwd = boat.vx * fx + boat.vy * fy, lat = -boat.vx * fy + boat.vy * fx;
-    const dragF = Math.exp(-(((inBand ? MK.dragFBaseBand : MK.dragFBase)) + Math.abs(fwd) / 650) * dt);
-    let dragLatC = lerp(MK.dragLatBase, MK.dragLat, st.mk) + 0.5 * Math.abs(lean) * (1 - st.mk);
+    const dragF = Math.exp(-(((inBand ? MK.dragFBaseBand : MK.dragFBase)) + Math.abs(fwd) / 650) * dt); // 650不変: 二次項は速度1.1倍で自動的に1.21倍
+    let dragLatC = lerp(MK.dragLatBase, MK.dragLat, st.mk) + 0.55 * Math.abs(lean) * (1 - st.mk);
     if (st.driftDeg > 80) dragLatC = MK.dragLatOver;
     const dragL = Math.exp(-dragLatC * dt);
     const nf = fwd * dragF, nl = lat * dragL;
@@ -1898,7 +1913,7 @@ const BGPhysics = (() => {
 
     // 舵=体重移動。flowは滑走中も速度の65%を下限にし、横滑りで舵が死なない。
     const flowSrc = st.mk > 0 ? Math.max(fwd, speed * 0.65) : fwd;
-    const flow = clamp(flowSrc / 260, -1, 1) + throttle * 0.35;
+    const flow = clamp(flowSrc / 286, -1, 1) + throttle * 0.35;
     const gain = lerp(MK.rudderGainBase, MK.rudderGain, st.mk);
     if (st.lockT <= 0) boat.av += lean * gain * flow * dt;
     boat.av *= Math.exp(-lerp(MK.avDampBase, MK.avDamp, st.mk) * dt);
@@ -1918,7 +1933,7 @@ const BGPhysics = (() => {
   // 5. ヘアピン2か所追加コース座標案 (WORLD 2600x1500 → 3700x1500 に東へ拡張)
   //    配置の考え方:
   //    - スラローム(既存4CP)はそのまま。東進レーン y=1030 の延長が練習ヘアピンの進入直線
-  //      (最終CPから約680px、速度185到達に十分)。
+  //      (最終CPから約680px、速度203.5到達に十分)。
   //    - 練習ヘアピン(左回り): ターンマーク(2050,880)を南→東→北と回り、西進レーン y=730 へ反転。
   //      外壁ブイはマークから340pxの弧。握りっぱなし(膨らみ約305px)でも回れるが大回りで遅い。
   //    - 本番ヘアピン(右回り): 西進レーンを約550px進み、マーク(1500,580)を南→西→北と回り、
@@ -1987,14 +2002,14 @@ const BGPhysics = (() => {
   //       - レバー: 離すと0.35秒以内に|p|<0.07へバネ復帰し、逆符号に振れない。
   //         throttleFromLever(-1)=-0.55、デテント内0。左右配置はleverRectが鏡像で物理同一。
   //       - 同時操作: lean保持中にレバーを放す/握り直してもleanが途切れない(別pointerId)。
-  //    B. モンキー物理(直線286px/sから右180°反転、3条件比較):
+  //    B. モンキー物理(直線315px/sから右180°反転、3条件比較):
   //       - 握りっぱなし(lean=1,throttle=1): 膨らみ(進入方向の最大到達x)を基準値とする。
   //       - モンキー(放る0.25秒+lean=1→握る): 膨らみ<=基準x0.80、
   //         進行方向90°変化時点の速度維持>=75%(目標80%)、ピークドリフト30〜60°、
   //         内部gradeがperfect/great。文字・色の表示フラグが存在しないことも確認。
   //       - 逆ケース: 放りっぱなし(握り直しなし)=出口速度がモンキー比で明確に低い(落としマイ)。
   //         握り直し早すぎ(0.05秒)=膨らみがモンキーより大きい。放るだけ(leanなし)=mk発動なし。
-  //         速度150で放る+倒す=発動なし(低速域不変)。減速入力=発動取消。
+  //         速度165で放る+倒す=発動なし(低速域不変)。減速入力=発動取消。
   //         倒し過ぎ継続(ドリフト>70°維持)=スピン発生・0.5秒ロック後に再加速可能。
   //    C. コース完走(既存autopilot拡張):
   //       - ジャンプ復帰のハードコード座標(1850/1980/2020)を RAMP/CPS 参照に置換してから使う。
@@ -2203,8 +2218,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
       cx = c.x - (sx0 * co0 + sy0 * si0);
       cy = c.y - (-sx0 * si0 + sy0 * co0);
     } else {
-      var lookX = clamp((boat.vx || 0) * 0.35, -90, 90);
-      var lookY = clamp((boat.vy || 0) * 0.35, -90, 90);
+      var lookX = clamp((boat.vx || 0) * 0.318, -90, 90);
+      var lookY = clamp((boat.vy || 0) * 0.318, -90, 90);
       cx = boat.x + lookX; cy = boat.y + lookY;
       if (state && state.world && !rotation) {
         var halfW = W / scale / 2, halfH = H / scale / 2;
@@ -2528,8 +2543,8 @@ function goalFxOf(state) {
   if (!fx || fx.t == null || fx.t < 0 || fx.t > GOAL_FX_CAPS.life) return null;
   return fx;
 }
-/* 最低ジャンプ速度185でも「ドカーン」になるよう下限を厚く取る */
-function goalPower(fx) { return 0.85 + 0.45 * clamp(((fx.sp || 185) - 185) / 150, 0, 1); }
+/* 最低ジャンプ速度203.5でも「ドカーン」になるよう下限を厚く取る */
+function goalPower(fx) { return 0.85 + 0.45 * clamp(((fx.sp || 203.5) - 203.5) / 165, 0, 1); }
 function goalEaseOut(u) { u = clamp(u, 0, 1); return 1 - Math.pow(1 - u, 3); }
 
 /* ---------- 真上：両舷カーテン＋泡リング（front=false）／水滴（front=true） ----------
@@ -3352,8 +3367,9 @@ function drawGoalLipTopDown(ctx, ramp, state) {
  *                                 小さなファンファーレ（鐘の音）。文字演出は出さない。
  *   BoatMusic.setEngine(o)      … 毎フレーム呼ぶ。o={throttle:-1..1, speed:0..1,
  *                                 steer:-1..1, running:bool, airborne:bool}
- *                                 throttle=スロットル、speed=正規化速度、steer=舵角。
- *                                 エンジン回転・水しぶき量/パンが連動する。
+ *                                 throttle=スロットル、speed=正規化速度、steer=舵角、
+ *                                 kmh/driftDeg/mk/phase/committed/dir=モンキー指標用。
+ *                                 音程はスロットル、水しぶきは船速に連動する。
  *   BoatMusic.monkeySuccess(dir)… モンキーターン成功音。回転数の落ち込み→水しぶきが
  *                                 dir方向（-1左/+1右、省略+1）へパン移動→成功チャイム
  *                                 「ラ→レ」。画面文字は一切出さない（音だけで伝える）。
@@ -3698,6 +3714,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
 
   function startStage(n) {
     init();
+    resetEngineState();
     goalActive = false; goalLanded = false; goalFinalDone = false; silenceJumpGoal();
     if (!ctx) return;
     n = STAGES[n] ? n : 1;
@@ -3735,83 +3752,326 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     duckGain.gain.linearRampToValueAtTime(1, t + 0.03 + (holdSec || 0.4) + 0.45);
   }
 
-  /* ---------------- エンジン＋水しぶき（常駐ノード） ---------------- */
-  function buildEngine() {
-    // エンジン: 倍音スタック(1/h^1.7)を750Hzローパスで丸め、2ストロークのAMを重ねる
-    var real = new Float32Array(9), imag = new Float32Array(9);
-    for (var h = 1; h <= 8; h++) imag[h] = 1 / Math.pow(h, 1.7);
-    var wave = ctx.createPeriodicWave(real, imag);
-    var osc = ctx.createOscillator(); osc.setPeriodicWave(wave); osc.frequency.value = 46;
-    var filt = ctx.createBiquadFilter(); filt.type = 'lowpass'; filt.frequency.value = 750; filt.Q.value = 0.4;
-    var am = ctx.createGain(); am.gain.value = 0.78;               // パタパタ感
-    var amOsc = ctx.createOscillator(); amOsc.type = 'sine'; amOsc.frequency.value = 46;
-    var amDepth = ctx.createGain(); amDepth.gain.value = 0.22;
-    amOsc.connect(amDepth); amDepth.connect(am.gain);
-    var engGain = ctx.createGain(); engGain.gain.value = 0;
-    osc.connect(filt); filt.connect(am); am.connect(engGain); engGain.connect(seBus);
-    osc.start(); amOsc.start();
-    // 低い水音（エンジンに混ざる）
-    var wSrc = ctx.createBufferSource(); wSrc.buffer = noiseBuf; wSrc.loop = true;
-    var wFlt = ctx.createBiquadFilter(); wFlt.type = 'lowpass'; wFlt.frequency.value = 500;
-    var wGain = ctx.createGain(); wGain.gain.value = 0;
-    wSrc.connect(wFlt); wFlt.connect(wGain); wGain.connect(seBus); wSrc.start();
+  /* ---------------- モーター音＋水しぶき（常駐ノード） ----------------
+   * 音程=スロットルの意思 / 水しぶき=船速 / 過渡音=放る・握り直し・減速の縁。
+   * 詳細は impl-motor-speed/music.md。調整は ENG_TUNE のみ。 */
+/* ---------------- 調整定数（実機で触るのは基本ここだけ） ---------------- */
+var ENG_TUNE = {
+  idleHz: 80,          // rpm01=0 の基音。実効アイドル(rpm01=0.06)は約85Hz
+  octaves: 1.38,       // アイドル→全開の音程幅（約1.38オクターブ）
+  maxHz: 200,          // サージ込みの絶対上限（サイレン化防止）
+  engGainIdle: 0.052,  // アイドル/惰性のエンジン音量（seBus換算・master前）
+  engGainFull: 0.172,  // 全開のエンジン音量上限
+  biteGainFull: 0.032, // 2倍音の噛みつき成分上限
+  exhGainFull: 0.042,  // 排気ノイズ上限
+  splashGainMax: 0.17, // 水しぶき上限（モンキー中含む）
+  bgmTrimFull: 0.82,   // 全開時にBGMを下げる量（約-1.7dB。エンジンを上げずに前に出す）
+  stageTrim: { 1: 1.0, 2: 0.94, 3: 0.88 } // 静かな夕焼けBGMではエンジンを少し引く
+};
 
-    // 走行水しぶき: 帯域を絞ったノイズ（中心〜5kHz、刺さらない）＋うねりLFO＋パン
-    var sSrc = ctx.createBufferSource(); sSrc.buffer = noiseBuf; sSrc.loop = true;
-    var sBp = ctx.createBiquadFilter(); sBp.type = 'bandpass'; sBp.frequency.value = 2600; sBp.Q.value = 0.45;
-    var sLp = ctx.createBiquadFilter(); sLp.type = 'lowpass'; sLp.frequency.value = 5200;
-    var sGain = ctx.createGain(); sGain.gain.value = 0;
-    var swell = ctx.createOscillator(); swell.frequency.value = 2.3;
-    var swellDepth = ctx.createGain(); swellDepth.gain.value = 0;
-    swell.connect(swellDepth); swellDepth.connect(sGain.gain); swell.start();
-    var sPan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-    sSrc.connect(sBp); sBp.connect(sLp); sLp.connect(sGain);
-    if (sPan) { sGain.connect(sPan); sPan.connect(seBus); } else sGain.connect(seBus);
-    sSrc.start();
+/* 純粋な写像（テスト可能）。throttle は実入力域 -0.55..1（後進は
+ * throttleFromLever が -0.55 までしか出さない）。kmh は表示速度。 */
+function engModel(throttle, kmh, opt) {
+  opt = opt || {};
+  if (!isFinite(throttle)) throttle = 0;
+  if (!isFinite(kmh)) kmh = 0;
+  var speed = clamp(kmh / 126.7, 0, 1);          // 126.7km/h = 352px/s（速度1.1倍後の正規化）
+  var tp = clamp(throttle, 0, 1);
+  var rev = clamp(-throttle / 0.55, 0, 1);       // 後進レバー全開 = 1
+  var mk = clamp(opt.mk || 0, 0, 1);
+  var drift = clamp((opt.driftDeg || 0) / 45, 0, 1);
+  // プレーニング遷移（60.5→82.5km/h）。モンキー成立速度73.3km/h付近で水音の
+  // 開き方が変わる＝ビープなしで「モンキー域に入った」が体感できる。
+  var pu = clamp((kmh - 60.5) / 22, 0, 1);
+  var planing = pu * pu * (3 - 2 * pu);
 
-    // 空中の風（ほぼ無音の静けさに、かすかな風だけ）
-    var aSrc = ctx.createBufferSource(); aSrc.buffer = noiseBuf; aSrc.loop = true;
-    var aBp = ctx.createBiquadFilter(); aBp.type = 'bandpass'; aBp.frequency.value = 1600; aBp.Q.value = 0.6;
-    var aGain = ctx.createGain(); aGain.gain.value = 0;
-    aSrc.connect(aBp); aBp.connect(aGain); aGain.connect(seBus); aSrc.start();
+  var rpm;
+  if (throttle >= 0) {
+    // スロットルが主、速度は従。同じ開度でも速度が乗ると少し回る。
+    rpm = 0.06 + 0.80 * Math.pow(tp, 0.82) * (0.82 + 0.18 * speed) + 0.05 * planing * tp;
+  } else {
+    // 減速/後進: 回転は少しだけ上がり、高速ほど負荷で上がらない。
+    rpm = 0.06 + 0.34 * Math.pow(rev, 0.9) * (1 - 0.35 * speed);
+  }
+  rpm = clamp(rpm, 0, 1);
 
-    eng = { osc: osc, amOsc: amOsc, filt: filt, gain: engGain, waterGain: wGain,
-            splashGain: sGain, splashPan: sPan, swellDepth: swellDepth, airGain: aGain };
+  // モンキー中はプロペラの噛みで回転がわずかに沈み、ドリフトが収まると戻る。
+  var sag = 1 - 0.07 * mk * (opt.committed ? 1 : 0.4);
+  var f0 = Math.min(ENG_TUNE.maxHz,
+    ENG_TUNE.idleHz * Math.pow(2, ENG_TUNE.octaves * rpm) * sag);
+
+  var lp = throttle >= 0 ? 620 + 1050 * Math.pow(rpm, 1.15)
+                         : Math.min(980, 520 + 520 * rpm);   // 後進は暗いまま
+  var engGain = throttle >= 0
+    ? ENG_TUNE.engGainIdle + (ENG_TUNE.engGainFull - ENG_TUNE.engGainIdle) * Math.pow(rpm, 1.25)
+    : ENG_TUNE.engGainIdle + 0.058 * rev;                     // 後進上限0.110
+  if (throttle >= 0 && tp < 0.05) engGain = ENG_TUNE.engGainIdle; // 惰性は速度によらずアイドルの唸りだけ
+
+  var splash = 0.115 * Math.pow(speed, 1.35) * (0.75 + 0.45 * planing);
+  splash *= 1 + 0.55 * mk * drift;                            // モンキーの横滑りで増える
+  splash *= 1 + 0.35 * Math.abs(opt.steer || 0) * speed;      // 通常旋回でも少し増える
+  if (throttle < 0) splash += 0.045 * rev * speed;            // 減速の逆噴射の churn
+
+  return {
+    speed: speed, rpm: rpm, f0: f0, lp: lp, planing: planing,
+    engGain: engGain,
+    biteGain: throttle >= 0 ? 0.004 + 0.028 * rpm * rpm : 0.003 + 0.010 * rev,
+    exhGain:  throttle >= 0 ? 0.007 + 0.035 * Math.pow(rpm, 1.6) : 0.007 + 0.020 * rev,
+    exhFreq:  550 + 900 * rpm,                                // 550〜1450Hz
+    amDepth:  throttle >= 0 ? 0.34 - 0.22 * rpm : 0.36,      // アイドルはパタパタ、全開は滑らか、後進は荒い
+    waterGain: 0.055 * Math.pow(speed, 1.6),
+    splashGain: Math.min(ENG_TUNE.splashGainMax, splash),
+    splashFreq: 1350 + 1750 * speed + 450 * mk                // 速度で明るく（1350〜3550Hz）
+  };
+}
+
+/* ---------------- 常駐ノード構築（buildEngine 置換） ---------------- */
+function buildEngine() {
+  // 連続音専用バス＋軽いコンプレッサ。エンジン+水音の合計ピークをここで頭打ちにし、
+  // BGM/SE（seBus直結）の瞬間音とは競合させない。
+  var contComp = ctx.createDynamicsCompressor();
+  contComp.threshold.value = -16; contComp.knee.value = 12; contComp.ratio.value = 3;
+  contComp.attack.value = 0.01; contComp.release.value = 0.25;
+  contComp.connect(seBus);
+  var contBus = ctx.createGain(); contBus.gain.value = 0;   // setEngine が開閉する
+  contBus.connect(contComp);
+
+  // BGMトリム: duckGain と master の間に挿入。全開時だけBGMを約1.7dB引く。
+  var bgmTrim = ctx.createGain(); bgmTrim.gain.value = 1;
+  try { duckGain.disconnect(master); } catch (e) {}
+  duckGain.connect(bgmTrim); bgmTrim.connect(master);
+
+  // エンジン本体: 倍音を強めた周期波（1/h^0.75、8倍音まで）。
+  // スマホでは基音より2〜4倍音（170〜750Hz）が聞こえるので、そこを厚くする。
+  var real = new Float32Array(9), imag = new Float32Array(9);
+  for (var h = 1; h <= 8; h++) imag[h] = 1 / Math.pow(h, 0.75);
+  var wave = ctx.createPeriodicWave(real, imag);
+  var osc = ctx.createOscillator(); osc.setPeriodicWave(wave); osc.frequency.value = 85;
+  var filt = ctx.createBiquadFilter(); filt.type = 'lowpass';
+  filt.frequency.value = 670; filt.Q.value = 0.5;
+  var am = ctx.createGain(); am.gain.value = 0.67;            // パタパタ（深度は setEngine で可変）
+  var amOsc = ctx.createOscillator(); amOsc.type = 'sine'; amOsc.frequency.value = 85;
+  var amDepth = ctx.createGain(); amDepth.gain.value = 0.33;
+  amOsc.connect(amDepth); amDepth.connect(am.gain);
+  var engGain = ctx.createGain(); engGain.gain.value = 0;
+  osc.connect(filt); filt.connect(am); am.connect(engGain); engGain.connect(contBus);
+  osc.start(); amOsc.start();
+
+  // 噛みつき成分: 2倍音だけを別に足す（+4セントのうなりで機械感）。
+  // スロットルを開けた瞬間の「クッ」という立ち上がりは主にこれが担う。
+  var biteOsc = ctx.createOscillator(); biteOsc.setPeriodicWave(wave);
+  biteOsc.frequency.value = 170; biteOsc.detune.value = 4;
+  var biteLp = ctx.createBiquadFilter(); biteLp.type = 'lowpass';
+  biteLp.frequency.value = 2400; biteLp.Q.value = 0.4;
+  var biteGain = ctx.createGain(); biteGain.gain.value = 0;
+  biteOsc.connect(biteLp); biteLp.connect(biteGain); biteGain.connect(contBus);
+  biteOsc.start();
+
+  // 排気ノイズ: 船外機の「バリバリ/シュー」。スマホで一番聞こえる帯域。
+  var eSrc = ctx.createBufferSource(); eSrc.buffer = noiseBuf; eSrc.loop = true;
+  var eBp = ctx.createBiquadFilter(); eBp.type = 'bandpass';
+  eBp.frequency.value = 600; eBp.Q.value = 0.8;
+  var eLp = ctx.createBiquadFilter(); eLp.type = 'lowpass'; eLp.frequency.value = 2600;
+  var exhGain = ctx.createGain(); exhGain.gain.value = 0;
+  eSrc.connect(eBp); eBp.connect(eLp); eLp.connect(exhGain); exhGain.connect(contBus);
+  eSrc.start();
+
+  // 低い水音（船底を流れる音）。速度のみで決まる。
+  var wSrc = ctx.createBufferSource(); wSrc.buffer = noiseBuf; wSrc.loop = true;
+  var wFlt = ctx.createBiquadFilter(); wFlt.type = 'lowpass'; wFlt.frequency.value = 500;
+  var wGain = ctx.createGain(); wGain.gain.value = 0;
+  wSrc.connect(wFlt); wFlt.connect(wGain); wGain.connect(contBus); wSrc.start();
+
+  // 走行水しぶき: 中心周波数が速度で上がる。刺さらないよう上限5200Hzローパス維持。
+  var sSrc = ctx.createBufferSource(); sSrc.buffer = noiseBuf; sSrc.loop = true;
+  var sBp = ctx.createBiquadFilter(); sBp.type = 'bandpass';
+  sBp.frequency.value = 1400; sBp.Q.value = 0.45;
+  var sLp = ctx.createBiquadFilter(); sLp.type = 'lowpass'; sLp.frequency.value = 5200;
+  var sGain = ctx.createGain(); sGain.gain.value = 0;
+  var swell = ctx.createOscillator(); swell.frequency.value = 2.3;
+  var swellDepth = ctx.createGain(); swellDepth.gain.value = 0;
+  swell.connect(swellDepth); swellDepth.connect(sGain.gain); swell.start();
+  var sPan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  sSrc.connect(sBp); sBp.connect(sLp); sLp.connect(sGain);
+  if (sPan) { sGain.connect(sPan); sPan.connect(contBus); } else sGain.connect(contBus);
+  sSrc.start();
+
+  // 空中の風（ゴール後の空中など。ほぼ無音の静けさに、かすかな風だけ）
+  var aSrc = ctx.createBufferSource(); aSrc.buffer = noiseBuf; aSrc.loop = true;
+  var aBp = ctx.createBiquadFilter(); aBp.type = 'bandpass';
+  aBp.frequency.value = 1600; aBp.Q.value = 0.6;
+  var aGain = ctx.createGain(); aGain.gain.value = 0;
+  aSrc.connect(aBp); aBp.connect(aGain); aGain.connect(contBus); aSrc.start();
+
+  eng = { osc: osc, amOsc: amOsc, am: am, amDepth: amDepth, filt: filt, gain: engGain,
+          biteOsc: biteOsc, biteGain: biteGain, exhBp: eBp, exhGain: exhGain,
+          waterGain: wGain, splashGain: sGain, splashBp: sBp, splashPan: sPan,
+          swellDepth: swellDepth, airGain: aGain, contBus: contBus, bgmTrim: bgmTrim };
+}
+
+/* ---------------- 状態（setEngine 内部） ---------------- */
+var engSt = {
+  rpm: 0.06, kmhSm: 0, prevThr: 0, prevT: 0, thrRate: 0,
+  prevPhase: 'idle', prevCommitted: false,
+  barkCoolUntil: 0, puffCoolUntil: 0, brakeCoolUntil: 0, surgeT0: -10, lastBarkT: -10
+};
+
+function resetEngineState() { // 再スタート/音OFFで前ランの状態を持ち越さない
+  engSt.rpm = 0.06; engSt.kmhSm = 0; engSt.prevThr = 0; engSt.prevT = 0;
+  engSt.thrRate = 0; engSt.prevPhase = 'idle'; engSt.prevCommitted = false;
+  engSt.barkCoolUntil = 0; engSt.puffCoolUntil = 0; engSt.brakeCoolUntil = 0;
+  engSt.surgeT0 = -10; engSt.lastBarkT = -10; splashLevel = 0;
+}
+
+function dipFactor() { // 着水時の回転数落ち込み（jumpLand 専用。モンキーでは使わない）
+  var dt = now() - dipT0;
+  if (dt < 0 || dt > 1.1 || dipDepth <= 0) return 1;
+  if (dt < 0.28) return 1 - dipDepth * (dt / 0.28);
+  return 1 - dipDepth * Math.max(0, 1 - (dt - 0.28) / 0.8);
+}
+
+/* 短い過渡音。音量は小さく、アタックは丸める（ビープにしない）。 */
+function engTransient(kind, strength) {
+  if (!ready()) return;
+  var t = now();
+  var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+  var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2800;
+  var g = ctx.createGain();
+  if (kind === 'bark') {          // 握り直し: 吸排気の「クッ」（帯域が上がる）
+    bp.frequency.setValueAtTime(700, t);
+    bp.frequency.exponentialRampToValueAtTime(1350, t + 0.09);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.055 * strength, t + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+  } else if (kind === 'puff') {   // 放る: 排気の「フッ」（帯域が下がる）
+    bp.frequency.setValueAtTime(950, t);
+    bp.frequency.exponentialRampToValueAtTime(430, t + 0.10);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.034 * strength, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.13);
+  } else {                        // 減速投入: 低い churn（帯域低く長め）
+    bp.frequency.setValueAtTime(380, t);
+    bp.frequency.exponentialRampToValueAtTime(240, t + 0.16);
+    lp.frequency.value = 900;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.05 * strength, t + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+  }
+  src.connect(bp); bp.connect(lp); lp.connect(g); g.connect(seBus);
+  src.start(t, Math.random()); src.stop(t + 0.28);
+}
+
+/* ---------------- 毎フレーム更新（setEngine 置換） ----------------
+ * o = { throttle:-0.55..1, speed:0..1, steer:-1..1, running, airborne,
+ *       kmh, driftDeg, mk, phase:'idle'|'armed'|'sliding', committed, dir }
+ * 追加引数は省略可（kmh 無しなら speed から換算、phase 無しなら idle 扱い）。 */
+function setEngine(o) {
+  if (!ctx || !eng) return;
+  o = o || {};
+  var throttle = clamp(isFinite(o.throttle) ? o.throttle : 0, -0.55, 1);
+  var speed = clamp(isFinite(o.speed) ? o.speed : 0, 0, 1);
+  var steer = clamp(isFinite(o.steer) ? o.steer : 0, -1, 1);
+  var running = o.running !== false;
+  var air = !!o.airborne;
+  var kmh = (o.kmh != null && isFinite(o.kmh)) ? Math.max(0, o.kmh) : speed * 126.7;
+  var phase = o.phase || 'idle';
+  var committed = !!o.committed;
+  var t = now();
+  var on = enabled && running && !autoSuspended;
+
+  // 経過時間とスロットル変化率（step は1フレーム2回呼ばれるので実時間で割る）
+  var dt = engSt.prevT ? clamp(t - engSt.prevT, 0, 0.1) : 0.016;
+  if (dt >= 0.004) {
+    var rate = (throttle - engSt.prevThr) / dt;
+    engSt.thrRate += (rate - engSt.thrRate) * 0.5;
   }
 
-  function dipFactor() { // モンキー/着水: 回転数が落ちて戻るカーブ
-    var dt = now() - dipT0;
-    if (dt < 0 || dt > 1.1 || dipDepth <= 0) return 1;
-    if (dt < 0.28) return 1 - dipDepth * (dt / 0.28);
-    return 1 - dipDepth * Math.max(0, 1 - (dt - 0.28) / 0.8);
-  }
+  // 速度は水音用にゆっくり、回転はスロットル用に速く（非対称）追従させる。
+  engSt.kmhSm += (kmh - engSt.kmhSm) * (1 - Math.exp(-dt / 0.22));
+  var m = engModel(air ? 0 : throttle, engSt.kmhSm,
+                   { mk: isFinite(o.mk) ? o.mk : 0, driftDeg: isFinite(o.driftDeg) ? o.driftDeg : 0, committed: committed, steer: steer });
+  var tau = m.rpm > engSt.rpm ? (committed && phase === 'sliding' ? 0.055 : 0.075)
+                              : (throttle < -0.05 ? 0.10 : 0.14); // 放る: 約0.3秒でアイドルへ
+  engSt.rpm += (m.rpm - engSt.rpm) * (1 - Math.exp(-dt / tau));
+  // 平滑化後の回転で音程・明るさ・音量を再計算（モデルと二重に平滑化しない）
+  var rpm = engSt.rpm;
+  var sag = 1 - 0.07 * clamp(isFinite(o.mk) ? o.mk : 0, 0, 1) * (committed ? 1 : 0.4);
+  var surge = 1 + 0.035 * Math.exp(-Math.max(0, t - engSt.surgeT0) / 0.22);
+  var f0 = Math.min(ENG_TUNE.maxHz,
+    ENG_TUNE.idleHz * Math.pow(2, ENG_TUNE.octaves * rpm) * sag * surge * dipFactor());
 
-  function setEngine(o) {
-    if (!ctx || !eng) return;
-    o = o || {};
-    var throttle = clamp(o.throttle || 0, -1, 1);
-    var speed = clamp(o.speed || 0, 0, 1);
-    var steer = clamp(o.steer || 0, -1, 1);
-    var running = o.running !== false;
-    var air = !!o.airborne;
-    var t = now(), tc = 0.09;
-    var on = enabled && running && !autoSuspended;
-    var rpm = clamp(Math.abs(throttle) * 0.85 + speed * 0.35, 0, 1);
-    var f0 = (46 + rpm * 62) * dipFactor();          // アイドル46Hz〜上限約108Hz
-    eng.osc.frequency.setTargetAtTime(f0, t, tc);
-    eng.amOsc.frequency.setTargetAtTime(f0, t, tc);
-    eng.filt.frequency.setTargetAtTime(420 + rpm * 330, t, tc); // 上限750Hzで丸める
-    // 音量に上限を決めBGMを邪魔しない。空中はほぼ無音。
-    eng.gain.gain.setTargetAtTime(on ? (air ? 0.012 : 0.045 + rpm * 0.11) : 0, t, tc);
-    eng.waterGain.gain.setTargetAtTime(on && !air ? rpm * 0.035 : 0, t, tc);
-    // 水しぶき: 速度と舵角で増える。舵と逆側へ少しパン。
-    var splash = on && !air ? clamp(speed * 0.75 + Math.abs(steer) * speed * 0.6, 0, 1) : 0;
-    splashLevel = splash;
-    eng.splashGain.gain.setTargetAtTime(splash * 0.13, t, 0.12);
-    eng.swellDepth.gain.setTargetAtTime(splash * 0.045, t, 0.12);
-    if (eng.splashPan) eng.splashPan.pan.setTargetAtTime(clamp(-steer * 0.45, -0.7, 0.7), t, 0.15);
-    eng.airGain.gain.setTargetAtTime(on && air ? 0.02 + speed * 0.02 : 0, t, 0.15);
+  var tcF = 0.045, tcG = 0.06;   // ジッパーノイズ防止の最小限だけ
+  eng.osc.frequency.setTargetAtTime(f0, t, tcF);
+  eng.amOsc.frequency.setTargetAtTime(f0, t, tcF);
+  eng.biteOsc.frequency.setTargetAtTime(Math.min(400, f0 * 2), t, tcF);
+  eng.filt.frequency.setTargetAtTime(
+    throttle >= 0 ? 620 + 1050 * Math.pow(rpm, 1.15) : Math.min(980, 520 + 520 * rpm), t, 0.07);
+  var depth = throttle >= 0 ? 0.34 - 0.22 * rpm : 0.36;
+  eng.am.gain.setTargetAtTime(1 - depth, t, 0.08);
+  eng.amDepth.gain.setTargetAtTime(depth, t, 0.08);
+  eng.exhBp.frequency.setTargetAtTime(550 + 900 * rpm, t, 0.07);
+
+  var stageTrim = ENG_TUNE.stageTrim[pendingStage || stageNo] || 1;
+  // 音量も平滑化後の回転から出す（音程と音量がずれて聞こえないように）。
+  // 後進・惰性の特例だけモデル値をそのまま使う。
+  var engGain = (throttle >= 0 && throttle >= 0.05)
+    ? ENG_TUNE.engGainIdle + (ENG_TUNE.engGainFull - ENG_TUNE.engGainIdle) * Math.pow(rpm, 1.25)
+    : m.engGain;
+  var biteGain = throttle >= 0 ? 0.004 + 0.028 * rpm * rpm : m.biteGain;
+  var exhGain = throttle >= 0 ? 0.007 + 0.035 * Math.pow(rpm, 1.6) : m.exhGain;
+  eng.gain.gain.setTargetAtTime(on ? (air ? 0.018 : engGain * stageTrim) : 0, t, tcG);
+  eng.biteGain.gain.setTargetAtTime(on && !air ? biteGain * stageTrim : 0, t, tcG);
+  eng.exhGain.gain.setTargetAtTime(on && !air ? exhGain * stageTrim : 0, t, tcG);
+  eng.waterGain.gain.setTargetAtTime(on && !air ? m.waterGain : 0, t, 0.15);
+
+  var splash = on && !air ? m.splashGain : 0;
+  splashLevel = clamp(splash / ENG_TUNE.splashGainMax, 0, 1); // 水滴の粒の発生率用
+  eng.splashGain.gain.setTargetAtTime(splash, t, 0.13);
+  eng.swellDepth.gain.setTargetAtTime(splash * 0.35, t, 0.13);
+  eng.splashBp.frequency.setTargetAtTime(m.splashFreq, t, 0.15);
+  if (eng.splashPan) {
+    var pan = phase === 'sliding' ? clamp((o.dir || 1) * 0.55, -0.6, 0.6)
+                                  : clamp(-steer * 0.4, -0.55, 0.55);
+    eng.splashPan.pan.setTargetAtTime(pan, t, 0.15);
   }
+  eng.airGain.gain.setTargetAtTime(on && air ? 0.018 + speed * 0.022 : 0, t, 0.15);
+
+  // 連続音バスの開閉とBGMトリム（全開でBGM約-1.7dB、惰性/停止で戻す）
+  eng.contBus.gain.setTargetAtTime(on ? 1 : 0, t, on ? 0.08 : 0.05);
+  var trim = on && !air ? 1 - (1 - ENG_TUNE.bgmTrimFull) * clamp(throttle, 0, 1) : 1;
+  eng.bgmTrim.gain.setTargetAtTime(trim, t, 0.25);
+
+  if (!on) { engSt.prevThr = throttle; engSt.prevCommitted = false; engSt.thrRate = 0; }
+  /* ---- 状態の「縁」でだけ鳴らす過渡音（連続音の邪魔をしない） ---- */
+  if (on && !air) {
+    // 放る: 高開度から速く落ちたら排気の「フッ」。armed 入りなら少し強く。
+    if (engSt.prevThr > 0.35 && throttle <= 0.35 && engSt.thrRate < -1.5
+        && t >= engSt.puffCoolUntil) {
+      engTransient('puff', phase === 'armed' || engSt.prevPhase === 'armed' ? 1.15 : 0.85);
+      engSt.puffCoolUntil = t + 0.4;
+    }
+    // 握り直し: 0.55 を速く上抜けたら「クッ」＋回転サージ。
+    // sliding 中の committed 成立は最優先で強く（モンキーが決まった瞬間）。
+    var justCommitted = committed && !engSt.prevCommitted && phase === 'sliding';
+    if (justCommitted || (engSt.prevThr < 0.55 && throttle >= 0.55
+        && engSt.thrRate > 1.2 && t >= engSt.barkCoolUntil)) {
+      if (t - engSt.lastBarkT >= 0.18) engTransient('bark', justCommitted ? 1.2 : 0.9);
+      engSt.lastBarkT = t;
+      engSt.surgeT0 = t;
+      engSt.barkCoolUntil = t + 0.4;
+    }
+    // 減速投入: -0.15（モンキー取消ライン）を下抜けたら低い churn。
+    if (engSt.prevThr > -0.15 && throttle <= -0.15 && t >= engSt.brakeCoolUntil) {
+      engTransient('brake', clamp(0.5 + speed, 0.5, 1.2));
+      engSt.brakeCoolUntil = t + 0.5;
+    }
+  }
+  engSt.prevThr = throttle;
+  engSt.prevPhase = phase;
+  engSt.prevCommitted = committed;
+  engSt.prevT = t;
+}
 
   function dropletTick() { // 水滴の粒（速度が高いときだけ、控えめに）
     if (!ready() || splashLevel < 0.35 || Math.random() > splashLevel * 0.55) return;
@@ -3820,7 +4080,7 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     o.type = 'sine';
     o.frequency.setValueAtTime(f, t);
     o.frequency.exponentialRampToValueAtTime(f + 900, t + 0.05);
-    g.gain.setValueAtTime(0.012 + Math.random() * 0.02, t);
+    g.gain.setValueAtTime(0.008 + Math.random() * 0.012, t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     o.connect(g); g.connect(seBus); o.start(t); o.stop(t + 0.08);
   }
@@ -3846,17 +4106,21 @@ function drawGoalLipTopDown(ctx, ramp, state) {
   }
 
   /* ---------------- SE ---------------- */
-  function monkeySuccess(dir) {
-    if (!ready()) return;
-    dir = dir < 0 ? -1 : 1;
-    dipT0 = now(); dipDepth = 0.45;              // スロットルを戻す回転数の落ち込み
-    spray(1.4, 0.20, -0.7 * dir, 0.7 * dir);     // 水しぶきが左右へ流れる
-    duck(0.9);
-    var t = now() + 0.55;                        // 成功チャイム「ラ→レ」（鐘の音）
-    tone(81, t, 0.7, 'chime', 0.22, 0.1 * dir, seBus, 0.4);       // A5
-    tone(86, t + 0.23, 1.0, 'chime', 0.25, 0.1 * dir, seBus, 0.4); // D6
-    tone(90, t + 0.45, 0.8, 'chime', 0.09, 0.25 * dir, seBus, 0.4); // F#6 きらめき
-  }
+/* ---------------- モンキー成功（monkeySuccess 置換） ----------------
+ * 従来は成功直後に回転数を45%落としていたが、出口で加速している場面と
+ * 逆向きの指標になるため廃止。代わりに小さなサージ＋水しぶき＋控えめな
+ * チャイムで「決まった」を確認させる。放る/握り直しの指標は setEngine 側。 */
+function monkeySuccess(dir) {
+  if (!ready()) return;
+  dir = dir < 0 ? -1 : 1;
+  engSt.surgeT0 = now();                    // 回転が少し跳ねて戻る（落ちない）
+  spray(1.2, 0.16, -0.6 * dir, 0.6 * dir);  // 水しぶきが左右へ流れる（従来0.20→0.16）
+  duck(0.7);
+  var t = now() + 0.45;                     // 成功チャイム「ラ→レ」（従来より少し小さく）
+  tone(81, t, 0.7, 'chime', 0.16, 0.1 * dir, seBus, 0.4);        // A5
+  tone(86, t + 0.23, 1.0, 'chime', 0.18, 0.1 * dir, seBus, 0.4); // D6
+  tone(90, t + 0.45, 0.8, 'chime', 0.07, 0.25 * dir, seBus, 0.4);// F#6 きらめき
+}
 
   function rampRumble() {
     if (!ready()) return;
@@ -4077,14 +4341,11 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     if (!ctx) return enabled;
     if (!enabled) {
       silenceJumpGoal();
-      if (eng) { // 常駐音を即座に止める（BGMの再生状態は覚えておく）
-        var t = now();
-        eng.gain.gain.setTargetAtTime(0, t, 0.03);
-        eng.splashGain.gain.setTargetAtTime(0, t, 0.03);
-        eng.waterGain.gain.setTargetAtTime(0, t, 0.03);
-        eng.airGain.gain.setTargetAtTime(0, t, 0.03);
+      if (eng) { // 連続音バス一つで全停止（BGMの再生状態は覚えておく）
+        eng.contBus.gain.setTargetAtTime(0, now(), 0.03);
+        eng.bgmTrim.gain.setTargetAtTime(1, now(), 0.05);
       }
-      splashLevel = 0;
+      resetEngineState();
       ctx.suspend();
     } else if (!autoSuspended) {
       ctx.resume().then(function () {
@@ -4121,6 +4382,8 @@ function drawGoalLipTopDown(ctx, ramp, state) {
     jumpGoal: jumpGoal,
     jumpGoalResult: jumpGoalResult,
     setEngine: setEngine,
+    engModel: engModel,
+    resetEngineState: resetEngineState,
     monkeySuccess: monkeySuccess,
     rampRumble: rampRumble,
     jumpTakeoff: jumpTakeoff,
@@ -4162,8 +4425,8 @@ let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
 let testInput=null;let bgmStage=0;let prevPortraitCam=null,hintUsed={steer:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false,goalFx=null,resultTimer=0,runId=0,goalSnapshot=null;
 const wake=[],splash=[],keys={};
 const STAGE_NUM={normal:1,emerald:2,sunset:3};
-function bestKey(){return 'boat-gymkhana-best-jump-'+settings.stage+'-'+settings.view}
-function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump-'+stage+'-'+view);return v>0?v:null}catch(e){return null}}
+function bestKey(){return 'boat-gymkhana-best-jump2-'+settings.stage+'-'+settings.view} /* 速度1.1倍で旧記録と比較不能のため版上げ。旧キーは消さない */
+function getBest(stage,view){try{const v=+localStorage.getItem('boat-gymkhana-best-jump2-'+stage+'-'+view);return isFinite(v)&&v>0?v:null}catch(e){return null}}
 function refreshBests(){const b={};for(const s of['normal','emerald','sunset'])b[s]=getBest(s,settings.view);BoatUI.setBests(b);BoatUI.setBest(getBest(settings.stage,settings.view))}
 function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
  boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
@@ -4251,7 +4514,7 @@ function step(dt){
  phys.holdSpeed=finished;
  if(!air){BGPhysics.stepBoat(boat,input,phys,dt);
   boat.x=clamp(boat.x,50,WORLD.w-50);boat.y=clamp(boat.y,50,WORLD.h-50);
- }else{boat.vz-=900*dt;boat.z+=boat.vz*dt;boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
+ }else{boat.vz-=1089*dt;boat.z+=boat.vz*dt;boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
   if(boat.z<=0){boat.z=0;air=false;if(window.BoatMusic)BoatMusic.jumpLand();
    const rx=-Math.sin(boat.a),ry=Math.cos(boat.a);
    for(let i=0;i<44;i++){const side=i%2?1:-1;splash.push({x:boat.x+rx*side*30,y:boat.y+ry*side*30,vx:boat.vx*.25+rx*side*(120+Math.random()*220),vy:boat.vy*.25+ry*side*(120+Math.random()*220),l:.75})}
@@ -4259,7 +4522,7 @@ function step(dt){
   BGPhysics.stepAttitude(boat,input,phys,dt,{air:air,landed:!air,hold:true})}
  const sp=hyp(boat.vx,boat.vy);
  if(phys.monkeys>prevMonkeys){prevMonkeys=phys.monkeys;if(window.BoatMusic)BoatMusic.monkeySuccess(phys.dir||1)}
- if(sp>40&&!air)wake.push({x:boat.x-fx*34,y:boat.y-fy*34,l:1.4,s:8+sp*.03});
+ if(sp>44&&!air)wake.push({x:boat.x-fx*34,y:boat.y-fy*34,l:1.4,s:8+sp*.03});
  if(wake.length>260)wake.splice(0,wake.length-260);
  for(let i=wake.length-1;i>=0;i--){wake[i].l-=dt;wake[i].s+=22*dt;if(wake[i].l<=0)wake.splice(i,1)}
  for(let i=splash.length-1;i>=0;i--){const p=splash[i];p.x+=p.vx*dt;p.y+=p.vy*dt;p.l-=dt;if(p.l<=0)splash.splice(i,1)}
@@ -4274,14 +4537,16 @@ function step(dt){
    b.touch=true}}
  const c=CPS[cp];if(boat.x<RAMP.x-180)rampSounded=false;
  if(!air&&!finished&&c&&c.jump&&boat.x>RAMP.x-60&&boat.x<RAMP.x+RAMP.w/2+26&&Math.abs(boat.y-RAMP.y)<RAMP.h/2){
-  if(!rampSounded&&sp>120){rampSounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
-  if(boat.x>RAMP.x+18&&sp>185&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>140){air=true;jumped=true;boat.vz=360+sp*.42;
+  if(!rampSounded&&sp>132){rampSounded=true;if(window.BoatMusic)BoatMusic.rampRumble()}
+  if(boat.x>RAMP.x+18&&sp>203.5&&fx>0.55&&(boat.vx*fx+boat.vy*fy)>154){air=true;jumped=true;boat.vz=396+sp*.42;
    goalFx={t:0,x:boat.x,y:boat.y,a:boat.a,sp};finish()}}
  if(c&&started&&!finished&&!c.jump){
   if(hyp(boat.x-c.x,boat.y-c.y)<(c.r||120)){cp++;BoatUI.setProgress(progressOf());
    if(window.BoatMusic)BoatMusic.checkpoint()}}
- if(window.BoatMusic)BoatMusic.setEngine({throttle:input.throttle,speed:clamp(sp/320,0,1),
-  steer:input.lean,running:playing&&started&&!finished,airborne:air});
+ if(window.BoatMusic)BoatMusic.setEngine({throttle:input.throttle,speed:clamp(sp/352,0,1),
+  steer:input.lean,running:playing&&!finished,airborne:air,
+  kmh:phys.att.kmhDisp,driftDeg:phys.driftDeg,mk:phys.mk,
+  phase:phys.phase,committed:phys.committed,dir:phys.dir});
  if(!finished)BoatUI.setTime(elapsed+penalty);
  BoatUI.setLever(cs.lever);
  if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,
@@ -4358,7 +4623,7 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
   if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,monkey:phys.phase==='sliding',spin:false,reverse:false});
   if(q.get('freeze')){playing=false;window.__shotHud=true;
    if(window.BoatPortraitUI&&BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36)}
-  if(q.get('goal')){boat.x=RAMP.x+35;boat.y=RAMP.y;boat.vx=300;boat.vy=0;boat.a=0;boat.z=95;cp=17;air=true;jumped=true;started=true;elapsed=24.1;goalFx={t:.45,x:RAMP.x+18,y:RAMP.y,a:0,sp:300};finished=true;BoatUI.setGoal(24.1)}}}
+  if(q.get('goal')){boat.x=RAMP.x+35;boat.y=RAMP.y;boat.vx=330;boat.vy=0;boat.a=0;boat.z=95;cp=17;air=true;jumped=true;started=true;elapsed=24.1;goalFx={t:.45,x:RAMP.x+18,y:RAMP.y,a:0,sp:330};finished=true;BoatUI.setGoal(24.1)}}}
 requestAnimationFrame(frame);
 // play counter (standard equipment)
 (function(){const SB_URL='https://dyclzavipuynrpaqaxje.supabase.co';
