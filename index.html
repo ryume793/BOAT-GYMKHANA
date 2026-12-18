@@ -128,6 +128,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   font-size:16px;font-weight:900;letter-spacing:.04em;white-space:nowrap;transition:background .13s,color .13s,border-color .13s}
 .bg-seg button svg{flex:0 0 auto}
 .bg-seg button[aria-checked="true"]{background:var(--gold);border-color:var(--gold);color:#17324a}
+#bg-ui .bg-start{color:#17324a}
 .bg-start{flex:0 0 190px;align-self:center;height:60px;border-radius:999px;background:var(--gold);color:#17324a;
   font-size:23px;font-weight:900;letter-spacing:.14em;box-shadow:0 5px 0 #c79a12,0 12px 22px rgba(0,0,0,.35)}
 .bg-start:active{transform:translateY(3px);box-shadow:0 2px 0 #c79a12}
@@ -199,6 +200,70 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-lever .bg-lv-up{top:5px;color:#7dffb0}
 .bg-lever .bg-lv-down{bottom:5px;color:#ff9a8f}
 .bg-lever .bg-lv-n{top:50%;transform:translateY(-50%);text-align:left;padding-left:9px;color:rgba(255,255,255,.85);font-size:12px}
+
+/* ---------- 速度計A: 円弧バー＋中央大数字（レバーの真上／真上縦はデッキ中央） ---------- */
+.bg-speed{position:absolute;z-index:8;width:88px;height:88px;pointer-events:none;
+  top:calc(var(--sat) + 54px);right:var(--sar);
+  border-radius:50%;background:rgba(6,38,66,.88);border:2px solid rgba(201,162,75,.65);
+  box-shadow:0 8px 20px rgba(0,0,0,.35);--bg-speed-c:#7fd4ff}
+#bg-ui[data-lever="left"] .bg-speed{right:auto;left:var(--sal)}
+/* 一人称・横でレバー左はミニマップと重なるため右下へずらす */
+#bg-ui[data-view="firstperson"][data-lever="left"] .bg-speed{
+  left:calc(var(--sal) + 72px);top:calc(var(--sat) + 123px)}
+.bg-speed svg{position:absolute;inset:0;width:100%;height:100%}
+.bg-speed-track{fill:none;stroke:rgba(255,255,255,.18);stroke-width:8;stroke-linecap:round}
+.bg-speed-arc{fill:none;stroke:var(--bg-speed-c);stroke-width:8;stroke-linecap:round}
+.bg-speed-tick{stroke:rgba(255,255,255,.95);stroke-width:3;stroke-linecap:round}
+.bg-speed-num{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);
+  text-align:center;font-size:34px;font-weight:900;line-height:1;color:#fff;
+  font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.bg-speed-unit{position:absolute;left:0;right:0;top:calc(50% + 15px);text-align:center;
+  font-size:11px;font-weight:900;letter-spacing:.08em;color:#a9d6ee}
+.bg-speed-rev{display:none;color:#7fd4ff}
+.bg-speed.is-reverse .bg-speed-num{color:#7fd4ff}
+.bg-speed.is-reverse .bg-speed-rev{display:inline}
+.bg-speed.is-monkey{box-shadow:0 0 0 3px rgba(255,210,62,.55),0 0 22px rgba(255,210,62,.55),0 8px 20px rgba(0,0,0,.35)}
+.bg-speed.is-monkey .bg-speed-num{color:var(--gold)}
+.bg-speed.is-spin{filter:saturate(.35)}
+.bg-speed.is-pulse{animation:bg-speed-pulse .18s ease-out}
+@keyframes bg-speed-pulse{0%{transform:scale(1)}45%{transform:scale(1.06)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.bg-speed.is-pulse{animation:none}}
+@media (orientation:landscape) and (max-height:360px){
+  .bg-speed{width:72px;height:72px;top:calc(var(--sat) + 50px)}
+  .bg-speed-num{font-size:28px}.bg-speed-unit{top:calc(50% + 12px)}
+  #bg-ui[data-view="firstperson"][data-lever="left"] .bg-speed{top:calc(var(--sat) + 112px)}
+}
+@media (orientation:portrait){
+  /* 一人称・縦: レバーの真上 */
+  #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-speed{
+    width:84px;height:84px;top:auto;bottom:calc(max(12dvh,var(--sab)) + 199px)}
+  #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-speed-num{font-size:32px}
+  #bg-ui[data-screen="hud"][data-view="firstperson"][data-lever="left"] .bg-speed{
+    left:var(--sal);top:auto}
+  /* 真上・縦: デッキ中央スロット（ハンドルとレバーの間） */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed{
+    width:min(96px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-handle-d) - 86px));
+    height:auto;aspect-ratio:1;top:calc(100dvh - var(--bgp-deck-h) + 18px);right:auto;
+    left:calc((var(--sal) + var(--bgp-handle-d) + 100dvw - var(--sar) - 76px) / 2);
+    transform:translateX(-50%)}
+  #bg-ui[data-screen="hud"][data-view="topdown"][data-lever="left"] .bg-speed{
+    left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-handle-d)) / 2)}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed-num{font-size:36px}
+}
+@media (orientation:portrait){
+  /* 真上縦はtranslateX(-50%)併用のパルス（跳ね防止） */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed.is-pulse{animation:bg-speed-pulse-c .18s ease-out}
+  @keyframes bg-speed-pulse-c{0%{transform:translateX(-50%) scale(1)}
+    45%{transform:translateX(-50%) scale(1.06)}100%{transform:translateX(-50%) scale(1)}}
+}
+@media (orientation:portrait) and (max-width:385px){
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed-num{font-size:30px}
+}
+@media (orientation:portrait) and (max-height:700px){
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed{
+    width:76px;height:76px;top:calc(100dvh - var(--bgp-deck-h) + 10px)}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-speed-num{font-size:28px}
+}
 
 /* ---------- 結果 ---------- */
 .bg-screen--result{align-items:center;justify-content:center;gap:26px;
@@ -536,7 +601,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 
   /* デッキ中央：船の傾き（体重移動の見える化。文字なし） */
   .bgp-lean-boat{position:absolute;bottom:calc(var(--sab) + 96px);width:76px;
-    margin-left:-38px;transform:rotate(calc(var(--bgp-lean,0) * 16deg));
+    margin-left:-38px;transform:rotate(calc(var(--bgp-att,var(--bgp-lean,0)) * 16deg));
     transform-origin:50% 85%;opacity:.92}
   /* 空きスペース中央（ハンドル168とレバー76で非対称なため画面中央ではない） */
   #bg-ui[data-lever="right"] .bgp-lean-boat{left:61.8%}
@@ -885,6 +950,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <span class="bg-lv-up">▲</span><span class="bg-lv-n">N</span><span class="bg-lv-down">▼</span>
       <span class="bg-lever-track"></span><span class="bg-lever-knob"></span>
     </div>
+    <div class="bg-speed" data-bg-speed aria-hidden="true">
+      <svg viewBox="0 0 100 100">
+        <circle class="bg-speed-track" cx="50" cy="50" r="42"
+          stroke-dasharray="198 264" transform="rotate(135 50 50)"/>
+        <circle class="bg-speed-arc" data-bg-speed-arc cx="50" cy="50" r="42"
+          stroke-dasharray="198 264" stroke-dashoffset="198" transform="rotate(135 50 50)"/>
+        <line class="bg-speed-tick" x1="50" y1="5" x2="50" y2="14" transform="rotate(15.8 50 50)"/>
+      </svg>
+      <div class="bg-speed-num"><span data-bg-speed-num>0</span><span class="bg-speed-rev">▼</span></div>
+      <div class="bg-speed-unit">km/h</div>
+    </div>
     <div class="bgp-minimap" data-bgp-minimap aria-hidden="true">
       <svg viewBox="0 0 150 370" preserveAspectRatio="none">
         <polyline points="75,346 47,314 103,287 47,260 103,233 103,165 88,150 73,165 73,220 58,235 43,220 43,160 43,105 75,88 107,105 75,122 43,105 75,93 75,69"
@@ -1101,6 +1177,24 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       applySettings();
     },
     setSound:setSound,
+    setSpeed:(function(){var lastInt=null,lastMonkey=false,el=null,arc=null,num=null;
+      var stops=[[0,[127,212,255]],[40,[191,230,255]],[58,[235,242,255]],[66.5,[255,210,62]],[100,[255,210,62]],[120,[255,138,42]]];
+      function color(kmh){for(var i=1;i<stops.length;i++){if(kmh<=stops[i][0]){
+        var a=stops[i-1],b=stops[i],u=(kmh-a[0])/(b[0]-a[0]);
+        return 'rgb('+a[1].map(function(c,j){return Math.round(c+(b[1][j]-c)*u)}).join(',')+')'}}
+        return 'rgb(255,138,42)'}
+      return function(v){if(!el){el=$('[data-bg-speed]');if(!el)return;
+          arc=el.querySelector('[data-bg-speed-arc]');num=el.querySelector('[data-bg-speed-num]')}
+        var kmh=Math.max(0,v.kmhDisp||0),frac=Math.min(kmh/120,1);
+        if(arc)arc.style.strokeDashoffset=(198*(1-frac)).toFixed(1);
+        el.style.setProperty('--bg-speed-c',color(kmh));
+        if(num&&lastInt!==v.kmhInt){lastInt=v.kmhInt;num.textContent=v.kmhInt}
+        el.classList.toggle('is-monkey',!!v.monkey);
+        el.classList.toggle('is-spin',!!v.spin);
+        el.classList.toggle('is-reverse',!!v.reverse);
+        if(v.monkey&&!lastMonkey){el.classList.remove('is-pulse');void el.offsetWidth;
+          el.classList.add('is-pulse')}
+        lastMonkey=!!v.monkey}})(),
     setTime:function(v){$('[data-bg-time]').textContent=fmt(v)},
     setBest:function(v){$('[data-bg-best]').textContent=fmt(v)},
     setBests:function(map){
@@ -1378,6 +1472,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       add('#bg-ui .bg-hud-btns', 'down');
       if (o.penalty > 0) add('#bg-ui .bg-penalty', 'down');
       add('#bg-ui .bg-lever', o.leverSide === 'left' ? 'right' : 'left');
+      add('#bg-ui .bg-speed', o.leverSide === 'left' ? 'right' : 'left');
     }
     if (o.minimap !== false) { // 一人称ミニマップ（canvas描画と同式）
       var mw = Math.min(150, o.W * 0.2);
@@ -1593,8 +1688,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   if (typeof document !== 'undefined') {
     var ui = document.getElementById('bg-ui');
     var q = function (s) { return ui ? ui.querySelector(s) : null; };
-    api.setLean = function (v) { // cs.lean を毎フレーム。ハンドル回転＋船の傾き
+    api.setLean = function (v) { // cs.lean を毎フレーム。ハンドル回転
       if (ui) ui.style.setProperty('--bgp-lean', clamp(+v || 0, -1, 1));
+    };
+    api.setAttitude = function (v) { // att.roll/0.36。デッキ小船の傾き（滑走中も倒れたまま）
+      if (ui) ui.style.setProperty('--bgp-att', clamp(+v || 0, -1, 1));
     };
     api.setOrigin = function (o) { // {x,y,active,source:'course'|'handle'}
       var el = q('[data-bgp-origin]'); if (!el) return;
@@ -1855,11 +1953,120 @@ const BGPhysics = (() => {
     curveRate: 0.70, curveLoss: 0.10, bandLo: 10, bandHi: 70,
     life: 1.8, endDrift: 12, spinDrift: 70, spinTime: 0.25, spinLock: 0.5,
   };
+  // --- 姿勢 att（表示専用。判定・力へは一切フィードバックしない） ---
+  // roll>0=右舷沈下（右倒し・右旋回で正）/ pitch>0=船首上げ / sink>0=沈む（ワールドpx）
+  // roll = ハンドル量 + 横滑り（船首と進行方向のずれ）+ 横加速度 の合成。
+  // 通常旋回約15°、モンキー約20°、軽く切る約7°。放ってモンキー入りで一気に沈む。
+  function smoothstep(a, b, x) {
+    const u = clamp((x - a) / (b - a), 0, 1);
+    return u * u * (3 - 2 * u);
+  }
+  function createAttitude() {
+    return { roll: 0, pitch: 0, sink: 0, rollV: 0, pitchV: 0, sinkV: 0,
+      env: 0, rel: 0, aR: 0, aF: 0, slip: 0, prevVx: 0, prevVy: 0, init: false,
+      kmhDisp: 0, kmhInt: 0, reverse: false };
+  }
+  function springStep(att, key, velKey, target, wn, zeta, rateMax, dt) {
+    const acc = wn * wn * (target - att[key]) - 2 * zeta * wn * att[velKey];
+    att[velKey] = clamp(att[velKey] + acc * dt, -rateMax, rateMax);
+    att[key] += att[velKey] * dt;
+  }
+  // opts: {air, landed, prevVx, prevVy}。空中も呼ぶ（姿勢だけ独立）。
+  function stepAttitude(boat, input, st, dt, opts) {
+    opts = opts || {};
+    if (!st.att) st.att = createAttitude();
+    const att = st.att;
+    const lean = clamp((input && input.lean) || 0, -1, 1);
+    const throttle = clamp((input && input.throttle) || 0, -LEVER.reverse, 1);
+    dt = clamp(dt || 1 / 120, 0.0005, 1 / 30);
+    const nSub = Math.max(1, Math.ceil(dt / (1 / 120)));
+    const h = dt / nSub;
+    const pvx = opts.prevVx != null ? opts.prevVx : att.prevVx;
+    const pvy = opts.prevVy != null ? opts.prevVy : att.prevVy;
+    for (let s = 0; s < nSub; s++) {
+      const sp = Math.hypot(boat.vx, boat.vy);
+      const fx = Math.cos(boat.a), fy = Math.sin(boat.a);
+      const rx = -fy, ry = fx;                       // 右舷方向
+      const fwd = boat.vx * fx + boat.vy * fy;
+      const lat = boat.vx * rx + boat.vy * ry;
+      // 右滑走では進行方向が船首の左に残り lat<0 → slip>0 が右倒し
+      att.slip = clamp(-lat / Math.max(sp, 80), -1, 1);
+      const gate = 0.25 + 0.75 * smoothstep(40, 200, sp);
+      const planing = smoothstep(60, 260, sp);
+      // 加速度推定（衝突・スピンの速度ジャンプは捨てる）
+      let awx = (boat.vx - pvx) / dt, awy = (boat.vy - pvy) / dt;
+      if (Math.hypot(awx, awy) > 900) { awx = 0; awy = 0; }
+      const ka = 1 - Math.exp(-h / 0.08);
+      att.aR += (clamp(awx * rx + awy * ry, -420, 420) - att.aR) * ka;
+      att.aF += (clamp(awx * fx + awy * fy, -380, 300) - att.aF) * ka;
+      // モンキー包絡 env と「放っている度合い」rel
+      const envT = opts.air ? 0
+        : st.phase === "sliding" ? 1
+        : st.phase === "armed" ? 0.18 + 0.82 * smoothstep(0.25, 0.55, Math.abs(lean))
+        : 0;
+      att.env += (envT - att.env) * (1 - Math.exp(-h / (envT > att.env ? 0.07 : (opts.air ? 0.25 : 0.40))));
+      const relT = st.phase === "sliding" ? (st.committed ? 0.30 : 1)
+        : st.phase === "armed" ? 1 : att.rel;   // idleでは保持（再沈下防止）
+      att.rel += (relT - att.rel) * (1 - Math.exp(-h / 0.10));
+      // roll 目標
+      const leanShape = Math.sign(lean) * Math.pow(Math.abs(lean), 0.85);
+      const slideGate = Math.max(st.mk || 0, smoothstep(12, 45, st.driftDeg || 0) * 0.7);
+      const boost = (st.dir || 0) * 0.09 * att.env * clamp(lean * (st.dir || 0), 0, 1);
+      let raw = gate * (0.23 * leanShape + 0.15 * att.slip * slideGate
+        + 0.10 * Math.tanh(att.aR / 260)) + boost;
+      const Rmax = 0.34 + 0.10 * att.env;
+      let rollT = Rmax * Math.tanh(raw / Rmax);
+      // sink / pitch 目標
+      const drop = clamp((0.55 - throttle) / 0.4, 0, 1) * smoothstep(150, 210, sp);
+      let sinkT = clamp(2.2 * (1 - planing) + 9.4 * att.env * att.rel
+        + 1.6 * drop * (1 - att.env) + 1.2 * clamp(-att.aF / 220, 0, 1)
+        - 1.8 * clamp(throttle, 0, 1) * planing, -2, 10);
+      let pitchT = clamp(0.028 * clamp(throttle, 0, 1) * planing
+        - 0.10 * att.env * att.rel - 0.06 * clamp(-att.aF / 260, 0, 1)
+        + 0.02 * clamp(att.aF / 220, 0, 1) - 0.02 * clamp(-throttle, 0, 1),
+        -0.13, 0.07);
+      if (opts.air) { rollT *= 0.4; pitchT *= 0.4; sinkT = att.sink; }
+      if (st.lockT > 0) { rollT *= 0.45; sinkT = Math.min(10, sinkT + 3); }
+      const lockScale = st.lockT > 0 ? 0.5 : 1;
+      const rollAttack = Math.abs(rollT) > Math.abs(att.roll)
+        && Math.sign(rollT) === Math.sign(att.roll || rollT);
+      springStep(att, "roll", "rollV", rollT, rollAttack ? 13 : 9,
+        att.env > 0.5 ? 0.72 : 0.85, (rollAttack ? 2.6 : 1.9) * lockScale, h);
+      springStep(att, "pitch", "pitchV", pitchT, 10, 0.80, 0.85 * lockScale, h);
+      const sinking = sinkT > att.sink;
+      springStep(att, "sink", "sinkV", sinkT, sinking ? 12 : 7,
+        sinking ? 0.62 : 0.90, (sinking ? 55 : 34) * lockScale, h);
+      att.roll = clamp(att.roll, -0.38, 0.38);
+      att.pitch = clamp(att.pitch, -0.15, 0.09);
+      att.sink = clamp(att.sink, -2.5, 11);
+      // 速度表示（km/h = 対地速度px/s × 0.36。ガイド距離10px=1mと同じ物差し）
+      if (!opts.air && !opts.hold) {
+        const kmhRaw = sp * 0.36;
+        const tau = kmhRaw < att.kmhDisp ? 0.10 : 0.14;
+        let next = att.kmhDisp + (kmhRaw - att.kmhDisp) * (1 - Math.exp(-h / tau));
+        next = att.kmhDisp + clamp(next - att.kmhDisp, -160 * h, 140 * h);
+        att.kmhDisp = next;
+        if (sp < 3 && throttle === 0) att.kmhDisp = 0;
+        if (Math.abs(att.kmhDisp - att.kmhInt) >= 0.65)
+          att.kmhInt = Math.round(att.kmhDisp);
+        if (att.kmhDisp < 1.5) att.kmhInt = 0;
+        att.reverse = att.reverse ? fwd < -8 : fwd < -20;
+      }
+    }
+    if (opts.landed) {   // 着水インパルス（上限内）
+      att.sinkV = Math.min(55, att.sinkV + 26);
+      att.pitchV = Math.max(-0.85, att.pitchV - 0.35);
+    }
+    att.prevVx = boat.vx; att.prevVy = boat.vy; att.init = true;
+    st.trim = clamp(att.pitch / 0.055, -1, 1);   // 互換派生
+    return att;
+  }
   function createPhysState() {
     return { mk: 0, phase: "idle", armT: 0, slideT: 0, dir: 0, committed: false,
       trim: 0, holdT: 0, holdGrace: 0, prevThrottle: 0, spinT: 0, lockT: 0,
       peakDriftDeg: 0, driftDeg: 0, startSpeed: 0, startVelAng: 0,
-      exitSpeed90: null, grade: null, invalid: false, spins: 0, monkeys: 0 };
+      exitSpeed90: null, grade: null, invalid: false, spins: 0, monkeys: 0,
+      att: createAttitude() };
   }
   function finishSlide(st, speed) {
     const retention = st.exitSpeed90 !== null && st.startSpeed > 0
@@ -1876,6 +2083,7 @@ const BGPhysics = (() => {
   function stepBoat(boat, input, st, dt) {
     const lean = clamp(input.lean || 0, -1, 1);
     const throttle = clamp(input.throttle || 0, -LEVER.reverse, 1);
+    const prevVx = boat.vx, prevVy = boat.vy;
     let speed = Math.hypot(boat.vx, boat.vy);
     const velAng = speed > 1 ? Math.atan2(boat.vy, boat.vx) : boat.a;
     const drift = wrapPi(velAng - boat.a); // 船首に対する進行方向の遅れ(符号付き)
@@ -1925,11 +2133,6 @@ const BGPhysics = (() => {
       }
     } else st.spinT = Math.max(0, st.spinT - dt * 2);
 
-    // trim(舳先): 放る/滑走初期は沈み(-1)、握って速度が乗れば浮く(+1)。表示と音のみに使う。
-    const trimTarget = st.phase === "armed" || (st.phase === "sliding" && !st.committed) ? -1
-      : throttle >= MK.gripAbove && speed > 150 ? 1 : 0;
-    st.trim += (trimTarget - st.trim) * (1 - Math.exp(-6 * dt));
-
     // --- 力 ---
     const fx = Math.cos(boat.a), fy = Math.sin(boat.a);
     const inBand = st.committed && st.driftDeg >= MK.bandLo && st.driftDeg <= MK.bandHi;
@@ -1965,6 +2168,7 @@ const BGPhysics = (() => {
     boat.av = clamp(boat.av, -MK.avMax, MK.avMax);
     boat.a += boat.av * dt;
     boat.x += boat.vx * dt; boat.y += boat.vy * dt;
+    stepAttitude(boat, input, st, dt, { prevVx: prevVx, prevVy: prevVy, hold: !!st.holdSpeed });
     return { speed: Math.hypot(boat.vx, boat.vy), driftDeg: st.driftDeg };
   }
   function startSlide(st, lean, speed, velAng) {
@@ -2080,7 +2284,7 @@ const BGPhysics = (() => {
     LEAN, LEVER, MK, leanFullScale, leanFromDx, throttleFromLever, leverSpringStep,
     createControlState, leanPointerDown, leanPointerMove, leanPointerUp,
     leverPointerDown, leverPointerMove, leverPointerUp, keyInput, updateControls,
-    bindControlsDOM, createPhysState, stepBoat, COURSE, monkeyScript, gripScript };
+    bindControlsDOM, createPhysState, stepBoat, stepAttitude, createAttitude, COURSE, monkeyScript, gripScript };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
 
@@ -2401,25 +2605,35 @@ if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
     var lat = (boat.vx || 0) * rx + (boat.vy || 0) * ry;   // 横滑り(ドリフト)
     var power = clamp(sp / 300, 0, 1.25);
     var churn = clamp(Math.abs(lat) / 130, 0, 1);          // モンキー中は太く・多く
+    /* 航跡の軸は進行方向（velocity）、船体は船首方向。ズレでドリフトが読める */
+    var va = Math.atan2(boat.vy || 0, boat.vx || 0);
+    var vfx = Math.cos(va), vfy = Math.sin(va), vrx = -vfy, vry = vfx;
+    var attW = state.att || { roll: 0 };
+    var rollW = Math.sin((attW.roll || 0) * (state.reducedMotion ? 0.35 : 1));
 
     ctx.save(); ctx.lineCap = 'round';
 
-    // V字航跡(両舷から斜め後方へ。長さ・太さは速度と横滑りで増える)
+    // V字航跡(軸は進行方向。倒れた側の腕は開いて短く濃く、浮いた側は細く長く薄く)
     var vLen = 86 + sp * 0.58, spread = 0.30 + churn * 0.16;
     for (var side = -1; side <= 1; side += 2) {
+      var downAmt = clamp(side * rollW, 0, 1);        // この舷が沈んでいる度合い
+      var upAmt = clamp(-side * rollW, 0, 1);
+      var armLen = vLen * (1 - 0.22 * downAmt + 0.10 * upAmt);
+      var armSpread = spread * (1 + 0.55 * downAmt - 0.25 * upAmt);
+      var armAlpha = 1 + 0.55 * downAmt - 0.30 * upAmt;
       var sx = boat.x - fx * 30 + rx * side * 17, sy = boat.y - fy * 30 + ry * side * 17;
-      var ex = sx - fx * vLen + rx * side * vLen * spread;
-      var ey = sy - fy * vLen + ry * side * vLen * spread;
+      var ex = sx - vfx * armLen + vrx * side * armLen * armSpread;
+      var ey = sy - vfy * armLen + vry * side * armLen * armSpread;
       for (var k = 0; k < 3; k++) {
-        ctx.strokeStyle = st.foam + ((0.20 - k * 0.06) * power).toFixed(3) + ')';
-        ctx.lineWidth = (6 + churn * 8) - k * 1.8;
+        ctx.strokeStyle = st.foam + ((0.20 - k * 0.06) * power * armAlpha).toFixed(3) + ')';
+        ctx.lineWidth = ((6 + churn * 8) - k * 1.8) * (1 + 0.35 * downAmt);
         ctx.setLineDash([30 - k * 6, 17 + k * 5]);
         ctx.lineDashOffset = -t * (60 + sp * 0.35) + k * 13;
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.quadraticCurveTo(
-          sx - fx * vLen * 0.45 + rx * side * (14 + churn * 26),
-          sy - fy * vLen * 0.45 + ry * side * (14 + churn * 26), ex, ey);
+          sx - vfx * armLen * 0.45 + vrx * side * (14 + churn * 26),
+          sy - vfy * armLen * 0.45 + vry * side * (14 + churn * 26), ex, ey);
         ctx.stroke();
       }
       ctx.setLineDash([]);
@@ -2429,30 +2643,32 @@ if (typeof module !== "undefined" && module.exports) module.exports = BGPhysics;
         var bx = lerp(sx, ex, u) + (hash(j, 31) - 0.5) * (10 + u * 30);
         var by = lerp(sy, ey, u) + (hash(j, 47) - 0.5) * (10 + u * 30);
         ctx.fillStyle = st.foam + ((1 - u) * 0.5 * power).toFixed(3) + ')';
-        ellipse(ctx, bx, by, 2 + u * 6 + churn * 3, 1.6 + u * 3.4, a); ctx.fill();
+        ellipse(ctx, bx, by, 2 + u * 6 + churn * 3, 1.6 + u * 3.4, va); ctx.fill();
       }
     }
 
-    // 船尾の白波(プロペラの泡立ち)
-    var tx = boat.x - fx * 52, ty = boat.y - fy * 52;
+    // 船尾の白波(軸は進行方向。中心は浮いた側へ寄り、沈んだ側へ尾を引く)
+    var tx = boat.x - fx * 52 - rx * rollW * 8, ty = boat.y - fy * 52 - ry * rollW * 8;
     for (i = 0; i < 7; i++) {
       var back = i * (13 + sp * 0.05);
       var wob = Math.sin(t * 16 + i * 1.7) * (3 + i * 1.6);
       ctx.fillStyle = st.foam + ((0.55 - i * 0.07) * power).toFixed(3) + ')';
-      ellipse(ctx, tx - fx * back + rx * wob, ty - fy * back + ry * wob,
-        15 + i * 6.5 + churn * 8, 10 + i * 4.2, a); ctx.fill();
+      ellipse(ctx, tx - vfx * back + vrx * wob, ty - vfy * back + vry * wob,
+        15 + i * 6.5 + churn * 8, 10 + i * 4.2, va); ctx.fill();
     }
 
     // 船首波(両舷へ開く水の盛り上がり)
     if (fwd > 60) {
       for (var s2 = -1; s2 <= 1; s2 += 2) {
-        ctx.strokeStyle = st.foam + (0.5 * power).toFixed(3) + ')';
-        ctx.lineWidth = 4.5;
+        var dAmt = clamp(s2 * rollW, 0, 1), uAmt = clamp(-s2 * rollW, 0, 1);
+        ctx.strokeStyle = st.foam + (0.5 * power * (1 + 0.5 * dAmt - 0.25 * uAmt)).toFixed(3) + ')';
+        ctx.lineWidth = 4.5 * (1 + 0.7 * dAmt - 0.3 * uAmt);
         ctx.beginPath();
         ctx.moveTo(boat.x + fx * 52, boat.y + fy * 52);
         ctx.quadraticCurveTo(
           boat.x + fx * 26 + rx * s2 * 34, boat.y + fy * 26 + ry * s2 * 34,
-          boat.x - fx * 6 + rx * s2 * (44 + churn * 18), boat.y - fy * 6 + ry * s2 * (44 + churn * 18));
+          boat.x - fx * (6 + 14 * uAmt - 4 * dAmt) + rx * s2 * (44 + churn * 18),
+          boat.y - fy * (6 + 14 * uAmt - 4 * dAmt) + ry * s2 * (44 + churn * 18));
         ctx.stroke();
       }
     }
@@ -2841,18 +3057,28 @@ function drawGoalLipFP(ctx, ramp, state, cam) {
     var sp = Math.hypot(boat.vx || 0, boat.vy || 0);
     var a = boat.a || 0;
     var up = screenUpWorld(state), right = screenRightWorld(state);
+    /* 姿勢 att（表示専用）: roll>0=右舷沈下。空中・reduced-motionでは弱める */
+    var att = (state && state.att) || { roll: 0, pitch: 0, sink: 0 };
+    var attF = (state && state.reducedMotion ? 0.35 : 1) * (z > 6 ? 0.35 : 1);
+    var rollS = Math.sin((att.roll || 0) * attF);       // 符号付き傾き量
+    var sinkN = (att.sink || 0) * attF;
+    var pitchS = Math.sin(Math.abs(att.pitch || 0)) * attF;
     // 影(画面右下へ離れ、高度で薄く大きく)
     ctx.save();
-    ctx.translate(boat.x + right.x * (9 + z * 0.34) - up.x * (15 + z * 0.42),
-                  boat.y + right.y * (9 + z * 0.34) - up.y * (15 + z * 0.42));
+    var shadowSep = clamp(1 - 0.05 * sinkN, 0.45, 1.15);
+    ctx.translate(boat.x + (right.x * 9 - up.x * 15) * shadowSep + right.x * z * 0.34 - up.x * z * 0.42,
+                  boat.y + (right.y * 9 - up.y * 15) * shadowSep + right.y * z * 0.34 - up.y * z * 0.42);
     ctx.rotate(a);
-    ctx.fillStyle = 'rgba(2,28,52,' + clamp(0.34 - z * 0.0011, 0.10, 0.34).toFixed(3) + ')';
+    ctx.translate(0, -rollS * 7);   // 影は浮いた側へ寄り、沈んだ側は船体に密着
+    ctx.scale(1, 1 - 0.10 * Math.abs(rollS));
+    ctx.fillStyle = 'rgba(2,28,52,' + clamp(0.34 - z * 0.0011 + 0.012 * Math.max(sinkN, 0), 0.10, 0.42).toFixed(3) + ')';
     hullPath(ctx, 1 + z / 420); ctx.fill();
     ctx.restore();
 
     ctx.save();
     ctx.translate(boat.x + up.x * z * 0.5, boat.y + up.y * z * 0.5); ctx.rotate(a);
-    var zs = 1 + z / 300; ctx.scale(zs, zs);
+    var zs = (1 + z / 300) * (1 - 0.006 * sinkN);
+    ctx.scale(zs * (1 - 0.35 * pitchS), zs * (1 - 0.22 * Math.abs(rollS)));
     // 波による微振動(静止時も生きて見せる。走行時は船首が少し浮く表現を影側で)
     ctx.translate(0, Math.sin(t * 2.3) * clamp(1 - sp / 200, 0, 1) * 0.8);
 
@@ -2864,6 +3090,40 @@ function drawGoalLipFP(ctx, ramp, state, cam) {
     ctx.fillStyle = 'rgba(255,255,255,0.35)'; rrect(ctx, -57, -8, 9, 5, 2.5); ctx.fill();
     ctx.fillStyle = '#0c0f13'; ctx.fillRect(-67, -3, 5, 6);   // シャフト
 
+    /* 傾き: 浮いた側は舷側帯（白→赤→喫水）が見え、沈んだ側は喫水泡が食い込む */
+    if (Math.abs(rollS) > 0.02) {
+      var upSide = rollS > 0 ? -1 : 1, downSide = -upSide, kAbs = Math.abs(rollS);
+      var bandW = 2 + 15 * kAbs;                 // 最大約7px（roll20°）
+      ctx.save();
+      ctx.beginPath();                            // 舷側帯（船体輪郭の外側）
+      ctx.moveTo(58, upSide * 2);
+      ctx.bezierCurveTo(44, upSide * (16 + bandW * 0.4), 24, upSide * (27 + bandW), 0, upSide * (29 + bandW));
+      ctx.lineTo(-38, upSide * (27 + bandW));
+      ctx.quadraticCurveTo(-49, upSide * (25 + bandW * 0.7), -49, upSide * 13);
+      ctx.lineTo(-49, upSide * 20);
+      ctx.quadraticCurveTo(-40, upSide * 26, -36, upSide * 26.5);
+      ctx.lineTo(2, upSide * 28.5);
+      ctx.bezierCurveTo(26, upSide * 26.5, 46, upSide * 16.5, 58, upSide * 2);
+      ctx.closePath();
+      var bg2 = ctx.createLinearGradient(0, upSide * 28, 0, upSide * (30 + bandW));
+      bg2.addColorStop(0, '#e8eff4'); bg2.addColorStop(0.45, '#c62f3b');
+      bg2.addColorStop(0.72, '#8f1420'); bg2.addColorStop(1, 'rgba(10,50,80,0.85)');
+      ctx.fillStyle = bg2; ctx.fill();
+      ctx.restore();
+      if (sp > 40 && z < 6) {                     // 沈んだ側の喫水泡（破線・速度で太く）
+        var stB = stageOf(state);
+        ctx.save(); ctx.lineCap = 'round';
+        ctx.strokeStyle = stB.foam + (0.35 + 0.5 * kAbs * clamp(sp / 280, 0, 1)).toFixed(3) + ')';
+        ctx.lineWidth = 2.5 + 6 * kAbs * clamp(sp / 280, 0, 1);
+        ctx.setLineDash([13, 8]); ctx.lineDashOffset = -t * (70 + sp * 0.4);
+        ctx.beginPath();
+        ctx.moveTo(54, downSide * 6);
+        ctx.bezierCurveTo(40, downSide * 22, 20, downSide * 30, -6, downSide * 31);
+        ctx.lineTo(-42, downSide * 28);
+        ctx.stroke(); ctx.setLineDash([]);
+        ctx.restore();
+      }
+    }
     // 船体(白グラスファイバー。上面の光沢グラデーション)
     var hg = ctx.createLinearGradient(0, -30, 0, 30);
     hg.addColorStop(0, '#ffffff'); hg.addColorStop(0.38, '#f2f6f8');
@@ -2910,6 +3170,8 @@ function drawGoalLipFP(ctx, ramp, state, cam) {
     ctx.beginPath(); ctx.moveTo(47, -3.4); ctx.lineTo(47, 3.4); ctx.stroke();  // クリート
     ctx.fillStyle = '#c62f3b'; ctx.beginPath(); ctx.arc(52, 0, 2.4, 0, TAU); ctx.fill();
 
+    /* デッキ内容は倒れた側へ寄る（高い物ほど大きく＝視差） */
+    ctx.save(); ctx.translate(0, rollS * 10);
     // コックピット(内張りベージュ・床・シート)
     ctx.beginPath();
     ctx.moveTo(17, -20.5); ctx.lineTo(-38, -22);
@@ -2946,7 +3208,7 @@ function drawGoalLipFP(ctx, ramp, state, cam) {
     ctx.strokeStyle = 'rgba(240,252,255,0.9)'; ctx.lineWidth = 1.6; ctx.stroke();
 
     /* ドライバー(右舷席。ライフジャケット+ヘルメット+舵を握る腕) */
-    var dx = -6, dy = 11.5;
+    var dx = -6, dy = 11.5 + rollS * 3 + (state && state.lean ? state.lean * 1.5 : 0);
     ctx.strokeStyle = '#24303e'; ctx.lineWidth = 5.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(dx + 2, dy - 6); ctx.quadraticCurveTo(dx + 9, dy - 8, dx + 12.5, dy - 4.5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(dx + 2, dy + 6); ctx.quadraticCurveTo(dx + 9, dy + 8, dx + 12.5, dy + 4.5); ctx.stroke();
@@ -2979,7 +3241,20 @@ function drawGoalLipFP(ctx, ramp, state, cam) {
     ellipse(ctx, dx - 4.5, dy - 4.2, 3.4, 1.9, -0.6); ctx.fill();
     ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = 2.4;   // ヘルメットの赤ライン
     ctx.beginPath(); ctx.arc(dx - 1, dy, 8.6, Math.PI * 0.72, Math.PI * 1.28); ctx.stroke();
+    ctx.restore();   // デッキ寄り
 
+    /* 船首の被り泡: 沈み込みが深い瞬間だけ船首に泡の三日月 */
+    if ((att.pitch || 0) < -0.04 && sinkN > 5 && z < 6) {
+      var stC = stageOf(state);
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = stC.foam + (0.55 * clamp((sinkN - 5) / 5, 0, 1)).toFixed(3) + ')';
+      ctx.lineWidth = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(38, -17);
+      ctx.quadraticCurveTo(60, 0, 38, 17);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -3564,6 +3839,11 @@ ctx.fillStyle = '#f2f6f8';
     }
 
     drawGoalSplashFP(ctx, W, H, state);
+    ctx.restore();   // 世界層（水平線は小さく傾く）
+    /* 船首層: 倒れた側へ大きく倒れる。水平線との差分がロール感になる */
+    ctx.save();
+    ctx.translate(W / 2, H * 0.86); ctx.rotate(cam.bowRoll || 0);
+    ctx.translate(-W / 2, -H * 0.86);
     drawBowFirstPerson(ctx, W, H, state, cam);
     ctx.restore();
     return { cam: cam, targetScreen: targetScreen };
@@ -4136,10 +4416,14 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
   var sp = cam.sp, power = clamp(sp / 320, 0, 1.2);
   var drift = clamp(cam.lat / 160, -1, 1);
   var portrait = H >= W;
+  var attB = cam.att || state.att || { roll: 0, pitch: 0, sink: 0 };
+  var rmB = state.reducedMotion ? 0.35 : 1;
+  var rollB = Math.sin((attB.roll || 0) * rmB);
   var bowY = (portrait ? H - 150 : H * 0.780)
-           + clamp(cam.pitch * H * 0.55, portrait ? -14 : -11, portrait ? 14 : 11)
+           - clamp(cam.pitch * H * 0.22, portrait ? -14 : -11, portrait ? 14 : 11)
+           + clamp((attB.sink || 0) * (portrait ? 0.40 : 0.45), -2, portrait ? 5 : 7) * rmB
            - clamp(sp / 320, 0, 1) * H * 0.018;
-  var bowX = W / 2 - drift * W * 0.016;
+  var bowX = W / 2 - drift * W * 0.016 - rollB * W * 0.018;
   var tipY = bowY - (portrait ? 32 : H * 0.048);
   var halfBase = portrait ? Math.min(W * 0.36, 140) : W * 0.30;
   var side, i;
@@ -4156,15 +4440,16 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
   /* --- しぶき: シート（扇の面）＋水滴（速度方向に伸びる） --- */
   if (sp > 36 && (state.boat.z || 0) < 8) {
     for (side = -1; side <= 1; side += 2) {
-      var sidePower = power * (1 + (side === (drift > 0 ? -1 : 1) ? Math.abs(drift) * 0.9 : 0));
+      var sidePower = power * (1 + (side === (drift > 0 ? -1 : 1) ? Math.abs(drift) * 0.9 : 0))
+                    * (1 + 0.85 * clamp(side * rollB, 0, 1) - 0.30 * clamp(-side * rollB, 0, 1));
       var rootX = bowX + side * W * 0.055, rootY = tipY + H * 0.075;
       /* シート（根元から外下へ開く半透明の面） */
       ctx.fillStyle = st.foam + (0.22 * clamp(sidePower, 0, 1)).toFixed(3) + ')';
       ctx.beginPath();
       ctx.moveTo(rootX, rootY);
       ctx.quadraticCurveTo(bowX + side * W * 0.20, bowY + H * 0.06,
-                           bowX + side * W * (0.34 + sidePower * 0.08), H + 4);
-      ctx.lineTo(bowX + side * W * 0.10, H + 4);
+                           bowX + side * W * (0.34 + sidePower * 0.08), H + 30);
+      ctx.lineTo(bowX + side * W * 0.10, H + 30);
       ctx.quadraticCurveTo(bowX + side * W * 0.07, bowY + H * 0.10, rootX, rootY);
       ctx.closePath(); ctx.fill();
       /* 船首波の白帯 */
@@ -4173,7 +4458,7 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
       ctx.beginPath();
       ctx.moveTo(rootX, rootY);
       ctx.quadraticCurveTo(bowX + side * W * 0.20, bowY + H * 0.10,
-                           bowX + side * W * (0.36 + sidePower * 0.10), H + 4);
+                           bowX + side * W * (0.36 + sidePower * 0.10), H + 30);
       ctx.stroke();
       /* 水滴（最大46/舷。楕円を軌跡方向へ向ける） */
       var cnt = state.reducedMotion ? 22 : 46;
@@ -4182,7 +4467,7 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
         var v = hash(i, side * 29 + Math.floor(t * 7));
         var px = bowX + side * (W * 0.07 + u * W * 0.30 * (0.5 + sidePower * 0.6));
         var py = bowY + H * 0.07 + v * H * 0.16 - u * H * 0.06 * sidePower;
-        if (py > H + 6) continue;
+        if (py > H + 30) continue;
         var len = 5 + u * 22 + sidePower * 8;
         ctx.fillStyle = st.foam
           + ((0.20 + 0.62 * (1 - u)) * clamp(sidePower, 0, 1)).toFixed(3) + ')';
@@ -4201,8 +4486,8 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
     ctx.moveTo(bowX, tipY + 2);
     ctx.bezierCurveTo(bowX + sd2 * W * 0.088, bowY + H * 0.018,
                       bowX + sd2 * halfBase * 0.86, H - H * 0.05,
-                      bowX + sd2 * halfBase, H + 4);
-    ctx.lineTo(bowX + sd2 * halfBase * (1 + grow), H + 4);
+                      bowX + sd2 * halfBase, H + 30);
+    ctx.lineTo(bowX + sd2 * halfBase * (1 + grow), H + 30);
     ctx.bezierCurveTo(bowX + sd2 * halfBase * (0.92 + grow), H - H * 0.028,
                       bowX + sd2 * W * 0.11, bowY + H * 0.055,
                       bowX + sd2 * W * 0.018, tipY + H * 0.035);
@@ -4212,27 +4497,29 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
     var hgSide = ctx.createLinearGradient(bowX, tipY, bowX + side * halfBase, H);
     hgSide.addColorStop(0, '#f4f8fa'); hgSide.addColorStop(0.55, '#c9d6df');
     hgSide.addColorStop(1, '#7e95a8');
-    hullSidePath(side, 0.10); ctx.fillStyle = hgSide; ctx.fill();
+    var growS = 0.10 - 0.055 * clamp(side * rollB, 0, 1) + 0.05 * clamp(-side * rollB, 0, 1);
+    hullSidePath(side, growS); ctx.fillStyle = hgSide; ctx.fill();
     /* 赤ストライプ（舷側の帯） */
-    ctx.save(); hullSidePath(side, 0.10); ctx.clip();
+    ctx.save(); hullSidePath(side, growS); ctx.clip();
     ctx.strokeStyle = '#c62f3b'; ctx.lineWidth = Math.max(5, H * 0.020);
     ctx.beginPath();
     ctx.moveTo(bowX + side * W * 0.012, tipY + H * 0.030);
     ctx.bezierCurveTo(bowX + side * W * 0.10, bowY + H * 0.045,
                       bowX + side * halfBase * 0.92, H - H * 0.035,
-                      bowX + side * halfBase * 1.06, H + 4);
+                      bowX + side * halfBase * 1.06, H + 30);
     ctx.stroke();
     ctx.restore();
     /* 喫水の泡（船体と水の境） */
     if (sp > 30) {
-      ctx.strokeStyle = st.foam + (0.5 * clamp(power, 0, 1)).toFixed(3) + ')';
-      ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.strokeStyle = st.foam + (0.5 * clamp(power, 0, 1)
+        * (1 + 0.7 * clamp(side * rollB, 0, 1))).toFixed(3) + ')';
+      ctx.lineWidth = 2.6 * (1 + 0.9 * clamp(side * rollB, 0, 1)); ctx.lineCap = 'round';
       ctx.setLineDash([16, 11]); ctx.lineDashOffset = -t * (70 + sp * 0.4);
       ctx.beginPath();
       ctx.moveTo(bowX + side * W * 0.03, tipY + H * 0.05);
       ctx.bezierCurveTo(bowX + side * W * 0.13, bowY + H * 0.07,
                         bowX + side * halfBase * 1.02, H - H * 0.02,
-                        bowX + side * halfBase * 1.12, H + 4);
+                        bowX + side * halfBase * 1.12, H + 30);
       ctx.stroke(); ctx.setLineDash([]);
     }
   }
@@ -4242,8 +4529,8 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
     ctx.beginPath();
     ctx.moveTo(bowX, tipY + inset);
     ctx.bezierCurveTo(bowX - W * 0.085, bowY + H * 0.015,
-                      bowX - halfBase * 0.82, H - H * 0.055, bowX - halfBase, H + 6);
-    ctx.lineTo(bowX + halfBase, H + 6);
+                      bowX - halfBase * 0.82, H - H * 0.055, bowX - halfBase, H + 30);
+    ctx.lineTo(bowX + halfBase, H + 30);
     ctx.bezierCurveTo(bowX + halfBase * 0.82, H - H * 0.055,
                       bowX + W * 0.085, bowY + H * 0.015, bowX, tipY + inset);
     ctx.closePath();
@@ -4255,6 +4542,7 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
   deckPath(0); ctx.fillStyle = dg; ctx.fill();
 
   ctx.save(); deckPath(0); ctx.clip();
+  ctx.translate(rollB * W * 0.012, 0);   // デッキ内容が倒れた側へ寄る
   for (side = -1; side <= 1; side += 2) {                 // 両舷の落ち影
     var shg = ctx.createLinearGradient(bowX + side * halfBase * 0.42, 0,
                                        bowX + side * halfBase, 0);
@@ -4307,7 +4595,7 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
     ctx.moveTo(bowX, tipY + 1);
     ctx.bezierCurveTo(bowX + side * W * 0.088, bowY + H * 0.018,
                       bowX + side * halfBase * 0.84, H - H * 0.05,
-                      bowX + side * halfBase, H + 4);
+                      bowX + side * halfBase, H + 30);
     ctx.strokeStyle = '#5d7182'; ctx.lineWidth = Math.max(6, H * 0.020);
     ctx.lineCap = 'round'; ctx.stroke();
     ctx.beginPath();
@@ -4338,32 +4626,32 @@ function drawBowFirstPerson(ctx, W, H, state, cam) {
   wg.addColorStop(1, 'rgba(88,158,200,0.42)');
   ctx.fillStyle = wg;
   ctx.beginPath();
-  ctx.moveTo(bowX - halfBase * 1.06, H + 4);
-  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 4);
+  ctx.moveTo(bowX - halfBase * 1.06, H + 30);
+  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 30);
   ctx.closePath(); ctx.fill();
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(bowX - halfBase * 1.06, H + 4);
-  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 4);
+  ctx.moveTo(bowX - halfBase * 1.06, H + 30);
+  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 30);
   ctx.closePath(); ctx.clip();
   ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = W * 0.018;
   for (i = 0; i < 2; i++) {
     ctx.beginPath();
-    ctx.moveTo(bowX - halfBase * (0.55 - i * 0.5), H + 4);
+    ctx.moveTo(bowX - halfBase * (0.55 - i * 0.5), H + 30);
     ctx.lineTo(bowX - halfBase * (0.15 - i * 0.5), H - H * 0.13);
     ctx.stroke();
   }
   ctx.restore();
   ctx.strokeStyle = 'rgba(240,252,255,0.85)'; ctx.lineWidth = 2.4;
   ctx.beginPath();
-  ctx.moveTo(bowX - halfBase * 1.06, H + 4);
-  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 4);
+  ctx.moveTo(bowX - halfBase * 1.06, H + 30);
+  ctx.quadraticCurveTo(bowX, H - H * 0.12, bowX + halfBase * 1.06, H + 30);
   ctx.stroke();
   for (side = -1; side <= 1; side += 2) {                 // フレーム支柱
     ctx.strokeStyle = '#2c3844'; ctx.lineWidth = Math.max(3, W * 0.005);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(bowX + side * halfBase * 1.04, H + 4);
+    ctx.moveTo(bowX + side * halfBase * 1.04, H + 30);
     ctx.quadraticCurveTo(bowX + side * halfBase * 0.99, H - H * 0.040,
                          bowX + side * halfBase * 0.86, H - H * 0.068);
     ctx.stroke();
@@ -4470,14 +4758,24 @@ function makeCam(W,H,state){
  var k=Math.max(0,(focal*u/(W/2)-1)/(u*u));
  var lean=state.lean!=null?state.lean:clamp((state.roll||0)/0.28,-1,1);
  var air=(boat.z||0)>1;
- var rollT=clamp(lean*0.105-lat*0.00018,-(portrait?0.087:0.113),portrait?0.087:0.113);
- if(air)rollT*=0.35; if(state.reducedMotion)rollT*=0.35;
- var trim=state.trim!=null?state.trim:clamp((state.pitch||0)/0.05,-1,1);
- var pitchT=clamp(trim*0.038+clamp((boat.vz||0)/1400,-0.055,0.070),-0.075,0.085);
+ /* 姿勢 att 駆動: 水平線は船体より少なく傾ける（酔い対策＋相対ロールで傾きが見える） */
+ var att=state.att||null, rmF=state.reducedMotion?0.35:1;
+ var rollT,pitchT,bowRoll=0,sinkEye=0;
+ if(att){
+  rollT=clamp(att.roll*(portrait?0.18:0.22),-(portrait?0.105:0.135),portrait?0.105:0.135)*rmF;
+  pitchT=clamp(att.pitch*0.55+clamp((boat.vz||0)/1400,-0.055,0.070),-0.075,0.085);
+  bowRoll=clamp(att.roll*0.38,-0.145,0.145)*rmF;
+  sinkEye=clamp(att.sink*0.42,-1,4.2)*rmF;
+ }else{
+  rollT=clamp(lean*0.105-lat*0.00018,-(portrait?0.087:0.113),portrait?0.087:0.113);
+  if(air)rollT*=0.35; rollT*=rmF;
+  var trim=state.trim!=null?state.trim:clamp((state.pitch||0)/0.05,-1,1);
+  pitchT=clamp(trim*0.038+clamp((boat.vz||0)/1400,-0.055,0.070),-0.075,0.085);
+ }
  if(state.reducedMotion)pitchT*=0.35;
  var dt=clamp(state.dt||1/60,0.001,0.05);
  if(!fpCamState.init||state.camReset){fpCamState.roll=rollT;fpCamState.pitch=pitchT;fpCamState.dip=0;fpCamState.init=true;}
- if(fpCamState.air&&!air)fpCamState.dip=-0.030;
+ if(fpCamState.air&&!air&&!att)fpCamState.dip=-0.030;
  fpCamState.air=air; fpCamState.dip*=Math.exp(-dt/0.18);
  function smooth(cur,target,tau,maxRate){var n=cur+(target-cur)*(1-Math.exp(-dt/tau));
    return cur+clamp(n-cur,-maxRate*dt,maxRate*dt);}
@@ -4488,9 +4786,9 @@ function makeCam(W,H,state){
  var thr=state.throttle!=null?state.throttle:clamp(sp/320,0,1);
  return {x:boat.x||0,y:boat.y||0,a:a,fx:fx,fy:fy,rx:rx,ry:ry,W:W,H:H,
   focal:focal,k:k,hfov:cover*Math.PI/180,portrait:portrait,
-  roll:fpCamState.roll,pitch:pitch,sp:sp,lat:lat,
+  roll:fpCamState.roll,pitch:pitch,sp:sp,lat:lat,bowRoll:bowRoll,att:att,
   horizon:clamp(H*(portrait?0.40:0.44)+pitch*focal,H*(portrait?0.34:0.36),H*(portrait?0.47:0.52)),
-  eye:44+(boat.z||0)*0.72+heave-clamp(thr,0,1)*1.5,sunD:null,sunX:null};
+  eye:44+(boat.z||0)*0.72+heave-clamp(thr,0,1)*1.5-sinkEye,sunD:null,sunX:null};
 }
 function proj(cam,c){var u=c.r/c.f;
  return {x:cam.W/2+cam.focal*u/(1+(cam.k||0)*u*u),
@@ -5445,13 +5743,15 @@ function step(dt){
  if(playing&&!started&&input.throttle!==0)started=true;
  if(started&&!finished)elapsed+=dt;
  const fx=Math.cos(boat.a),fy=Math.sin(boat.a);
+ phys.holdSpeed=finished;
  if(!air){BGPhysics.stepBoat(boat,input,phys,dt);
   boat.x=clamp(boat.x,50,WORLD.w-50);boat.y=clamp(boat.y,50,WORLD.h-50);
  }else{boat.vz-=900*dt;boat.z+=boat.vz*dt;boat.x+=boat.vx*dt;boat.y+=boat.vy*dt;
   if(boat.z<=0){boat.z=0;air=false;if(window.BoatMusic)BoatMusic.jumpLand();
    const rx=-Math.sin(boat.a),ry=Math.cos(boat.a);
    for(let i=0;i<44;i++){const side=i%2?1:-1;splash.push({x:boat.x+rx*side*30,y:boat.y+ry*side*30,vx:boat.vx*.25+rx*side*(120+Math.random()*220),vy:boat.vy*.25+ry*side*(120+Math.random()*220),l:.75})}
-   onLanded()}}
+   onLanded()}
+  BGPhysics.stepAttitude(boat,input,phys,dt,{air:air,landed:!air,hold:true})}
  const sp=hyp(boat.vx,boat.vy);
  if(phys.monkeys>prevMonkeys){prevMonkeys=phys.monkeys;if(window.BoatMusic)BoatMusic.monkeySuccess(phys.dir||1)}
  if(sp>40&&!air)wake.push({x:boat.x-fx*34,y:boat.y-fy*34,l:1.4,s:8+sp*.03});
@@ -5479,6 +5779,8 @@ function step(dt){
   steer:input.lean,running:playing&&started&&!finished,airborne:air});
  if(!finished)BoatUI.setTime(elapsed+penalty);
  BoatUI.setLever(cs.lever);
+ if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,
+  monkey:phys.phase==='sliding',spin:phys.lockT>0,reverse:phys.att.reverse});
  BoatUI.setSwipe(cs.leanPtr!==null?{x:cs.originX,y:cs.originY,active:true}:{active:false});
 }
 function draw(){
@@ -5489,16 +5791,16 @@ function draw(){
   reducedMotion:!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),
   target:targetC&&!finished?{x:targetC.x,y:targetC.y,r:targetC.r||120}:null,
   world:WORLD,
-  dt:lastFrameDt||1/60,camReset:!!window.__fpCamReset,roll:cs.lean*0.28,pitch:phys.trim*0.05,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
+  dt:lastFrameDt||1/60,camReset:!!window.__fpCamReset,att:phys.att,roll:phys.att.roll,pitch:phys.att.pitch,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
  /* 結果表示中も同じ縦カメラを渡し続け、HUD→結果で船の大きさ/位置が跳ばない */
  if(isPortraitTop()&&(playing||finished)&&window.BoatPortraitUI){state.camera=BoatPortraitUI.portraitCamera(boat,finished?{x:boat.x+1000,y:boat.y}:targetC,W,H,prevPortraitCam,lastFrameDt||1/60);prevPortraitCam=state.camera}
  /* 一人称は結果表示中も同じ視点を続け、ゴール直後に真上へ跳ばない */
- let fpOut=null;if(settings.view==='firstperson'&&(playing||finished))fpOut=BoatGraphics.drawFirstPerson(ctx,W,H,state),window.__fpCamReset=false;
+ let fpOut=null;if(settings.view==='firstperson'&&(playing||finished||window.__shotHud))fpOut=BoatGraphics.drawFirstPerson(ctx,W,H,state),window.__fpCamReset=false;
  else lastCam=BoatGraphics.drawTopDown(ctx,W,H,state)||lastCam;
  if(isPortraitTop()&&playing&&window.BoatPortraitUI&&lastCam){const g=portraitGeom();
   const bs=worldScreenPos(boat.x,boat.y);
   const ts=targetC&&!finished?worldScreenPos(targetC.x,targetC.y):null;
-  BoatPortraitUI.setLean(cs.lean);BoatPortraitUI.setOrigin({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null,source:leanSource});
+  BoatPortraitUI.setLean(cs.lean);if(BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36);BoatPortraitUI.setOrigin({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null,source:leanSource});
   BoatPortraitUI.setMinimap(boat,finished?null:targetC,bs,ts);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);
   BoatPortraitUI.setHint(!(hintUsed.handle&&hintUsed.lever));}
  if(settings.view==='firstperson'&&playing){ // minimap (small)
@@ -5529,6 +5831,14 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);setting
  BoatUI.setSettings(settings);reset();
  if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'))}
  else{playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud');
+  phys.att.kmhDisp=Math.hypot(boat.vx,boat.vy)*0.36;phys.att.kmhInt=Math.round(phys.att.kmhDisp);
+  if(q.get('roll'))phys.att.roll=+q.get('roll')*Math.PI/180;
+  if(q.get('sink'))phys.att.sink=+q.get('sink');
+  if(q.get('pitch'))phys.att.pitch=+q.get('pitch')*Math.PI/180;
+  if(q.get('monkey'))phys.phase='sliding';
+  if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,monkey:phys.phase==='sliding',spin:false,reverse:false});
+  if(q.get('freeze')){playing=false;window.__shotHud=true;
+   if(window.BoatPortraitUI&&BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36)}
   if(q.get('goal')){boat.x=RAMP.x+35;boat.y=RAMP.y;boat.vx=300;boat.vy=0;boat.a=0;boat.z=95;cp=17;air=true;jumped=true;started=true;elapsed=24.1;goalFx={t:.45,x:RAMP.x+18,y:RAMP.y,a:0,sp:300};finished=true;BoatUI.setGoal(24.1)}}}
 requestAnimationFrame(frame);
 // play counter (standard equipment)
