@@ -10,7 +10,11 @@
 <meta name="theme-color" content="#063a5e">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#063a5e;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body{position:fixed;inset:0;width:100%}
+/* 操作中画面ロック: ハンドル/スロットルに指がある間だけ付く。スクロール・ズーム・ラバーバンドを止める */
+body.ctrl-lock{overflow:hidden;overscroll-behavior:none;touch-action:none}
+body.ctrl-lock,body.ctrl-lock *{touch-action:none!important}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #bg-ui{pointer-events:none}
 #bg-ui .bg-seg button[aria-checked="true"]{background:var(--gold);border-color:var(--gold);color:#17324a}
@@ -74,7 +78,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 @media (prefers-reduced-motion:reduce){.bg-card.is-shake,.bg-card.is-new-unlock{animation:none}}
 </style>
 <style>
-#bg-ui,#bg-ui *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#bg-ui,#bg-ui *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none}
 #bg-ui{
   --sal:max(16px,env(safe-area-inset-left)); --sar:max(16px,env(safe-area-inset-right));
   --sat:max(10px,env(safe-area-inset-top));   --sab:max(10px,env(safe-area-inset-bottom));
@@ -82,7 +86,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   --gold:#ffd23e; --green:#37d67a; --red:#e8382f; --brass:#c9a24b;
   position:fixed;inset:0;z-index:20;overflow:hidden;color:var(--ink);
   font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
-  user-select:none;-webkit-user-select:none;touch-action:manipulation;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;
 }
 #bg-ui button{font:inherit;color:inherit;cursor:pointer}
 #bg-ui button:focus-visible,#bg-ui a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
@@ -209,11 +213,11 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
    パネル上端＝スロットル筐体上端に揃え、高さ120に圧縮。slider中心は上端+60。
    ハンドルはslider中心に重ねる表示専用（opacity .38）で、レバーが上。 */
 .bg-steer-panel{position:absolute;z-index:6;pointer-events:none;
-  --steer-panel-w:calc(clamp(64px,11dvw,110px)*2 + 44px);
+  --steer-panel-w:calc(clamp(64px,calc(11*var(--vw1,1dvw)),110px)*2 + 44px);
   --steer-travel:calc((var(--steer-panel-w) - 44px)/2);
   --bg-steer-v:0;--bg-steer-abs:0;--bg-steer-c:#7fd4ff;
   --steer-panel-h:120px;width:var(--steer-panel-w);height:var(--steer-panel-h);
-  bottom:calc(max(12dvh,var(--sab)) + min(190px,46dvh) - 120px);border-radius:22px;
+  bottom:calc(max(calc(12*var(--vh1,1dvh)),var(--sab)) + min(190px,calc(46*var(--vh1,1dvh))) - 120px);border-radius:22px;
   background:linear-gradient(180deg,rgba(8,44,74,.90),rgba(5,30,54,.94));
   border:2px solid rgba(201,162,75,.65);box-shadow:0 10px 24px rgba(0,0,0,.35);
   display:none;padding:0}
@@ -261,7 +265,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-steer-rotor{transform-origin:50% 50%;transform:rotate(calc(var(--bg-steer-v)*100deg))}
 
 /* スロットルレバー（左右切替） */
-.bg-lever{position:absolute;bottom:max(12dvh,var(--sab));width:64px;height:min(190px,46dvh);border-radius:20px;
+.bg-lever{position:absolute;bottom:max(calc(12*var(--vh1,1dvh)),var(--sab));width:64px;height:min(190px,calc(46*var(--vh1,1dvh)));border-radius:20px;
   background:rgba(8,34,58,.72);border:2px solid rgba(255,255,255,.4);pointer-events:none;
   box-shadow:0 10px 24px rgba(0,0,0,.35)}
 #bg-ui[data-lever="right"] .bg-lever{right:var(--sar)}
@@ -271,7 +275,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-lever-knob{position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px 0 0 -21px;border-radius:50%;
   background:radial-gradient(circle at 35% 30%,#ff8a7a,var(--red) 62%,#a81c14);
   border:3px solid #fff;box-shadow:0 5px 14px rgba(0,0,0,.45);
-  transform:translateY(calc(var(--bg-lever-v,0) * (34px - min(95px,23dvh))))}
+  transform:translateY(calc(var(--bg-lever-v,0) * (34px - min(95px,calc(23*var(--vh1,1dvh))))))}
 .bg-lever .bg-lv-up,.bg-lever .bg-lv-down,.bg-lever .bg-lv-n{position:absolute;left:0;right:0;text-align:center;
   font-size:14px;font-weight:900;text-shadow:0 1px 5px rgba(0,0,0,.7)}
 .bg-lever .bg-lv-up{top:5px;color:#7dffb0}
@@ -314,12 +318,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 @media (orientation:portrait){
   /* 真上・縦: デッキ中央スロット（ハンドルとレバーの間） */
   #bg-ui[data-screen="hud"] .bg-speed{
-    width:min(88px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
-    height:auto;aspect-ratio:1;top:calc(100dvh - var(--bgp-deck-h) + 18px);right:auto;
-    left:calc((var(--sal) + var(--bgp-steer-w) + 100dvw - var(--sar) - 76px) / 2);
+    width:min(88px,calc(calc(100*var(--vw1,1dvw)) - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
+    height:auto;aspect-ratio:1;top:calc(calc(100*var(--vh1,1dvh)) - var(--bgp-deck-h) + 18px);right:auto;
+    left:calc((var(--sal) + var(--bgp-steer-w) + calc(100*var(--vw1,1dvw)) - var(--sar) - 76px) / 2);
     transform:translateX(-50%)}
   #bg-ui[data-screen="hud"][data-lever="left"] .bg-speed{
-    left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-steer-w)) / 2)}
+    left:calc((var(--sal) + 76px + calc(100*var(--vw1,1dvw)) - var(--sar) - var(--bgp-steer-w)) / 2)}
   #bg-ui[data-screen="hud"] .bg-speed-num{font-size:36px}
 }
 @media (orientation:portrait){
@@ -333,8 +337,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 }
 @media (orientation:portrait) and (max-height:700px){
   #bg-ui[data-screen="hud"] .bg-speed{
-    width:min(76px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
-    height:auto;aspect-ratio:1;top:calc(100dvh - var(--bgp-deck-h) + 10px)}
+    width:min(76px,calc(calc(100*var(--vw1,1dvw)) - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
+    height:auto;aspect-ratio:1;top:calc(calc(100*var(--vh1,1dvh)) - var(--bgp-deck-h) + 10px)}
   #bg-ui[data-screen="hud"] .bg-speed-num{font-size:28px}
 }
 
@@ -603,9 +607,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
   #bg-ui[data-screen="hud"]{
     --sal:max(20px,env(safe-area-inset-left)); --sar:max(20px,env(safe-area-inset-right));
     --sat:max(12px,env(safe-area-inset-top));  --sab:max(10px,env(safe-area-inset-bottom));
-    --bgp-deck-h:clamp(248px,34.2dvh,288px);
-    --bgp-steer-w:min(172px,calc(100dvw - var(--sal) - var(--sar) - 132px));
-    --bgp-lever-h:clamp(168px,23.3dvh,196px);
+    --bgp-deck-h:clamp(248px,calc(34.2*var(--vh1,1dvh)),288px);
+    --bgp-steer-w:min(172px,calc(calc(100*var(--vw1,1dvw)) - var(--sal) - var(--sar) - 132px));
+    --bgp-lever-h:clamp(168px,calc(23.3*var(--vh1,1dvh)),196px);
     --bgp-lever-w:76px;
     
   }
@@ -661,13 +665,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 
   /* デッキ中央：船の傾き（姿勢の見える化。文字なし） */
   .bgp-lean-boat{position:absolute;bottom:calc(var(--sab) + 96px);
-    width:min(76px,calc(100dvw - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
+    width:min(76px,calc(calc(100*var(--vw1,1dvw)) - var(--sal) - var(--sar) - var(--bgp-steer-w) - 80px));
     transform:translateX(-50%) rotate(calc(var(--bgp-att,0) * 16deg));
     transform-origin:50% 85%;opacity:.92}
   #bg-ui[data-lever="right"] .bgp-lean-boat{
-    left:calc((var(--sal) + var(--bgp-steer-w) + 100dvw - var(--sar) - 76px) / 2)}
+    left:calc((var(--sal) + var(--bgp-steer-w) + calc(100*var(--vw1,1dvw)) - var(--sar) - 76px) / 2)}
   #bg-ui[data-lever="left"] .bgp-lean-boat{
-    left:calc((var(--sal) + 76px + 100dvw - var(--sar) - var(--bgp-steer-w)) / 2)}
+    left:calc((var(--sal) + 76px + calc(100*var(--vw1,1dvw)) - var(--sar) - var(--bgp-steer-w)) / 2)}
   .bgp-lean-boat svg{display:block;width:100%}
 
   /* レバー（既存要素を縦寸法へ。左右は既存 data-lever ルールのまま） */
@@ -5200,7 +5204,11 @@ function monkeySuccess(dir) {
 "use strict";
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
+var ctrlLockPtrs=new Set(),frozenGeom=null,pendingResize=false;
+function viewW(){return frozenGeom?frozenGeom.w:innerWidth}
+function viewH(){return frozenGeom?frozenGeom.h:innerHeight}
+function resize(){if(ctrlLockPtrs.size&&frozenGeom&&(innerHeight>=innerWidth)===(frozenGeom.h>=frozenGeom.w)){pendingResize=true;return} /* ロック中はURLバー伸縮で寸法を変えない（回転は除く） */
+ DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0)}
 addEventListener('resize',resize);resize();
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot;
 const COURSE=BGPhysics.COURSE,WORLD=COURSE.WORLD,CPS=COURSE.CPS,RAMP=COURSE.RAMP;
@@ -5258,7 +5266,7 @@ function reset(){runId++;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goa
  phys=BGPhysics.createPhysState();prevMonkeys=0;
  cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
- Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));
+ Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));clearScreenLock();
  prevPortraitCam=null;if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
 function progressOf(){if(finished)return 3;if(cp<11)return 0;if(cp<16)return 1;return 2}
 function startGame(s){settings={stage:s.stage,view:normalizeView(s.view),leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever,mode:s.mode==='cruise'?'cruise':'gymkhana',ghost:s.ghost!==false};
@@ -5276,38 +5284,56 @@ document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings()
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
 try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
 document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=normalizeView(s.view);settings.stage=s.stage;settings.mode=s.mode==='cruise'?'cruise':'gymkhana';settings.ghost=s.ghost!==false;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
-function isPortraitHud(){return innerHeight>=innerWidth}
+function isPortraitHud(){return viewH()>=viewW()}
 let safeProbe=null,safeCache=null,safeCacheKey='';
-function safePx(){const key=innerWidth+'x'+innerHeight;
+function safePx(){const key=viewW()+'x'+viewH();
  if(safeCache&&safeCacheKey===key)return safeCache;
  const ui=document.getElementById('bg-ui');
  if(!safeProbe){safeProbe=document.createElement('div');safeProbe.style.cssText='position:absolute;left:-9999px;top:0;height:1px;visibility:hidden;pointer-events:none';ui.appendChild(safeProbe)}
  const v=n=>{safeProbe.style.width='var('+n+')';return safeProbe.getBoundingClientRect().width||0};
  safeCache={l:v('--sal'),r:v('--sar'),t:v('--sat'),b:v('--sab')};safeCacheKey=key;return safeCache}
-function portraitGeom(){return window.BoatPortraitUI?BoatPortraitUI.portraitGeometry(innerWidth,innerHeight,safePx(),settings.leverSide):null}
+function portraitGeom(){return window.BoatPortraitUI?BoatPortraitUI.portraitGeometry(viewW(),viewH(),safePx(),settings.leverSide):null}
 function worldScreenPos(x,y){return lastCam&&lastCam.project?lastCam.project(x,y):lastCam?{x:(x-lastCam.camX)*lastCam.scale,y:(y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2}}
-function controlRectsNow(){return BGPhysics.controlRects(innerWidth,innerHeight,settings.leverSide,safePx(),isPortraitHud())}
+function controlRectsNow(){return BGPhysics.controlRects(viewW(),viewH(),settings.leverSide,safePx(),isPortraitHud())}
 function disarmMonkey(){phys.holdT=0;phys.holdGrace=0;if(phys.phase==='armed'){phys.phase='idle';phys.armT=0}}
+/* 画面ロック: ハンドル/スロットルに指を置いたら画面スクロール・ズーム・
+   ラバーバンドを完全停止し、全ての指が離れたら解除（参照カウント式）。
+   片方だけ離しても、もう片方が残っていればロック継続。 */
+function refreshScreenLock(){const on=ctrlLockPtrs.size>0;
+ document.body.classList.toggle('ctrl-lock',on);
+ if(on&&!frozenGeom){frozenGeom={w:innerWidth,h:innerHeight};
+  document.documentElement.style.setProperty('--vw1',(frozenGeom.w/100)+'px');
+  document.documentElement.style.setProperty('--vh1',(frozenGeom.h/100)+'px')}
+ if(!on&&frozenGeom){frozenGeom=null;
+  document.documentElement.style.removeProperty('--vw1');
+  document.documentElement.style.removeProperty('--vh1');
+  if(pendingResize||W!==innerWidth||H!==innerHeight){pendingResize=false;resize()}}}
+function lockScreenFor(id){ctrlLockPtrs.add(id);refreshScreenLock()}
+function unlockScreenFor(id){if(ctrlLockPtrs.delete(id))refreshScreenLock()}
+function clearScreenLock(){if(ctrlLockPtrs.size){ctrlLockPtrs.clear();refreshScreenLock()}}
 cv.addEventListener('pointerdown',e=>{if(e.button>0)return;e.preventDefault();if(lostTimers.has(e.pointerId)){clearTimeout(lostTimers.get(e.pointerId));lostTimers.delete(e.pointerId)}try{cv.setPointerCapture(e.pointerId)}catch(_){}
  if(window.BoatMusic)BoatMusic.init();
  if(!playing)return;
  const rects=controlRectsNow();
- const kind=BGPhysics.classifyControlPointer(e.clientX,e.clientY,rects,innerWidth,innerHeight);
+ const kind=BGPhysics.classifyControlPointer(e.clientX,e.clientY,rects,viewW(),viewH());
+ if(kind==='steer'||kind==='throttle')lockScreenFor(e.pointerId); /* 掴み成否によらず指がある間ロック */
  if(kind==='steer'){if(BGPhysics.steerPointerDown(cs,e.pointerId,e.clientX,e.clientY,rects.steer))hintUsed.steer=true}
  else if(kind==='throttle'){if(BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY,rects.throttle.h))hintUsed.lever=true}
- /* dead: コース/ハンドル表示/デッキ空き。滑り込みでは掴まない */});
+ /* dead: コース/ハンドル表示/デッキ空き。滑り込みでは掴まない */},{passive:false});
 cv.addEventListener('pointermove',e=>{
+ if(ctrlLockPtrs.has(e.pointerId)||playing)e.preventDefault();
  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
  for(const ev of (evs.length?evs:[e])){
   if(ev.pointerId===cs.leanPtr||ev.pointerId===cs.steerStandbyPtr)BGPhysics.steerPointerMove(cs,ev.pointerId,ev.clientX,ev.clientY);
-  else if(ev.pointerId===cs.leverPtr||ev.pointerId===cs.leverStandbyPtr)BGPhysics.leverPointerMove(cs,ev.pointerId,ev.clientY)}});
+  else if(ev.pointerId===cs.leverPtr||ev.pointerId===cs.leverStandbyPtr)BGPhysics.leverPointerMove(cs,ev.pointerId,ev.clientY)}},{passive:false});
 const lostTimers=new Map();
 const ptrEnd=(e,abnormal)=>{
+ unlockScreenFor(e.pointerId);
  if(lostTimers.has(e.pointerId)){clearTimeout(lostTimers.get(e.pointerId));lostTimers.delete(e.pointerId)}
  BGPhysics.steerPointerUp(cs,e.pointerId,abnormal);
  const r=BGPhysics.leverPointerUp(cs,e.pointerId);
  if(abnormal&&r==='released')disarmMonkey(); /* OS都合の切断を「放る」と誤認しない */};
-cv.addEventListener('pointerup',e=>ptrEnd(e,false));
+cv.addEventListener('pointerup',e=>{e.preventDefault();ptrEnd(e,false)},{passive:false});
 cv.addEventListener('pointercancel',e=>ptrEnd(e,true));
 /* lostpointercaptureは通常up/cancel後。先に来る環境でも即切断せず、
    250ms以内にup/cancelが来なければ異常終了として扱う（張り付き防止）。 */
@@ -5322,22 +5348,30 @@ addEventListener('resize',()=>{
  const flipped=p!==lastPortraitOrient;
  lastPortraitOrient=p;
  if(flipped)prevPortraitCam=null;
- BGPhysics.cancelAllPointers(cs);disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear();
+ BGPhysics.cancelAllPointers(cs);clearScreenLock();disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear();
  if(flipped){const veil=document.querySelector('[data-bg-orient-veil]');
   if(veil){veil.classList.add('is-on');requestAnimationFrame(()=>requestAnimationFrame(()=>veil.classList.remove('is-on')))}}
 });
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(window.BoatMusic)BoatMusic.init()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
-addEventListener('blur',()=>{for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()}});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);clearScreenLock();disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()});
+addEventListener('pagehide',()=>{for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);clearScreenLock();disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const k in keys)keys[k]=0;BGPhysics.cancelAllPointers(cs);clearScreenLock();disarmMonkey();lostTimers.forEach(t=>clearTimeout(t));lostTimers.clear()}});
 addEventListener('contextmenu',e=>e.preventDefault());
-function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;playing=false;const g=goalSnapshot;
+/* iOS Safari対策: touch-actionだけでは止まらない既定動作を止める。
+   プレイ中/ロック中のtouchmove既定動作（スクロール・ラバーバンド・URLバー伸縮）、
+   ピンチのgestureイベント、ダブルタップズーム、ctrl+ホイールズーム。 */
+document.addEventListener('touchmove',e=>{if(playing||ctrlLockPtrs.size)e.preventDefault()},{passive:false});
+for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
+addEventListener('wheel',e=>{if(playing||ctrlLockPtrs.size||e.ctrlKey)e.preventDefault()},{passive:false});
+function showResult(id){if(id!==runId||!finished||!goalSnapshot)return;playing=false;clearScreenLock();const g=goalSnapshot;
  BoatUI.setResult({time:g.total,base:g.base,penalty:g.penalty,best:g.isBest?g.total:g.prev,isBest:g.isBest,
   stageLabel:{normal:'通常の海',emerald:'エメラルド南国',sunset:'夕焼けの海'}[g.stage],
   viewLabel:g.view==='oblique'?'斜め上':'真上',unlockedLabel:g.unlockedLabel||null,nextLabel:g.nextLabel||null});
  if(window.BoatMusic&&BoatMusic.jumpGoalResult)BoatMusic.jumpGoalResult();}
 function onLanded(){if(!finished)return;const id=runId;clearTimeout(resultTimer);resultTimer=setTimeout(()=>showResult(id),400)}
-function finish(){if(finished||settings.mode!=='gymkhana'||location.hash==='#shot')return;finished=true;const id=runId;
+function finish(){if(finished||settings.mode!=='gymkhana'||location.hash==='#shot')return;finished=true;clearScreenLock();const id=runId;
  const base=elapsed,pen=penalty,total=base+pen,prev=getBest(settings.stage,settings.view);
  const isBest=!prev||total<prev;
  const pr=progressState(),wasCleared=!!pr.cleared[settings.stage];
