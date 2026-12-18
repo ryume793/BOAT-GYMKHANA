@@ -227,8 +227,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 .bg-result-btns button{flex:1;height:54px;border-radius:999px;font-size:21px;font-weight:900;letter-spacing:.08em;
   box-shadow:0 5px 0 rgba(0,0,0,.35),0 12px 22px rgba(0,0,0,.3)}
 .bg-result-btns button:active{transform:translateY(3px)}
-.bg-btn-retry{background:var(--gold);color:#17324a}
-.bg-btn-stage{background:#eef6fb;color:#17324a}
+#bg-ui .bg-btn-retry{background:var(--gold);color:#17324a}
+#bg-ui .bg-btn-stage{background:#eef6fb;color:#17324a}
 
 /* ---------- 標準フッター ---------- */
 .bg-footer{pointer-events:auto;position:absolute;left:var(--sal);right:var(--sar);bottom:var(--sab);z-index:6;
@@ -254,6 +254,317 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 @media (prefers-reduced-motion:reduce){
   .bg-tap,.bg-penalty.is-pop{animation:none}
 }
+/* ============================================================
+   BOAT GYMKHANA タイトルA 実装用CSS断片（グラフィック班 2026-12-18）
+   組み込み: index.html のUI用 <style> の後ろに、この内容を
+   そのまま追加する（既存CSSは消さなくてよい。下記が上書きする）。
+   HTML側は title-a.html の section / footer に差し替える。
+   前提: 既存の --sal/--sar/--sat/--sab/--gold/--red 変数と
+         .bg-logo/.bg-tap/.bg-sound/.bg-footer の基本指定があること。
+   設計: 絶対配置の装飾をやめ、head / art / actions の
+         グリッドゾーン積み。画面が短くなったら縮むのは art だけ。
+         フッターは --bg-footer-reserve 分を下paddingで予約し、
+         タイトル要素と構造的に重ならない。
+   ============================================================ */
+
+/* フッター予約ゾーンの高さ（フッター実高＋余白）
+   横: 2行 約41px + 余白 = 52px ／ 縦: 3行 約56px + 余白 = 72px */
+#bg-ui{--bg-footer-reserve:52px}
+@media (orientation:portrait){
+  #bg-ui{--bg-footer-reserve:72px}
+  /* 縦でもタイトルは操作可能にするため、タイトル画面だけ
+     中央オーバーレイ「横向きにしてね」を出さない
+     （選択画面以降の案内は従来どおり） */
+  #bg-ui[data-screen="title"]::after{content:none;display:none}
+}
+
+/* 旧・絶対配置の装飾SVGが残っていても重ねない */
+.bg-screen--title .bg-title-art,
+.bg-screen--title .bg-title-art2{display:none}
+
+/* ---------- タイトルA 本体（縦: 1列ゾーン積み） ---------- */
+#bg-ui[data-screen="title"] .bg-screen--title.bg-title-a{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"head" "art" "actions";
+  gap:14px;justify-items:center;align-items:stretch;
+  padding:var(--sat) var(--sar) calc(var(--sab) + var(--bg-footer-reserve)) var(--sal);
+  text-align:center;overflow:hidden;
+  background:
+    radial-gradient(ellipse 70% 42% at 82% 0%,rgba(255,210,62,.16),transparent 60%),
+    radial-gradient(ellipse 95% 65% at 50% 118%,rgba(38,150,190,.45),transparent 65%),
+    linear-gradient(180deg,#0a4268 0%,#062f4f 55%,#041f38 100%);
+}
+.bg-title-a .bg-title-head{
+  grid-area:head;position:relative;width:100%;min-width:0;
+  display:flex;flex-direction:column;align-items:center;
+  padding-top:54px; /* 音ボタン44px＋余白10pxの段（縦） */
+}
+.bg-title-a .bg-sound{top:0;right:0;width:44px;height:44px;z-index:5}
+
+/* ロゴ: 白BOAT / 黄GYMKHANA / 赤ライン（アイコンAの配色） */
+.bg-title-a .bg-logo{
+  margin:0;display:flex;flex-direction:column;align-items:center;
+  line-height:.98;font-weight:900;letter-spacing:.03em;
+  text-shadow:0 4px 0 rgba(3,32,56,.55),0 10px 26px rgba(0,0,0,.35);
+}
+.bg-title-a .bg-logo-a{display:block;color:#fff;
+  font-size:clamp(50px,14.5vw,62px)}
+.bg-title-a .bg-logo-b{display:block;color:var(--gold);
+  font-size:clamp(42px,12.6vw,56px)}
+.bg-title-a .bg-logo-rule{
+  display:block;width:min(272px,78vw);height:6px;margin-top:10px;
+  border-radius:999px;background:var(--red);
+  box-shadow:0 3px 10px rgba(0,0,0,.35);
+}
+.bg-title-a .bg-logo-sub{
+  margin:12px 0 0;font-size:17px;font-weight:700;
+  line-height:1.55;letter-spacing:.1em;color:#d8f1ff;
+}
+.bg-title-a .bg-logo-sub span{display:block;white-space:nowrap}
+.bg-title-a .bg-logo-sub b{color:var(--gold);font-weight:900}
+.bg-title-a .bg-title-tagline{display:none}
+
+/* キービジュアル: アイコンAそのもの（icon-512.png＝icon-Aと同一画像）
+   船・赤白ブイ・白航跡は写真内。角丸カード＋白枠で切り抜き感を出さない。
+   imgが読めない場合は下のインラインSVG（同構図）が見える。 */
+.bg-title-a .bg-title-artcard{
+  grid-area:art;position:relative;width:100%;max-width:560px;
+  min-height:0;margin:0;overflow:hidden;border-radius:24px;
+  border:2px solid rgba(255,255,255,.9);
+  background:linear-gradient(160deg,#0d5a8a,#063a5e 70%);
+  box-shadow:0 16px 34px rgba(0,0,0,.42);
+  pointer-events:none;
+}
+.bg-title-a .bg-title-fallback,
+.bg-title-a .bg-title-photo{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+}
+.bg-title-a .bg-title-photo{
+  object-fit:cover;object-position:50% 46%;
+  -webkit-user-drag:none;user-select:none;
+}
+
+/* 下段: ヒント（縦のみ）＋スタート */
+.bg-title-a .bg-title-actions{
+  grid-area:actions;width:100%;min-width:0;
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+}
+.bg-title-a .bg-title-hint{
+  display:inline-flex;align-items:center;height:28px;margin:0;padding:0 18px;
+  border:1.5px solid var(--gold);border-radius:999px;
+  background:rgba(6,38,66,.55);color:#ffe9a8;
+  font-size:14px;font-weight:700;letter-spacing:.08em;white-space:nowrap;
+}
+/* #bg-ui button{color:inherit} に負けないようid付きで濃紺を固定
+   （既存 .bg-tap の color は詳細度で負け、白文字になっていた） */
+#bg-ui .bg-title-a .bg-tap{
+  margin:0;width:min(320px,100%);height:64px;padding:0;border:0;
+  color:#17324a;font-size:22px;letter-spacing:.1em;
+}
+
+/* ---------- 横 844x390: 左ロゴ列＋右アートカード（A横案の構図） ---------- */
+@media (orientation:landscape){
+  #bg-ui[data-screen="title"] .bg-screen--title.bg-title-a{
+    grid-template-columns:minmax(320px,400px) minmax(0,1fr);
+    grid-template-rows:auto minmax(0,1fr);
+    grid-template-areas:"head art" "actions art";
+    column-gap:22px;row-gap:12px;justify-items:stretch;text-align:left;
+  }
+  .bg-title-a .bg-title-head{align-items:flex-start;padding-top:0;padding-left:6px}
+  .bg-title-a .bg-logo{align-items:flex-start}
+  .bg-title-a .bg-logo-a{font-size:clamp(54px,17vh,68px)}
+  .bg-title-a .bg-logo-b{font-size:clamp(44px,14.5vh,56px)}
+  .bg-title-a .bg-logo-rule{width:min(264px,80%)}
+  .bg-title-a .bg-logo-sub{font-size:17px;letter-spacing:.06em}
+  .bg-title-a .bg-logo-sub span{display:inline}
+  .bg-title-a .bg-logo-sub span+span::before{
+    content:" → ";color:var(--gold);font-weight:900}
+  .bg-title-a .bg-title-tagline{
+    display:block;margin:8px 0 0;font-size:15px;font-weight:700;
+    letter-spacing:.06em;color:#bcdcf2;white-space:nowrap}
+  .bg-title-a .bg-title-artcard{max-width:none;border-radius:22px}
+  .bg-title-a .bg-title-actions{align-items:flex-start;align-self:end;padding-left:6px}
+  .bg-title-a .bg-title-hint{display:none}
+  #bg-ui .bg-title-a .bg-tap{width:min(300px,100%);height:60px}
+}
+
+/* 低い横画面でも固定ゾーンを守り、artだけ縮める */
+@media (orientation:landscape) and (max-height:340px){
+  .bg-title-a .bg-logo-a{font-size:50px}
+  .bg-title-a .bg-logo-b{font-size:42px}
+  .bg-title-a .bg-title-tagline{display:none}
+  #bg-ui .bg-title-a .bg-tap{height:54px}
+}
+/* 低い縦画面: ヒントを落としロゴを少し縮める（artが先に縮む） */
+@media (orientation:portrait) and (max-height:640px){
+  .bg-title-a .bg-title-head{padding-top:50px}
+  .bg-title-a .bg-logo-a{font-size:46px}
+  .bg-title-a .bg-logo-b{font-size:40px}
+  .bg-title-a .bg-title-hint{display:none}
+  #bg-ui .bg-title-a .bg-tap{height:58px}
+}
+
+/* ---------- フッターA（予約ゾーン内・折り返し可） ----------
+   HTMLは意味の切れ目で3行に分ける（title-a.html）。
+   縦: そのまま3行。横: 行をほどいて従来の2行に流す。 */
+.bg-footer.bg-footer-a{white-space:normal}
+.bg-footer-a .bg-footer-row{flex-wrap:wrap;row-gap:2px}
+.bg-footer-a .bg-footer-row>*{white-space:nowrap}
+.bg-footer-a .bg-sep--join{display:none} /* 行末の区切りは縦では出さない */
+@media (orientation:landscape){
+  .bg-footer.bg-footer-a{
+    flex-direction:row;flex-wrap:wrap;justify-content:center;
+    column-gap:8px;row-gap:2px}
+  .bg-footer-a .bg-footer-row{display:contents}
+  .bg-footer-a .bg-sep--join{display:inline}
+}
+/* 広い横画面では1行目に詰め込みすぎず、
+   「Settings…・制作」を2行目に回して行バランスを取る */
+@media (orientation:landscape) and (min-width:760px){
+  .bg-footer.bg-footer-a{padding-inline:56px}
+}
+/* 選択画面も同じ予約量にして、縦3行フッターと重ねない
+   （横は52pxで従来と同値） */
+.bg-screen--select{
+  padding-bottom:calc(var(--sab) + var(--bg-footer-reserve))}
+
+
+/* 縦追加要素は既定で非表示（横向き・タイトル・一人称では現行のまま） */
+.bgp-deck,.bgp-minimap,.bgp-arrow,.bgp-origin,.bgp-hint{display:none}
+
+@media (orientation:portrait){
+  /* 真上HUDのときだけ縦レイアウト。オーバーレイ案内はこの画面では消す */
+  #bg-ui[data-screen="hud"][data-view="topdown"]::after{display:none}
+  #bg-ui[data-screen="hud"][data-view="topdown"]{
+    --sal:max(20px,env(safe-area-inset-left)); --sar:max(20px,env(safe-area-inset-right));
+    --sat:max(12px,env(safe-area-inset-top));  --sab:max(10px,env(safe-area-inset-bottom));
+    --bgp-deck-h:clamp(248px,34.2dvh,288px);
+    --bgp-handle-d:clamp(144px,20dvh,168px);
+    --bgp-lever-h:clamp(168px,23.3dvh,196px);
+    --bgp-lever-w:76px;
+    --bgp-lean:0;
+  }
+
+  /* --- 上部HUD：1段目=タイム計器＋音/リスタート、2段目=進行＋ミニマップ --- */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-meter{
+    top:calc(var(--sat) + 6px);left:var(--sal);transform:none;width:190px;height:52px}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-penalty{
+    left:2px;top:calc(100% + 6px);transform:none}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-penalty.is-pop{animation:bgp-pop .25s ease-out}
+  @keyframes bgp-pop{0%{transform:scale(.4)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-hud-btns{top:calc(var(--sat) + 6px)}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-hud-btns button{width:44px;height:44px}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-progress{
+    top:calc(var(--sat) + 66px);left:var(--sal);padding:5px}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-progress span{width:30px;height:30px}
+
+  /* ミニマップ：コース全体（3700x1500）と船・次目標。船が下に来たら薄くなる */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-minimap{
+    display:block;position:absolute;top:calc(var(--sat) + 66px);right:var(--sar);
+    width:164px;height:66px;border-radius:14px;overflow:hidden;pointer-events:none;
+    background:rgba(6,38,66,.78);border:2px solid rgba(201,162,75,.55);
+    transition:opacity .25s}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-minimap.is-dim{opacity:.32}
+  .bgp-minimap svg{display:block;width:100%;height:100%}
+
+  /* 次目標が画面外／デッキの下／HUDの下にあるときの縁矢印 */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-arrow{
+    position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;
+    background:var(--gold);color:#17324a;pointer-events:none;z-index:8;
+    box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-arrow.is-on{display:flex;
+    align-items:center;justify-content:center}
+  .bgp-arrow svg{transform:rotate(var(--bgp-arrow-a,0deg))}
+
+  /* 起点リング（現行 .bg-swipe の縦版。デッキ内では出さない＝JS側で制御） */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-swipe{display:none}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-origin{
+    display:block;position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;
+    border:3px dashed rgba(255,255,255,.8);border-radius:50%;opacity:0;
+    transition:opacity .15s;pointer-events:none;z-index:7}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-origin.is-on{opacity:.95}
+  #bg-ui[data-screen="hud"][data-view="topdown"][data-origin="floating"] .bgp-origin{border-style:solid}
+  .bgp-origin::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;
+    margin:-4.5px;border-radius:50%;background:rgba(255,255,255,.9)}
+
+  /* --- 下部デッキ：ハンドル＋レバー。空き部分はパームレスト（入力無効） --- */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-deck{
+    display:block;position:absolute;left:0;right:0;bottom:0;height:var(--bgp-deck-h);
+    border-radius:24px 24px 0 0;border-top:2px solid rgba(201,162,75,.65);
+    background:linear-gradient(180deg,rgba(8,44,74,.94),rgba(5,30,54,.97));
+    box-shadow:0 -10px 28px rgba(0,0,0,.35);pointer-events:none;z-index:4}
+
+  /* ハンドル（レバーの反対側）。回転は --bgp-lean（-1..1）で駆動 */
+  .bgp-handle{position:absolute;bottom:calc(var(--sab) + 28px);
+    width:var(--bgp-handle-d);height:var(--bgp-handle-d)}
+  #bg-ui[data-lever="right"] .bgp-handle{left:var(--sal)}
+  #bg-ui[data-lever="left"]  .bgp-handle{right:var(--sar)}
+  .bgp-handle svg{display:block;width:100%;height:100%;
+    filter:drop-shadow(0 8px 16px rgba(0,0,0,.45))}
+  .bgp-wheel-rotor{transform-origin:50% 50%;
+    transform:rotate(calc(var(--bgp-lean,0) * 38deg))}
+  .bgp-handle .bgp-hl,.bgp-handle .bgp-hr{position:absolute;top:50%;transform:translateY(-50%);
+    font-size:17px;font-weight:900;color:rgba(255,255,255,.75)}
+  .bgp-handle .bgp-hl{left:-2px}.bgp-handle .bgp-hr{right:-2px}
+
+  /* デッキ中央：船の傾き（体重移動の見える化。文字なし） */
+  .bgp-lean-boat{position:absolute;bottom:calc(var(--sab) + 96px);width:76px;
+    margin-left:-38px;transform:rotate(calc(var(--bgp-lean,0) * 16deg));
+    transform-origin:50% 85%;opacity:.92}
+  /* 空きスペース中央（ハンドル168とレバー76で非対称なため画面中央ではない） */
+  #bg-ui[data-lever="right"] .bgp-lean-boat{left:61.8%}
+  #bg-ui[data-lever="left"]  .bgp-lean-boat{left:38.2%}
+  .bgp-lean-boat svg{display:block;width:100%}
+
+  /* レバー（既存要素を縦寸法へ。左右は既存 data-lever ルールのまま） */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-lever{
+    width:var(--bgp-lever-w);height:var(--bgp-lever-h);
+    bottom:calc(var(--sab) + 28px);z-index:5}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bg-lever-knob{
+    width:54px;height:54px;margin:-27px 0 0 -27px;
+    transform:translateY(calc(var(--bg-lever-v,0) * (26px - var(--bgp-lever-h) / 2)))}
+
+  /* 初回だけの操作ヒント（覚えたらJSで消す。走行中の常時表示はしない） */
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-hint{
+    position:absolute;left:50%;bottom:calc(var(--bgp-deck-h) + 12px);
+    transform:translateX(-50%);padding:8px 18px;border-radius:999px;white-space:nowrap;
+    background:rgba(6,38,66,.92);border:2px solid var(--gold);
+    font-size:15px;font-weight:900;pointer-events:none;z-index:9}
+  #bg-ui[data-screen="hud"][data-view="topdown"] .bgp-hint.is-on{display:block}
+}
+@media (prefers-reduced-motion:reduce){
+  #bg-ui .bgp-minimap{transition:none}
+}
+
+
+/* 縦: 選択/結果も崩さない */
+@media (orientation:portrait) and (max-width:430px){#bg-ui{--bg-footer-reserve:92px}}
+@media (orientation:portrait) and (max-width:340px){#bg-ui{--bg-footer-reserve:112px}}
+@media (orientation:portrait){
+ #bg-ui[data-screen="hud"][data-view="firstperson"]::after{content:none;display:none}
+ #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-meter{top:calc(var(--sat) + 54px);width:210px}
+ #bg-ui[data-screen="hud"][data-view="firstperson"] .bg-progress span{width:28px;height:28px}
+}
+@media (orientation:portrait){
+ #bg-ui[data-screen="select"]::after,#bg-ui[data-screen="result"]::after{content:none;display:none}
+ .bg-screen--select{gap:8px}
+ .bg-cards{flex-direction:column;gap:8px}
+ .bg-card{min-height:0}
+ .bg-card-name{font-size:22px;bottom:6px}
+ .bg-card-best{padding:4px}
+ .bg-settings{gap:8px;padding:8px}
+ .bg-set-group{flex:1 1 30%;min-width:0}
+ .bg-seg button{font-size:13px;padding:0 2px;gap:2px}
+ .bg-seg button svg{display:none}
+ .bg-start{flex:1 1 100%;height:54px}
+ .bg-screen--result{flex-direction:column;gap:14px;justify-content:center}
+ .bg-result-frame{flex:0 0 150px;width:min(300px,86vw);height:150px}
+ .bg-result-col{width:min(360px,92vw)}
+ .bg-result-time{font-size:52px}
+}
+
 </style>
 
 <div id="bg-ui" data-screen="title" data-stage="normal" data-view="topdown" data-origin="center" data-lever="right">
@@ -285,14 +596,81 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     </defs>
   </svg>
 
-  <!-- タイトル -->
-  <section class="bg-screen bg-screen--title bg-sea" aria-label="タイトル">
-    <svg class="bg-title-art2" viewBox="0 0 180 130" style="--buoy:#e8382f" aria-hidden="true"><use href="#bg-course-art"/></svg>
-    <svg class="bg-title-art" viewBox="0 0 180 130" style="--buoy:#e8382f" aria-hidden="true"><use href="#bg-course-art"/></svg>
-    <h1 class="bg-logo"><span class="bg-logo-a">BOAT</span> <span class="bg-logo-b">GYMKHANA</span></h1>
-    <p class="bg-logo-sub">スラローム <b>→</b> 8の字 <b>→</b> ジャンプ <b>→</b> 停止</p>
-    <button type="button" class="bg-tap" data-bg-action="title">タップでスタート</button>
-    <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+  <!-- タイトルA -->
+  <section class="bg-screen bg-screen--title bg-sea bg-title-a" aria-label="タイトル">
+    <div class="bg-title-head">
+      <h1 class="bg-logo">
+        <span class="bg-logo-a">BOAT</span>
+        <span class="bg-logo-b">GYMKHANA</span>
+        <span class="bg-logo-rule" aria-hidden="true"></span>
+      </h1>
+      <p class="bg-logo-sub">
+        <span>スラローム <b>→</b> 8の字</span>
+        <span>ジャンプ <b>→</b> 停止</span>
+      </p>
+      <p class="bg-title-tagline">ブイを回れ。台を跳べ。枠で止まれ。</p>
+      <button type="button" class="bg-sound" data-bg-action="sound" aria-label="音 ON/OFF" aria-pressed="true">♪</button>
+    </div>
+
+    <figure class="bg-title-artcard" aria-hidden="true">
+      <!-- フォールバックSVG（写真の下。船・ブイ・白航跡） -->
+      <svg class="bg-title-fallback" viewBox="0 0 360 320" preserveAspectRatio="xMidYMid slice" focusable="false">
+        <defs>
+          <linearGradient id="bg-title-a-sea" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#0d5a8a"/>
+            <stop offset=".55" stop-color="#084a78"/>
+            <stop offset="1" stop-color="#063a5e"/>
+          </linearGradient>
+        </defs>
+        <rect width="360" height="320" fill="url(#bg-title-a-sea)"/>
+        <!-- 白航跡: ブイを回る渦 -->
+        <g fill="none" stroke="#fff" stroke-linecap="round">
+          <path d="M70 262 C40 190 84 96 168 66 C244 39 322 92 326 168 C329 232 276 278 214 276"
+                stroke-width="9" opacity=".8"/>
+          <path d="M96 252 C76 196 108 122 176 98 C238 76 298 116 300 172 C302 220 262 254 216 252"
+                stroke-width="5" opacity=".55"/>
+          <path d="M126 240 C112 200 134 148 184 130 C228 114 272 142 272 182"
+                stroke-width="4" opacity=".4"/>
+          <path d="M52 282 C96 300 150 302 196 292" stroke-width="6" opacity=".5"/>
+        </g>
+        <g fill="#fff">
+          <circle cx="84" cy="120" r="4" opacity=".7"/><circle cx="120" cy="78" r="3" opacity=".6"/>
+          <circle cx="300" cy="96" r="4" opacity=".7"/><circle cx="322" cy="214" r="3" opacity=".6"/>
+          <circle cx="66" cy="226" r="3" opacity=".6"/><circle cx="238" cy="288" r="3" opacity=".5"/>
+        </g>
+        <!-- 船（真上・斜め。白船体＋赤ライン＋赤の船外機） -->
+        <g transform="translate(142 164) rotate(-42)">
+          <ellipse cx="2" cy="8" rx="112" ry="46" fill="rgba(0,0,0,.22)"/>
+          <path d="M-94 -34 L36 -41 Q92 -30 114 0 Q92 30 36 41 L-94 34 Q-106 0 -94 -34 Z"
+                fill="#f7fafc" stroke="#d92323" stroke-width="7" stroke-linejoin="round"/>
+          <path d="M52 -30 Q92 -22 106 0 Q92 22 52 30 Q66 0 52 -30 Z" fill="#e8382f"/>
+          <path d="M-78 -25 L30 -29 Q62 -20 76 0 Q62 20 30 29 L-78 25 Q-88 0 -78 -25 Z"
+                fill="#e9eff2"/>
+          <path d="M-6 -24 L34 -20 L48 0 L34 20 L-6 24 Z" fill="#17324a"/>
+          <path d="M22 -18 L40 0 L22 18 Z" fill="#bfe6f2"/>
+          <rect x="-72" y="-18" width="42" height="36" rx="7" fill="#d7e0e6"/>
+          <path d="M-72 -6 H-30 M-72 7 H-30" stroke="#aebfca" stroke-width="4"/>
+          <rect x="-122" y="-15" width="26" height="30" rx="7" fill="#d92323"/>
+          <rect x="-122" y="-15" width="26" height="9" rx="4" fill="#a81c14"/>
+        </g>
+        <!-- ブイ（赤白） -->
+        <g transform="translate(252 172)">
+          <ellipse cx="0" cy="36" rx="40" ry="9" fill="rgba(0,0,0,.25)"/>
+          <circle r="35" fill="#e8382f"/>
+          <path d="M0 0 L-35 0 A35 35 0 0 1 -12 -33 Z" fill="#fff"/>
+          <path d="M0 0 L35 0 A35 35 0 0 1 12 33 Z" fill="#fff"/>
+          <circle r="7" fill="#c62b21"/>
+          <circle cx="-13" cy="-16" r="5" fill="rgba(255,255,255,.75)"/>
+        </g>
+      </svg>
+      <img class="bg-title-photo" src="icon-512.png?v=20261218a" alt=""
+           width="512" height="512" decoding="async" draggable="false">
+    </figure>
+
+    <div class="bg-title-actions">
+      <p class="bg-title-hint">縦でも遊べるよ</p>
+      <button type="button" class="bg-tap" data-bg-action="title">タップでスタート</button>
+    </div>
   </section>
 
   <!-- ステージ選択＋視点＋操作設定 -->
@@ -382,6 +760,45 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
       <span class="bg-lv-up">▲</span><span class="bg-lv-n">N</span><span class="bg-lv-down">▼</span>
       <span class="bg-lever-track"></span><span class="bg-lever-knob"></span>
     </div>
+    <div class="bgp-minimap" data-bgp-minimap aria-hidden="true">
+      <svg viewBox="0 0 370 150" preserveAspectRatio="none">
+        <polyline points="24,75 56,47 83,103 110,47 137,103 205,103 220,88 205,73 150,73 135,58 150,43 210,43 265,43 282,75 265,107 248,75 265,43 277,75 308,75 341,75"
+          fill="none" stroke="rgba(255,255,255,.45)" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+        <circle data-bgp-mm-target cx="56" cy="47" r="11" fill="none" stroke="#ffd23e" stroke-width="4"/>
+        <circle data-bgp-mm-boat cx="24" cy="75" r="7" fill="#fff" stroke="#17324a" stroke-width="2.5"/>
+        <text x="341" y="34" font-size="17" font-weight="900" fill="#ffd23e" text-anchor="middle">P</text>
+      </svg>
+    </div>
+    <div class="bgp-arrow" data-bgp-arrow aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24"><path d="M12 3 L20 17 L12 12.5 L4 17 Z" fill="currentColor"/></svg>
+    </div>
+    <div class="bgp-origin" data-bgp-origin aria-hidden="true"></div>
+    <div class="bgp-deck" aria-hidden="true">
+      <div class="bgp-handle">
+        <span class="bgp-hl">◀</span><span class="bgp-hr">▶</span>
+        <svg viewBox="0 0 168 168">
+          <g class="bgp-wheel-rotor">
+            <circle cx="84" cy="84" r="76" fill="rgba(10,58,96,.55)" stroke="#8a5a2b" stroke-width="13"/>
+            <circle cx="84" cy="84" r="76" fill="none" stroke="#c9a24b" stroke-width="2.5"/>
+            <g stroke="#8a5a2b" stroke-width="11" stroke-linecap="round">
+              <path d="M84 84 L84 16"/><path d="M84 84 L143 118"/><path d="M84 84 L25 118"/>
+            </g>
+            <circle cx="84" cy="12" r="7" fill="#ffd23e"/>
+          </g>
+          <circle cx="84" cy="84" r="21" fill="#c9a24b" stroke="#7a5c1e" stroke-width="3"/>
+          <circle cx="84" cy="84" r="7" fill="#17324a"/>
+        </svg>
+      </div>
+      <div class="bgp-lean-boat">
+        <svg viewBox="0 0 76 44">
+          <path d="M8 30 L68 30 L60 40 L16 40 Z" fill="#eef6fb"/>
+          <path d="M8 30 L68 30 L65 34 L11 34 Z" fill="#e8382f"/>
+          <circle cx="38" cy="20" r="8" fill="#ffd23e"/>
+          <path d="M30 30 Q38 24 46 30 Z" fill="#17324a"/>
+        </svg>
+      </div>
+    </div>
+    <div class="bgp-hint" data-bgp-hint>ハンドル＝体重移動　レバー＝加速</div>
   </section>
 
   <!-- 結果 -->
@@ -407,14 +824,17 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
     </div>
   </section>
 
-  <!-- 標準フッター（タイトル／選択のみ表示） -->
-  <footer class="bg-footer">
+  <!-- 標準フッターA（タイトル／選択のみ表示。縦3行・横2行） -->
+  <footer class="bg-footer bg-footer-a">
     <div class="bg-footer-row">
       <span>👥 遊んだ人数 <b id="bg-play-count" data-counter-key="boat-gymkhana">…</b></span>
       <span class="bg-sep">・</span>
       <a href="mailto:november11@muse.ai">✉️ お問い合わせ</a>
-      <span class="bg-sep">・</span>
+      <span class="bg-sep bg-sep--join">・</span>
+    </div>
+    <div class="bg-footer-row">
       <span>made with <a href="https://muse.ai" target="_blank" rel="noopener">Muse</a></span>
+      <span class="bg-sep">・</span>
       <span>招待コード <b>QAKRNR</b></span>
       <button type="button" class="bg-copy" data-bg-action="copy-invite">コピー</button>
     </div>
@@ -586,6 +1006,160 @@ html,body{margin:0;height:100%;overflow:hidden;background:#063a5e;font-family:sy
 </script>
 
 <script>
+/* BOAT GYMKHANA 縦持ち真上HUD ヘルパー（純粋関数＋表示更新のみ。入力・物理は操作班） */
+(function (root) {
+  'use strict';
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var WORLD = { w: 3700, h: 1500 }; // BGPhysics.COURSE.WORLD と同値（変わったら追随）
+
+  /* 縦ジオメトリ。CSS変数（--bgp-deck-h 等）と必ず同じ式にすること。
+     safe = {l,r,t,b} は env(safe-area-inset-*) の実測px（下限込み）。 */
+  function portraitGeometry(W, H, safe, leverSide) {
+    safe = safe || {};
+    var sal = Math.max(20, safe.l || 0), sar = Math.max(20, safe.r || 0);
+    var sat = Math.max(12, safe.t || 0), sab = Math.max(10, safe.b || 0);
+    var deckH = clamp(H * 0.342, 248, 288), deckTop = H - deckH;
+    var handleD = clamp(H * 0.20, 144, 168);
+    var leverW = 76, leverH = clamp(H * 0.233, 168, 196);
+    var bottomOff = sab + 28; // ホームインジケータ＋28px。縦ドラッグの誤爆防止
+    var leverRight = leverSide !== 'left';
+    return {
+      W: W, H: H, safe: { l: sal, r: sar, t: sat, b: sab },
+      deckTop: deckTop, deckH: deckH,
+      course: { x0: 0, y0: 0, x1: W, y1: deckTop },
+      handle: {
+        cx: leverRight ? sal + handleD / 2 : W - sar - handleD / 2,
+        cy: H - bottomOff - handleD / 2, r: handleD / 2, hitR: handleD / 2 + 12
+      },
+      lever: {
+        x: leverRight ? W - sar - leverW : sal,
+        y: H - bottomOff - leverH, w: leverW, h: leverH
+      },
+      meter: { x: sal, y: sat + 6, w: 190, h: 52 },
+      minimap: { x: W - sar - 164, y: sat + 66, w: 164, h: 66 }
+    };
+  }
+
+  /* pointerdown の振り分け。戻り値:
+       'lever'  … レバー（既存 leverPointerDown へ。trackH は geom.lever.h）
+       'handle' … ハンドル（leanPointerDown へ。center起点なら船座標の代わりに
+                  handle中心を渡す。floating は触点が起点で現行どおり）
+       'dead'   … デッキの空き（パームレスト。何もしない＝誤操作防止）
+       'course' … コース上スワイプ（現行どおり船中心／浮動起点）
+     画面端12px未満はOSの戻るジェスチャと競合するため handle 判定から外す。 */
+  function classifyPointer(x, y, g) {
+    var L = g.lever;
+    if (x >= Math.max(12, L.x - 10) && x <= Math.min(g.W - 12, L.x + L.w + 10) &&
+        y >= L.y - 16 && y <= L.y + L.h + 16)
+      return 'lever';
+    var dx = x - g.handle.cx, dy = y - g.handle.cy;
+    if (x >= 12 && x <= g.W - 12 && dx * dx + dy * dy <= g.handle.hitR * g.handle.hitR)
+      return 'handle';
+    if (y >= g.deckTop) return 'dead';
+    return 'course';
+  }
+
+  /* 縦カメラ（真上・北固定のまま）。drawTopDown の state.camera 上書きに渡す。
+     - scale: 390幅で0.50（可視ワールド幅780・船長約59px・ブイ直径26px）
+     - 船の画面位置（アンカー）を次目標と反対へ寄せ、ゴール方向の視界を
+       前方約520ワールド（最高速でも約1.6秒先）まで確保する
+     - 速度先読みは現行0.35秒/上限90を少し抑えた0.30秒/上限80
+     - CP切替で跳ばないようカメラ中心を時定数3/sで平滑化（prev必須）
+     - ワールド外は海が描かれる前提でクランプしない（縦は可視高>ワールド高のため
+       クランプすると船が中央に来ない）。中心だけワールド±220に緩く制限。 */
+  function portraitCamera(boat, target, W, H, prev, dt) {
+    var scale = clamp(W / 780, 0.44, 0.54);
+    var dirx = 0, diry = 0;
+    if (target) {
+      var tx = target.x - boat.x, ty = target.y - boat.y, td = Math.hypot(tx, ty);
+      if (td > 1) { dirx = tx / td; diry = ty / td; }
+    }
+    var anchorX = W / 2 - dirx * W * 0.17;        // 390幅で129..261
+    var anchorY = H * 0.415 - diry * 54;          // 844高で296..404（デッキ上端556）
+    var lookX = clamp((boat.vx || 0) * 0.30, -80, 80);
+    var lookY = clamp((boat.vy || 0) * 0.30, -80, 80);
+    var camX = boat.x + lookX - anchorX / scale;
+    var camY = boat.y + lookY - anchorY / scale;
+    camX = clamp(camX, -220 - W / scale / 2, WORLD.w + 220 - W / scale / 2);
+    camY = clamp(camY, -220 - H / scale / 2, WORLD.h + 220 - H / scale / 2);
+    if (prev && dt > 0) {
+      var a = 1 - Math.exp(-3 * dt);
+      camX = prev.x + (camX - prev.x) * a;
+      camY = prev.y + (camY - prev.y) * a;
+    }
+    return { x: camX, y: camY, scale: scale, anchorX: anchorX, anchorY: anchorY };
+  }
+
+  /* 次目標の縁矢印。boatS/targetS は画面座標。コース可視域
+     （x28..W-28, y124..deckTop-28）内なら非表示。 */
+  function nextTargetArrow(W, deckTop, targetS) {
+    var inside = targetS.x >= 28 && targetS.x <= W - 28 &&
+                 targetS.y >= 124 && targetS.y <= deckTop - 28;
+    return {
+      visible: !inside,
+      x: clamp(targetS.x, 30, W - 30),
+      y: clamp(targetS.y, 126, deckTop - 30)
+    };
+  }
+  function arrowAngleDeg(boatS, targetS) {
+    return Math.atan2(targetS.y - boatS.y, targetS.x - boatS.x) * 180 / Math.PI + 90;
+  }
+
+  var api = {
+    WORLD: WORLD,
+    portraitGeometry: portraitGeometry,
+    classifyPointer: classifyPointer,
+    portraitCamera: portraitCamera,
+    nextTargetArrow: nextTargetArrow,
+    arrowAngleDeg: arrowAngleDeg
+  };
+
+  /* ---- 表示更新（DOMがあるときだけ） ---- */
+  if (typeof document !== 'undefined') {
+    var ui = document.getElementById('bg-ui');
+    var q = function (s) { return ui ? ui.querySelector(s) : null; };
+    api.setLean = function (v) { // cs.lean を毎フレーム。ハンドル回転＋船の傾き
+      if (ui) ui.style.setProperty('--bgp-lean', clamp(+v || 0, -1, 1));
+    };
+    api.setOrigin = function (o) { // {x,y,active,source:'course'|'handle'}
+      var el = q('[data-bgp-origin]'); if (!el) return;
+      var on = !!(o && o.active && o.source === 'course');
+      el.classList.toggle('is-on', on);
+      if (on) { el.style.left = o.x + 'px'; el.style.top = o.y + 'px'; }
+    };
+    api.setMinimap = function (boatW, targetW, boatS) { // ワールド座標＋船の画面座標
+      var mm = q('[data-bgp-minimap]'); if (!mm) return;
+      var b = q('[data-bgp-mm-boat]'), t = q('[data-bgp-mm-target]');
+      if (b && boatW) { b.setAttribute('cx', boatW.x / 10); b.setAttribute('cy', boatW.y / 10); }
+      if (t && targetW) { t.setAttribute('cx', targetW.x / 10); t.setAttribute('cy', targetW.y / 10); }
+      if (boatS) { // 船がミニマップの下に来たら薄くしてコースを優先（実矩形で判定）
+        var r = mm.getBoundingClientRect();
+        var m = { x: r.left, y: r.top, w: r.width, h: r.height };
+        mm.classList.toggle('is-dim',
+          boatS.x > m.x - 30 && boatS.x < m.x + m.w + 30 &&
+          boatS.y > m.y - 30 && boatS.y < m.y + m.h + 30);
+      }
+    };
+    api.setNextTarget = function (boatS, targetS, deckTop) {
+      var el = q('[data-bgp-arrow]'); if (!el || !targetS) return;
+      var a = nextTargetArrow(innerWidth, deckTop, targetS);
+      el.classList.toggle('is-on', a.visible);
+      if (a.visible) {
+        el.style.left = a.x + 'px'; el.style.top = a.y + 'px';
+        el.style.setProperty('--bgp-arrow-a', arrowAngleDeg(boatS, targetS) + 'deg');
+      }
+    };
+    api.setHint = function (on) {
+      var el = q('[data-bgp-hint]');
+      if (el) el.classList.toggle('is-on', !!on);
+    };
+  }
+
+  root.BoatPortraitUI = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
 // BOAT GYMKHANA 物理/操作班 実装仕様＋コード断片 (2026-12-18)
 // 対象: ~/workspace/boat-gymkhana/index.html (本ファイルは未統合。index.htmlは変更しない)
 // 参照: proposal-controls-2026-12-18/README.md (A船中心起点+右レバー推奨/B左レバー/C浮動起点/D真上でも同操作)
@@ -630,9 +1204,11 @@ const BGPhysics = (() => {
   // レバー配置ジオメトリ(844x390基準、他解像度は比例)。safe-areaはCSS側で加算。
   // トラック高さ=画面高の46%(約180px)、幅64px、端から14px、下端は画面高の12%上。
   // 体重移動スワイプはレバー矩形の外側全面で受ける(親指の置き場所を固定しない)。
-  function leverRect(W, H, side) {
-    const w = 64, h = Math.min(190, Math.round(H * 0.46)), m = 14;
-    return { x: side === "left" ? m : W - m - w, y: H - Math.round(H * 0.12) - h, w, h };
+  function leverRect(W, H, side, safe) {
+    const w = 64, h = Math.min(190, Math.round(H * 0.46));
+    const ml = Math.max(14, (safe && safe.l) || 0), mr = Math.max(14, (safe && safe.r) || 0);
+    const mb = Math.max(Math.round(H * 0.12), (safe && safe.b) || 0);
+    return { x: side === "left" ? ml : W - mr - w, y: H - mb - h, w, h };
   }
 
   // ============================================================
@@ -800,7 +1376,7 @@ const BGPhysics = (() => {
   };
   function createPhysState() {
     return { mk: 0, phase: "idle", armT: 0, slideT: 0, dir: 0, committed: false,
-      trim: 0, holdT: 0, prevThrottle: 0, spinT: 0, lockT: 0,
+      trim: 0, holdT: 0, holdGrace: 0, prevThrottle: 0, spinT: 0, lockT: 0,
       peakDriftDeg: 0, driftDeg: 0, startSpeed: 0, startVelAng: 0,
       exitSpeed90: null, grade: null, invalid: false, spins: 0, monkeys: 0 };
   }
@@ -825,15 +1401,16 @@ const BGPhysics = (() => {
     st.driftDeg = Math.abs(drift) * DEG;
 
     // --- 判定遷移 ---
-    st.holdT = throttle >= MK.gripAbove ? st.holdT + dt : st.holdT;
-    const released = st.prevThrottle >= MK.gripAbove && throttle <= MK.releaseBelow
-      || (st.holdT >= MK.gripHold && st.prevThrottle > MK.releaseBelow && throttle <= MK.releaseBelow);
-    if (throttle < MK.gripAbove && st.phase === "idle" && !released) st.holdT = 0;
+    if (throttle >= MK.gripAbove) { st.holdT += dt; st.holdGrace = 0.30; }
+    else if (st.holdGrace > 0) st.holdGrace -= dt; // レバー中立バネの漸減でも「放る」を拾う猶予
+    const released = st.holdT >= MK.gripHold && st.holdGrace > 0
+      && st.prevThrottle > MK.releaseBelow && throttle <= MK.releaseBelow;
+    if (throttle < MK.gripAbove && st.phase === "idle" && !released && st.holdGrace <= 0) st.holdT = 0;
     if (throttle <= MK.cancelBelow && st.phase !== "idle") { // 減速で取消
       if (st.phase === "sliding") finishSlide(st, speed);
       st.phase = "idle"; st.mk = 0; st.armT = 0;
     } else if (st.phase === "idle" && released && speed >= MK.minSpeed && st.lockT <= 0) {
-      st.holdT = 0;
+      st.holdT = 0; st.holdGrace = 0;
       if (Math.abs(lean) >= LEAN.commit) startSlide(st, lean, speed, velAng);
       else { st.phase = "armed"; st.armT = MK.armWindow; }
     } else if (st.phase === "armed") {
@@ -3012,7 +3589,7 @@ const boat={x:240,y:750,vx:0,vy:0,a:0,av:0,z:0,vz:0};
 let phys=BGPhysics.createPhysState();
 let settings={stage:'normal',view:'topdown',leanOrigin:'center',leverSide:'right'};
 let cs=BGPhysics.createControlState({leanOrigin:'center',leverSide:'right'});
-let testInput=null;let bgmStage=0;let cp=0,penalty=0,started=false,finished=false,elapsed=0,stopHold=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false;
+let testInput=null;let bgmStage=0;let prevPortraitCam=null,leanSource='course',hintUsed={handle:false,lever:false};let cp=0,penalty=0,started=false,finished=false,elapsed=0,stopHold=0,air=false,jumped=false,playing=false,simT=0,lastCam=null,prevMonkeys=0,rampSounded=false;
 const wake=[],splash=[],keys={};
 const STAGE_NUM={normal:1,emerald:2,sunset:3};
 function bestKey(){return 'boat-gymkhana-best-'+settings.stage+'-'+settings.view}
@@ -3024,7 +3601,7 @@ function reset(){boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));
  cs.fullScale=BGPhysics.leanFullScale(W);
- BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
+ prevPortraitCam=null;leanSource='course';BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
 function progressOf(){if(finished)return 4;if(cp<11)return 0;if(cp<16)return 1;if(cp<18)return 2;return 3}
 function startGame(s){settings={stage:s.stage,view:s.view,leanOrigin:s.leanOrigin||s.origin,leverSide:s.leverSide||s.lever};
  reset();playing=true;BoatUI.show('hud');
@@ -3037,10 +3614,35 @@ document.addEventListener('boat-ui:title-tap',()=>{const s0=BoatUI.getSettings()
 document.addEventListener('boat-ui:sound',e=>{if(window.BoatMusic){BoatMusic.init();BoatMusic.setEnabled(e.detail.on)}});
 try{if(localStorage.getItem('boat-gymkhana-sound')==='0'&&window.BoatMusic)BoatMusic.setEnabled(false)}catch(e){}
 document.addEventListener('boat-ui:settings',e=>{const s=e.detail.settings;settings.view=s.view;settings.stage=s.stage;refreshBests();if(window.BoatMusic&&bgmStage&&bgmStage!==STAGE_NUM[s.stage]){bgmStage=STAGE_NUM[s.stage];BoatMusic.startStage(bgmStage)}});
-BGPhysics.bindControlsDOM(cs,{surface:cv,
- getBoatScreenPos:()=>settings.view==='firstperson'?{x:W/2,y:H*0.78}:
-   lastCam?{x:(boat.x-lastCam.camX)*lastCam.scale,y:(boat.y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2},
- onFirstTouch:()=>{if(window.BoatMusic)BoatMusic.init()}});
+function isPortraitTop(){return innerHeight>innerWidth&&settings.view==='topdown'}
+let safeProbe=null;function safePx(){const ui=document.getElementById('bg-ui');
+ if(!safeProbe){safeProbe=document.createElement('div');safeProbe.style.cssText='position:absolute;left:-9999px;top:0;height:1px;visibility:hidden;pointer-events:none';ui.appendChild(safeProbe)}
+ const v=n=>{safeProbe.style.width='var('+n+')';return safeProbe.getBoundingClientRect().width||0};
+ return{l:v('--sal'),r:v('--sar'),t:v('--sat'),b:v('--sab')}}
+function portraitGeom(){return window.BoatPortraitUI?BoatPortraitUI.portraitGeometry(innerWidth,innerHeight,safePx(),settings.leverSide):null}
+function handleLean(dx){const travel=Math.max(60,Math.min(84,innerWidth*0.175)),a=Math.abs(dx);if(a<=6)return 0;const n=Math.min(1,(a-6)/(travel-6));return Math.sign(dx)*Math.pow(n,1.25)}
+function boatScreenPos(){return settings.view==='firstperson'?{x:W/2,y:H*0.78}:lastCam?{x:(boat.x-lastCam.camX)*lastCam.scale,y:(boat.y-lastCam.camY)*lastCam.scale}:{x:W/2,y:H/2}}
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(window.BoatMusic)BoatMusic.init();cs.fullScale=BGPhysics.leanFullScale(innerWidth);
+ if(isPortraitTop()&&playing){const g=portraitGeom(),kind=BoatPortraitUI.classifyPointer(e.clientX,e.clientY,g);
+  if(kind==='lever'){BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY);hintUsed.lever=true}
+  else if(kind==='handle'&&cs.leanPtr===null){leanSource='handle';hintUsed.handle=true;cs.leanPtr=e.pointerId;
+   cs.originX=settings.leanOrigin==='center'?g.handle.cx:e.clientX;cs.originY=settings.leanOrigin==='center'?g.handle.cy:e.clientY;
+   cs.leanTarget=handleLean(e.clientX-cs.originX)}
+  else if(kind==='course'){const b=boatScreenPos();if(BGPhysics.leanPointerDown(cs,e.pointerId,e.clientX,e.clientY,b.x,b.y))leanSource='course'}
+  return}
+ const r=BGPhysics.leverRect(innerWidth,innerHeight,settings.leverSide,safePx());
+ if(e.clientX>=r.x-10&&e.clientX<=r.x+r.w+10&&e.clientY>=r.y-16&&e.clientY<=r.y+r.h+16)BGPhysics.leverPointerDown(cs,e.pointerId,e.clientY);
+ else{const b=boatScreenPos();if(BGPhysics.leanPointerDown(cs,e.pointerId,e.clientX,e.clientY,b.x,b.y))leanSource='course'}});
+cv.addEventListener('pointermove',e=>{
+ if(isPortraitTop()&&playing){const g=portraitGeom();BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,g.lever.h);
+  if(cs.leanPtr===e.pointerId&&leanSource==='handle')cs.leanTarget=handleLean(e.clientX-cs.originX);
+  else BGPhysics.leanPointerMove(cs,e.pointerId,e.clientX,e.clientY);return}
+ BGPhysics.leverPointerMove(cs,e.pointerId,e.clientY,BGPhysics.leverRect(innerWidth,innerHeight,settings.leverSide,safePx()).h);
+ BGPhysics.leanPointerMove(cs,e.pointerId,e.clientX,e.clientY)});
+const ptrUp=e=>{BGPhysics.leverPointerUp(cs,e.pointerId);BGPhysics.leanPointerUp(cs,e.pointerId)};
+cv.addEventListener('pointerup',ptrUp);cv.addEventListener('pointercancel',ptrUp);cv.addEventListener('lostpointercapture',ptrUp);
+addEventListener('resize',()=>{prevPortraitCam=null;cs.leanPtr=null;cs.leverPtr=null;cs.leanTarget=0});
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(window.BoatMusic)BoatMusic.init()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
@@ -3095,7 +3697,7 @@ function step(dt){
   steer:input.lean,running:playing&&started&&!finished,airborne:air});
  BoatUI.setTime(elapsed+penalty);
  BoatUI.setLever(cs.lever);
- BoatUI.setSwipe({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null});
+ BoatUI.setSwipe(cs.leanPtr!==null?{x:cs.originX,y:cs.originY,active:true}:{active:false});
 }
 function draw(){
  const c=CPS[cp];
@@ -3103,9 +3705,16 @@ function draw(){
  const state={stage:settings.stage,time:simT,boat,buoys,ramp:RAMP,box:BOX,wake,splash,
   target:c&&!finished?{x:c.x,y:c.y,r:c.stop?70:(c.r||120)}:null,
   stopHold:clamp(stopHold/0.8,0,1),world:WORLD,
-  roll:cs.lean*0.28,pitch:phys.trim*0.05,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg};
+  roll:cs.lean*0.28,pitch:phys.trim*0.05,trim:phys.trim,lean:cs.lean,mk:phys.mk,driftDeg:phys.driftDeg,throttle:cs.keyThrottle!==null?cs.keyThrottle:BGPhysics.throttleFromLever(cs.lever)};
+ if(isPortraitTop()&&playing&&window.BoatPortraitUI){state.camera=BoatPortraitUI.portraitCamera(boat,c,W,H,prevPortraitCam,1/60);prevPortraitCam=state.camera}
  if(settings.view==='firstperson'&&playing)BoatGraphics.drawFirstPerson(ctx,W,H,state);
  else lastCam=BoatGraphics.drawTopDown(ctx,W,H,state)||lastCam;
+ if(isPortraitTop()&&playing&&window.BoatPortraitUI&&lastCam){const g=portraitGeom();
+  const bs={x:(boat.x-lastCam.camX)*lastCam.scale,y:(boat.y-lastCam.camY)*lastCam.scale};
+  const ts=c?{x:(c.x-lastCam.camX)*lastCam.scale,y:(c.y-lastCam.camY)*lastCam.scale}:null;
+  BoatPortraitUI.setLean(cs.lean);BoatPortraitUI.setOrigin({x:cs.originX,y:cs.originY,active:cs.leanPtr!==null,source:leanSource});
+  BoatPortraitUI.setMinimap(boat,c,bs);BoatPortraitUI.setNextTarget(bs,ts,g.deckTop);
+  BoatPortraitUI.setHint(!(hintUsed.handle&&hintUsed.lever));}
  if(settings.view==='firstperson'&&playing){ // minimap (small)
   const mw=Math.min(150,W*.2),mh=mw*WORLD.h/WORLD.w,mx=12,my=64;
   ctx.fillStyle='rgba(3,32,54,.55)';ctx.beginPath();
@@ -3121,9 +3730,11 @@ function frame(now){let dt=Math.min(.033,(now-last)/1000);last=now;simT+=dt;
  if(playing){step(dt/2);step(dt/2)}else if(window.BoatMusic)BoatMusic.setEngine({throttle:0,speed:0,steer:0,running:false,airborne:false});
  draw();requestAnimationFrame(frame)}
 {const s0=BoatUI.getSettings();settings={stage:s0.stage,view:s0.view,leanOrigin:s0.leanOrigin,leverSide:s0.leverSide};}reset();refreshBests();
-if(location.hash==='#shot'){settings.stage=new URLSearchParams(location.search).get('stage')||'normal';
- settings.view=new URLSearchParams(location.search).get('view')||'topdown';
- playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud')}
+if(location.hash==='#shot'){const q=new URLSearchParams(location.search);settings.stage=q.get('stage')||'normal';
+ settings.view=q.get('view')||'topdown';settings.leverSide=q.get('lever')||settings.leverSide;settings.leanOrigin=q.get('origin')||settings.leanOrigin;
+ BoatUI.setSettings(settings);reset();
+ if(q.get('screen')){playing=false;BoatUI.show(q.get('screen'))}
+ else{playing=true;started=false;boat.x=950;boat.y=760;boat.vx=210;boat.vy=-60;boat.a=-0.35;cp=2;BoatUI.show('hud')}}
 requestAnimationFrame(frame);
 // play counter (standard equipment)
 (function(){const SB_URL='https://dyclzavipuynrpaqaxje.supabase.co';
