@@ -3465,9 +3465,14 @@ function drawGoalLipTopDown(ctx, ramp, state) {
       ctx.restore();
     }
 
-    if (state.cruise && state.cruise.school.init) pcFishDrawOrder(state.cruise).forEach(function (f) {
-      localJacobian(f.x, f.y, function () { drawTropicalFish(ctx, f.x, f.y, f.a, f, key, f.depth); });
-    });
+    if (state.cruise && state.cruise.faunaSeen !== false) {
+      if (state.cruise.school.init) pcFishDrawOrder(state.cruise).forEach(function (f) {
+        localJacobian(f.x, f.y, function () { drawTropicalFish(ctx, f.x, f.y, f.a, f, key, f.depth); });
+      });
+      (state.cruise.shadows || []).forEach(function (d) {
+        if (d.alive) localJacobian(d.x, d.y, function () { drawShadowCreature(ctx, d); });
+      });
+    }
     /* スタートライン */
     if (state.startLine) {
       var sl = state.startLine;
@@ -4087,7 +4092,11 @@ function drawGhostBoat(ctx, ghost, state) {
 var PC_CRUISE = {
   approachKmh: 19.8, fleeKmh: 20.2, dwell: 0.8,
   dolphins: 3, fish: 18, rings: 12,
-  dolphinLen: 56, fishLen: 19
+  dolphinLen: 56, fishLen: 19,
+  /* 生物影 (2026-12-27 梅田さん指示): 南国=イルカ+熱帯魚(現行デザイン・スケール)、
+   * 普通=サメ1-2 / 夕暮れ=イトマキエイ1-3 は透けないシルエットのみ。
+   * ジムカーナは低速1.5秒で出現し、逃げたら20-30秒空ける。クルージングは常時。 */
+  gymLowSec: 1.5, gymCooldownMin: 20, gymCooldownSpan: 10
 };
 function cruiseModeOf(kmh, prevMode, modeT) {
   if (modeT < PC_CRUISE.dwell) return prevMode || 'approach';
@@ -4095,19 +4104,46 @@ function cruiseModeOf(kmh, prevMode, modeT) {
   if (kmh >= PC_CRUISE.fleeKmh) return 'flee';
   return prevMode || 'approach';
 }
-function createCruise(seed) {
+function createCruise(seed, opts) {
+  /* opts省略時は従来互換 (南国クルージング: イルカ3+熱帯魚18) */
+  opts = opts || {};
+  var stage = ['normal', 'emerald', 'sunset'].indexOf(opts.stage) >= 0 ? opts.stage : 'emerald';
+  var gameMode = opts.mode === 'gymkhana' ? 'gymkhana' : 'cruise';
   var rnd = mulberry(seed == null ? 20261218 : seed);
-  var dolphins = [], fish = [], i;
-  for (i = 0; i < PC_CRUISE.dolphins; i++) {
-    dolphins.push({
-      x: 0, y: 0, a: 0, sp: 0, depth: 0.6, phase: rnd() * PC_TAU,
-      scale: i === 2 ? 0.66 : 0.92 + rnd() * 0.16,   // 3頭目は子ども
-      slot: i, alive: false, respawnT: i * 2.5
-    });
+  var dolphins = [], fish = [], pods = [], shadows = [], i;
+  if (stage === 'emerald') {
+    var nDolphin = gameMode === 'gymkhana' ? 1 + Math.floor(rnd() * 2) : PC_CRUISE.dolphins;
+    for (i = 0; i < nDolphin; i++) {
+      dolphins.push({
+        x: 0, y: 0, a: 0, sp: 0, depth: 0.6, phase: rnd() * PC_TAU,
+        scale: i === 2 ? 0.66 : 0.92 + rnd() * 0.16,   // 3頭目は子ども
+        slot: i, alive: false, respawnT: i * 2.5
+      });
+    }
+    var fishParts = pcCreateFish(rnd, gameMode === 'gymkhana' ? 9 : PC_CRUISE.fish);
+    fish = fishParts.fish; pods = fishParts.pods;
+  } else {
+    var kind = stage === 'sunset' ? 'manta' : 'shark';
+    var nShadow = kind === 'manta' ? 1 + Math.floor(rnd() * 3) : 1 + Math.floor(rnd() * 2);
+    for (i = 0; i < nShadow; i++) {
+      shadows.push({
+        kind: kind, x: 0, y: 0, a: 0, sp: 0, depth: 0.7,
+        phase: rnd() * PC_TAU, orbitPhase: rnd() * PC_TAU,
+        scale: 0.9 + rnd() * 0.25, slot: i, alive: false, respawnT: i * 1.8,
+        dir: rnd() < 0.5 ? -1 : 1,
+        orbitR: kind === 'manta' ? 185 + rnd() * 70 : 205 + rnd() * 65,
+        orbitW: (kind === 'manta' ? 0.10 : 0.14) + rnd() * 0.05
+      });
+    }
   }
-  var fishParts = pcCreateFish(rnd); fish = fishParts.fish;
   return {
-    mode: 'approach', modeT: 99, dolphins: dolphins, fish: fish, pods: fishParts.pods,
+    mode: gameMode === 'gymkhana' ? 'flee' : 'approach',
+    rawMode: gameMode === 'gymkhana' ? 'flee' : 'approach', modeT: 99,
+    stage: stage, gameMode: gameMode,
+    species: stage === 'emerald' ? 'dolphin-fish' : (stage === 'sunset' ? 'manta' : 'shark'),
+    faunaOn: gameMode !== 'gymkhana', faunaSeen: gameMode !== 'gymkhana',
+    lowT: 0, cooldownT: 0, fishSpawnFar: false,
+    dolphins: dolphins, fish: fish, pods: pods, shadows: shadows,
     school: { x: 0, y: 0, a: 0, sp: 0, depth: 0.55, init: false },
     rings: [], rndState: (seed == null ? 20261218 : seed) >>> 0, t: 0
   };
@@ -4135,12 +4171,29 @@ function pcTurnToward(a, target, maxStep) {
 /* 毎フレーム更新（物理班へ移してもよい純粋更新。描画は state.cruise を読むだけ）。
  * boat:{x,y,vx,vy,a,z} / kmh: 表示速度 / dt: 秒 */
 function stepCruise(c, boat, kmh, dt) {
-  if (!c || !boat) return c;
+  if (!c || !boat || dt === 0) return c;   /* ヒットストップ中は生物も凍る */
   dt = pcClamp(dt || 1 / 60, 0.0005, 1 / 20);
   c.t += dt; c.modeT += dt;
-  var mode = cruiseModeOf(kmh || 0, c.mode, c.modeT);
+  /* rawMode=速度判定そのもの / c.mode=生物の行動 (ジムカーナの出現ゲート込み) */
+  var rawMode = cruiseModeOf(kmh || 0, c.rawMode || c.mode, c.modeT);
+  if (rawMode !== (c.rawMode || c.mode)) c.modeT = 0;
+  c.rawMode = rawMode;
+  if (c.cooldownT > 0) c.cooldownT -= dt;
+  c.lowT = rawMode === 'approach' ? (c.lowT || 0) + dt : 0;
+  if (c.gameMode === 'gymkhana') {
+    if (!c.faunaOn && rawMode === 'approach' && c.lowT >= PC_CRUISE.gymLowSec && c.cooldownT <= 0) {
+      c.faunaOn = true; c.faunaSeen = true; c.fishSpawnFar = true;
+      (c.dolphins || []).forEach(function (d) { d.respawnT = Math.min(d.respawnT, d.slot * 2); });
+      (c.shadows || []).forEach(function (d) { d.respawnT = Math.min(d.respawnT, d.slot * 1.8); });
+    } else if (c.faunaOn && rawMode === 'flee') {
+      c.faunaOn = false;
+      c.cooldownT = PC_CRUISE.gymCooldownMin + pcRand(c) * PC_CRUISE.gymCooldownSpan;
+    }
+    if (!c.faunaSeen) return c;   /* 出現前は初期配置もしない (急に湧かない) */
+  }
+  var mode = (c.gameMode === 'gymkhana' && !c.faunaOn) ? 'flee' : rawMode;
   var modeChanged = mode !== c.mode;
-  if (modeChanged) { c.mode = mode; c.modeT = 0; }
+  c.mode = mode;
   var fx = Math.cos(boat.a || 0), fy = Math.sin(boat.a || 0);
   var rx = -fy, ry = fx;
   var boatSp = Math.hypot(boat.vx || 0, boat.vy || 0);
@@ -4150,9 +4203,11 @@ function stepCruise(c, boat, kmh, dt) {
     if (!d.alive) {
       d.respawnT -= dt;
       if (c.mode === 'approach' && d.respawnT <= 0) {
-        /* 船首の前方・左右どちらか 460〜640 先に現れる（画面外から入る） */
+        /* 船首の前方・左右どちらか先に現れる。ジムカーナは画面外(950〜1200)から泳いでくる */
         var side = pcRand(c) < 0.5 ? -1 : 1;
-        var ahead = 460 + pcRand(c) * 180, lat = side * (140 + pcRand(c) * 160);
+        var gym = c.gameMode === 'gymkhana';
+        var ahead = gym ? 950 + pcRand(c) * 250 : 460 + pcRand(c) * 180;
+        var lat = side * (gym ? 250 + pcRand(c) * 250 : 140 + pcRand(c) * 160);
         d.x = boat.x + fx * ahead + rx * lat;
         d.y = boat.y + fy * ahead + ry * lat;
         d.a = Math.atan2(boat.y - d.y, boat.x - d.x);
@@ -4174,6 +4229,8 @@ function stepCruise(c, boat, kmh, dt) {
         tx = boat.x + fx * slotPos.f + rx * slotPos.r;
         ty = boat.y + fy * slotPos.f + ry * slotPos.r;
         wantSp = pcClamp(boatSp + 14, 40, 74);
+        var dFar = Math.hypot(tx - d.x, ty - d.y);
+        if (dFar > 300) wantSp = Math.min(150, dFar * 0.35);
       }
       wantDepth = 0.12;                       // 水面近く（背びれが出る）
     } else {
@@ -4203,10 +4260,11 @@ function stepCruise(c, boat, kmh, dt) {
     if (d.depth < 0.25 && Math.sin(d.phase) > 0.985 && c.rings.length < PC_CRUISE.rings) {
       c.rings.push({ x: d.x, y: d.y, r: 8, l: 1 });
     }
-    if (bd > 950) { d.alive = false; d.respawnT = 3 + pcRand(c) * 5; }
+    if (bd > 1550) { d.alive = false; d.respawnT = 3 + pcRand(c) * 5; }
   });
 
   pcStepFish(c, boat, dt, fx, fy, rx, ry, boatSp, modeChanged);
+  pcStepShadows(c, boat, dt, fx, fy, rx, ry);
   for (var i = c.rings.length - 1; i >= 0; i--) {
     c.rings[i].r += 34 * dt; c.rings[i].l -= dt / 1.15;
     if (c.rings[i].l <= 0) c.rings.splice(i, 1);
@@ -4298,6 +4356,135 @@ function dolphinBodyPath(ctx, beat) {
 }
 function pcEllipsePath(ctx, x, y, rx, ry) {
   ctx.ellipse(x, y, Math.max(rx, 0.1), Math.max(ry, 0.1), 0, 0, PC_TAU);
+}
+
+
+/* --- サメ/イトマキエイ: 透けて見えないシルエットのみ (2026-12-27) ---
+ * 不透明な単色塗りだけ。斑点・目・リムライト・グラデーション・半透明は使わない。
+ * 潜るときは薄くするのではなく、少し小さくなって離れる。 */
+function pcStepShadows(c, boat, dt, fx, fy, rx, ry) {
+  var shadows = c.shadows || [];
+  shadows.forEach(function (d) {
+    if (!d.alive) {
+      d.respawnT -= dt;
+      if (c.mode === 'approach' && d.respawnT <= 0) {
+        var side = pcRand(c) < 0.5 ? -1 : 1;
+        var ahead = 980 + pcRand(c) * 260, lat = side * (260 + pcRand(c) * 260);
+        d.x = boat.x + fx * ahead + rx * lat;
+        d.y = boat.y + fy * ahead + ry * lat;
+        d.a = Math.atan2(boat.y - d.y, boat.x - d.x);
+        d.sp = 40; d.depth = 0.7; d.alive = true;
+      }
+      return;
+    }
+    var manta = d.kind === 'manta', tx, ty, wantSp, wantDepth;
+    if (c.mode === 'approach') {
+      /* 船に寄りすぎず、少し離れたところを緩く回る/横切る */
+      var ang = d.orbitPhase + c.t * d.orbitW * d.dir + d.slot * 2.2;
+      var rad = d.orbitR + Math.sin(c.t * 0.13 + d.phase) * 30;
+      tx = boat.x + Math.cos(ang) * rad; ty = boat.y + Math.sin(ang) * rad;
+      var dist0 = Math.hypot(tx - d.x, ty - d.y);
+      wantSp = manta ? pcClamp(28 + dist0 * 0.30, 32, 105)
+                     : pcClamp(34 + dist0 * 0.35, 38, 130);
+      wantDepth = 0.35;
+    } else {
+      var away = Math.atan2(d.y - boat.y, d.x - boat.x) + (d.slot - 1) * 0.35;
+      tx = d.x + Math.cos(away) * 500; ty = d.y + Math.sin(away) * 500;
+      wantSp = manta ? 118 : 165; wantDepth = 0.92;
+    }
+    d.a = pcTurnToward(d.a, Math.atan2(ty - d.y, tx - d.x),
+      (c.mode === 'flee' ? (manta ? 1.4 : 2.0) : (manta ? 0.95 : 1.35)) * dt);
+    d.sp += (wantSp - d.sp) * (1 - Math.exp(-dt / 0.8));
+    d.x += Math.cos(d.a) * d.sp * dt;
+    d.y += Math.sin(d.a) * d.sp * dt;
+    var bd = Math.hypot(d.x - boat.x, d.y - boat.y);
+    var minD = manta ? 95 : 105;   /* 船体の真下には入らない (当たり判定なし) */
+    if (bd < minD && bd > 0.01) {
+      d.x = boat.x + (d.x - boat.x) / bd * minD;
+      d.y = boat.y + (d.y - boat.y) / bd * minD;
+    }
+    d.depth += (wantDepth - d.depth) * (1 - Math.exp(-dt / 1.1));
+    d.phase += dt * (manta ? 1.7 + d.sp * 0.012 : 3.1 + d.sp * 0.030);
+    if (bd > 1550) { d.alive = false; d.respawnT = 3 + pcRand(c) * 5; }
+  });
+}
+function drawSharkSilhouette(ctx, d) {
+  var sway = Math.sin(d.phase || 0) * 4;
+  ctx.save();
+  ctx.translate(d.x, d.y); ctx.rotate(d.a || 0);
+  var sc = (d.scale || 1) * (1 - pcClamp(d.depth || 0, 0, 1) * 0.16);
+  ctx.scale(sc, sc);
+  ctx.fillStyle = '#0d2436';   /* 不透明・単色 */
+  ctx.lineJoin = 'round';
+  /* 胸びれ (大きく後ろへ掃く) */
+  [-1, 1].forEach(function (side) {
+    ctx.beginPath();
+    ctx.moveTo(22, side * 6.5);
+    ctx.bezierCurveTo(8, side * 18, -2, side * 28, -15, side * 34);
+    ctx.quadraticCurveTo(-8, side * 18, -12, side * 7.5);
+    ctx.closePath(); ctx.fill();
+    /* 腹びれ */
+    ctx.beginPath();
+    ctx.moveTo(-16, side * 5.5);
+    ctx.quadraticCurveTo(-24, side * 13, -31, side * 16);
+    ctx.quadraticCurveTo(-27, side * 7, -24, side * 4.5);
+    ctx.closePath(); ctx.fill();
+  });
+  /* 体 (尖った吻〜尾柄) */
+  ctx.beginPath();
+  ctx.moveTo(50, 0);
+  ctx.bezierCurveTo(38, -8.5, 12, -11.5, -12, -8);
+  ctx.quadraticCurveTo(-28, -5, -36, sway * 0.5);
+  ctx.quadraticCurveTo(-28, 5, -12, 8);
+  ctx.bezierCurveTo(12, 11.5, 38, 8.5, 50, 0);
+  ctx.closePath(); ctx.fill();
+  /* 尾びれ (上葉が長い異尾型。左右に振れる) */
+  ctx.save(); ctx.translate(-34, sway * 0.5); ctx.rotate(Math.sin(d.phase || 0) * 0.14);
+  ctx.beginPath();
+  ctx.moveTo(2, 0);
+  ctx.quadraticCurveTo(-10, -10, -24, -19);
+  ctx.quadraticCurveTo(-15, -4, -13, 0);
+  ctx.quadraticCurveTo(-14, 5, -21, 13);
+  ctx.quadraticCurveTo(-9, 6, 2, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+function drawMantaSilhouette(ctx, d) {
+  var flap = Math.sin(d.phase || 0);
+  var tipX = -16 + flap * 9, tipY = 76 - Math.abs(flap) * 9;
+  ctx.save();
+  ctx.translate(d.x, d.y); ctx.rotate(d.a || 0);
+  var sc = (d.scale || 1) * (1 - pcClamp(d.depth || 0, 0, 1) * 0.16);
+  ctx.scale(sc, sc);
+  ctx.fillStyle = '#120e2c';   /* 不透明・単色 */
+  ctx.strokeStyle = '#120e2c';
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  /* 細長い尾 (鞭状) */
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-27, 0);
+  ctx.quadraticCurveTo(-56, Math.sin((d.phase || 0) * 0.7) * 7,
+                       -88, Math.sin((d.phase || 0) * 0.7 + 0.8) * 12);
+  ctx.stroke();
+  /* 菱形の翼＋頭部の巻きひれ (頭部側の小さな膨らみ) */
+  ctx.beginPath();
+  ctx.moveTo(34, 0);
+  ctx.quadraticCurveTo(40, -7, 37, -15);          /* 左の巻きひれ */
+  ctx.quadraticCurveTo(31, -13, 25, -19);
+  ctx.bezierCurveTo(8, -38, -4, -58, tipX, -tipY);   /* 前縁→翼端 */
+  ctx.bezierCurveTo(-20, -48, -26, -28, -28, -12);   /* 後縁 (凹) */
+  ctx.quadraticCurveTo(-31, 0, -28, 12);
+  ctx.bezierCurveTo(-26, 28, -20, 48, tipX, tipY);
+  ctx.bezierCurveTo(-4, 58, 8, 38, 25, 19);
+  ctx.quadraticCurveTo(31, 13, 37, 15);           /* 右の巻きひれ */
+  ctx.quadraticCurveTo(40, 7, 34, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+function drawShadowCreature(ctx, d) {
+  if (d.kind === 'manta') drawMantaSilhouette(ctx, d);
+  else drawSharkSilhouette(ctx, d);
 }
 
 /* --- 熱帯魚描画（上から・長さ19×scale。群れの向き＋尾の振れ） --- */
@@ -4393,7 +4580,7 @@ var PC_FISH_PODS = [
   { fore: -42, lat: 208, side: 1 },   /* 右舷やや後方・遠め */
   { fore: 18,  lat: 178, side: -1 }   /* 左舷 */
 ];
-function pcCreateFish(rnd) {
+function pcCreateFish(rnd, count) {
   var pods = PC_FISH_PODS.map(function (p, i) {
     return {
       x: 0, y: 0, vx: 0, vy: 0, init: false, ang: null,
@@ -4404,9 +4591,10 @@ function pcCreateFish(rnd) {
     };
   });
   var fish = [];
-  for (var i = 0; i < PC_CRUISE.fish; i++) {
+  var total = count || PC_CRUISE.fish, perPod = Math.max(1, Math.round(total / 3));
+  for (var i = 0; i < total; i++) {
     fish.push({
-      pod: Math.floor(i / 6) % 3, kind: i % 3,   /* 各podに3色×2匹 */
+      pod: Math.min(2, Math.floor(i / perPod)), kind: i % 3,   /* 各podに3色 */
       init: false, x: 0, y: 0, vx: 0, vy: 0, a: 0, sp: 0,
       depth: 0.42 + (rnd() - 0.5) * 0.2,
       phase: rnd() * PC_TAU, scale: 0.78 + rnd() * 0.5,
@@ -4460,7 +4648,12 @@ function pcStepFish(c, boat, dt, fx, fy, rx, ry, boatSp, modeChanged) {
       tx = boat.x + fx * fore + rx * lat;
       ty = boat.y + fy * fore + ry * lat;
     }
-    if (!p.init) { p.x = tx; p.y = ty; p.vx = boat.vx || 0; p.vy = boat.vy || 0; p.init = true; }
+    if (!p.init) {
+      if (c.fishSpawnFar) { /* ジムカーナ出現時は遠くから泳いでくる (急に湧かない) */
+        p.x = boat.x + (tx - boat.x) * 4.5; p.y = boat.y + (ty - boat.y) * 4.5;
+      } else { p.x = tx; p.y = ty; }
+      p.vx = boat.vx || 0; p.vy = boat.vy || 0; p.init = true;
+    }
     var k = 1 - Math.exp(-dt / p.tau);
     var nx = p.x + (tx - p.x) * k, ny = p.y + (ty - p.y) * k;
     p.vx = (nx - p.x) / dt; p.vy = (ny - p.y) / dt;   /* 追従の先読み用 */
@@ -4495,10 +4688,17 @@ function pcStepFish(c, boat, dt, fx, fy, rx, ry, boatSp, modeChanged) {
     var dvx, dvy, maxSp, accel;
     var fleeing = c.mode === 'flee' && f.delay <= 0;
     if (fleeing) {
-      /* 船から離れる向き±個体の偏り±podの偏り。全員が外向きに散る */
-      var away = Math.atan2(f.y - boat.y, f.x - boat.x) + f.fleeBias + (f.pod - 1) * 0.18;
-      maxSp = 138 * f.fleeK; accel = 270 * f.accelK;
-      dvx = Math.cos(away) * maxSp; dvy = Math.sin(away) * maxSp;
+      var bd0 = Math.hypot(f.x - boat.x, f.y - boat.y);
+      if (bd0 > 680) {
+        /* 遠くまで逃げ切ったら深いところで緩く漂う (際限なく離れて戻れなくならない) */
+        maxSp = 34; accel = 60 * f.accelK;
+        dvx = -(f.y - boat.y) / bd0 * 30; dvy = (f.x - boat.x) / bd0 * 30;
+      } else {
+        /* 船から離れる向き±個体の偏り±podの偏り。全員が外向きに散る */
+        var away = Math.atan2(f.y - boat.y, f.x - boat.x) + f.fleeBias + (f.pod - 1) * 0.18;
+        maxSp = 138 * f.fleeK; accel = 270 * f.accelK;
+        dvx = Math.cos(away) * maxSp; dvy = Math.sin(away) * maxSp;
+      }
       f.scatter = Math.min(1, f.scatter + dt / 0.35);
     } else if (f.delay > 0) {
       /* まだ気づいていない／まだ戻らない: 慣性で漂いながら減速 */
@@ -4568,8 +4768,10 @@ function pcStepFish(c, boat, dt, fx, fy, rx, ry, boatSp, modeChanged) {
 
     /* 置いていかれた個体だけpodへ回収（接近中のみ。逃走中は回収しない） */
     if (c.mode === 'approach' && f.delay <= 0 && bd > 920) {
-      f.x = p.x + Math.cos(f.orbitPhase) * f.orbitR;
-      f.y = p.y + Math.sin(f.orbitPhase) * f.orbitR;
+      /* 回収は船から760px離れたpod方向へ置き直し、泳いで戻る (脇に湧かない) */
+      var pdx = p.x - boat.x, pdy = p.y - boat.y, pd = Math.hypot(pdx, pdy) || 1;
+      f.x = boat.x + pdx / pd * 760 + Math.cos(f.orbitPhase) * f.orbitR;
+      f.y = boat.y + pdy / pd * 760 + Math.sin(f.orbitPhase) * f.orbitR;
       f.vx = p.vx; f.vy = p.vy;
     }
   });
@@ -4604,12 +4806,13 @@ function pcDrawFish(ctx, c, key) {
  * layer: 'fish' | 'dolphin' */
 function drawCruiseLayer(ctx, state, layer) {
   var c = state && state.cruise;
-  if (!c) return;
+  if (!c || c.faunaSeen === false) return;
   var key = (typeof stageKey === 'function') ? stageKey(state)
     : (PC_FISH_PAL[state.stage] ? state.stage : 'normal');
   var t = state.time || 0;
   if (layer === 'fish') {
     pcDrawFish(ctx, c, key);
+    (c.shadows || []).forEach(function (d) { if (d.alive) drawShadowCreature(ctx, d); });
   } else {
     c.rings.forEach(function (r) {
       ctx.strokeStyle = 'rgba(255,255,255,' + (0.34 * Math.max(r.l, 0)).toFixed(3) + ')';
@@ -5988,7 +6191,7 @@ function refreshBests(){const b={};for(const s of STAGE_ORDER)b[s]=getBest(s,set
 function reset(){applyCourse(settings.stage);runId++;finishAt=0;clearTimeout(resultTimer);resultTimer=0;goalFx=null;goalSnapshot=null;if(BoatUI.clearGoal)BoatUI.clearGoal();
  boat.x=240;boat.y=750;boat.vx=boat.vy=boat.av=boat.z=boat.vz=0;boat.a=0;
  phys=BGPhysics.createPhysState();prevMonkeys=0;
- cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;RAMPS.forEach(r=>{r._sounded=false;r._latched=false});ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=settings.mode==='cruise'&&window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000):null;
+ cp=0;penalty=0;started=false;finished=false;elapsed=0;air=false;jumped=false;rampSounded=false;RAMPS.forEach(r=>{r._sounded=false;r._latched=false});ghostRec=[];ghostLastT=-1;ghostPose=null;ghostData=settings.mode==='gymkhana'&&settings.ghost?loadGhost(settings.stage,settings.view):null;cruiseState=window.BoatGraphics?BoatGraphics.createCruise(Date.now()%100000,{stage:settings.stage,mode:settings.mode}):null;
  wake.length=0;splash.length=0;buoys.forEach(b=>{b.wob=0;b.touch=false;b.next=false});
  Object.assign(cs,BGPhysics.createControlState({leanOrigin:settings.leanOrigin,leverSide:settings.leverSide}));clearScreenLock();
  prevPortraitCam=null;if(BoatUI.setPortConfirm)BoatUI.setPortConfirm(false);if(BoatUI.setSteer)BoatUI.setSteer(0);BoatUI.setLever(0);BoatUI.setTime(0);BoatUI.setPenalty(0);BoatUI.setProgress(0);refreshBests();}
@@ -6182,8 +6385,8 @@ function step(dt){
     roll:A[5]+(B[5]-A[5])*u,lean:A[6]+(B[6]-A[6])*u,vx:B[0]>A[0]?(B[1]-A[1])/(B[0]-A[0]):0,vy:B[0]>A[0]?(B[2]-A[2])/(B[0]-A[0]):0,
     fade:clamp(Math.min(gt/0.4,(ghostData.total+0.6-gt)/0.6),0,1)}}}
  let dolphinAudio=null;
- if(settings.mode==='cruise'&&cruiseState&&window.BoatGraphics){BoatGraphics.stepCruise(cruiseState,boat,phys.att.kmhDisp,dt);
-  const alive=cruiseState.dolphins.filter(d=>d.alive);
+ if(cruiseState&&window.BoatGraphics){BoatGraphics.stepCruise(cruiseState,boat,finished?999:phys.att.kmhDisp,dt);
+  const alive=settings.mode==='cruise'&&cruiseState.species==='dolphin-fish'?cruiseState.dolphins.filter(d=>d.alive):[];
   if(alive.length){const d=alive.reduce((a,b)=>Math.hypot(a.x-boat.x,a.y-boat.y)<Math.hypot(b.x-boat.x,b.y-boat.y)?a:b);
    const dist=Math.hypot(d.x-boat.x,d.y-boat.y);
    dolphinAudio={state:cruiseState.mode==='flee'?'flee':dist<180?'alongside':'approach',dist01:clamp(dist/700,0,1),pan:clamp((d.y-boat.y)/500,-0.7,0.7)}}}
@@ -6203,7 +6406,7 @@ function draw(){
  for(const b of buoys)b.next=!!(c&&c.buoy&&b.x===c.buoy[0]&&b.y===c.buoy[1]);
  const jumpCp=CPS.findIndex(x=>x.jump);
  const targetC=settings.mode==='cruise'?null:(cp>=jumpCp-1?{x:RAMP.x,y:RAMP.y,r:90}:c);
- const state={stage:settings.stage,time:simT,boat,buoys:settings.mode==='cruise'?[]:buoys,ramp:RAMP,ramps:RAMPS,wake,splash,goalFx,ghost:ghostPose,cruise:settings.mode==='cruise'?cruiseState:null,phase:phys.phase,dir:phys.dir,
+ const state={stage:settings.stage,time:simT,boat,buoys:settings.mode==='cruise'?[]:buoys,ramp:RAMP,ramps:RAMPS,wake,splash,goalFx,ghost:ghostPose,cruise:cruiseState,phase:phys.phase,dir:phys.dir,
   reducedMotion:!!(reducedMq&&reducedMq.matches),
   target:targetC&&!finished?{x:targetC.x,y:targetC.y,r:targetC.r||120}:null,
   world:WORLD,
@@ -6275,8 +6478,8 @@ if(location.hash==='#shot'){const q=new URLSearchParams(location.search);
   if(q.get('steer')){cs.steerKnob=clamp(+q.get('steer')||0,-1,1);cs.lean=cs.steerKnob;cs.leanTarget=cs.steerKnob;if(BoatUI.setSteer)BoatUI.setSteer(cs.steerKnob)}
   if(q.get('throttle')){cs.lever=clamp(+q.get('throttle')||0,-1,1);BoatUI.setLever(cs.lever)}
   if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:phys.att.kmhDisp,kmhInt:phys.att.kmhInt,monkey:phys.phase==='sliding',spin:false,reverse:false});
-  if(settings.mode==='cruise'&&window.BoatGraphics){cruiseState=BoatGraphics.createCruise(7);boat.vx=28;boat.vy=-8;phys.att.kmhDisp=11;phys.att.kmhInt=11;
-   for(let i=0;i<240;i++)BoatGraphics.stepCruise(cruiseState,boat,11,1/60);if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:11,kmhInt:11,monkey:false,spin:false,reverse:false})}
+  if((settings.mode==='cruise'||q.get('fauna'))&&window.BoatGraphics){cruiseState=BoatGraphics.createCruise(7,{stage:settings.stage,mode:settings.mode});boat.vx=28;boat.vy=-8;phys.att.kmhDisp=11;phys.att.kmhInt=11;
+   for(let i=0;i<600;i++)BoatGraphics.stepCruise(cruiseState,boat,11,1/60);if(BoatUI.setSpeed)BoatUI.setSpeed({kmhDisp:11,kmhInt:11,monkey:false,spin:false,reverse:false})}
   if(q.get('ghost')){ghostPose={x:boat.x+170,y:boat.y-120,a:-0.2,vx:180,vy:-40,z:0,roll:0.3,lean:0.8,fade:1}}
   if(q.get('freeze')){playing=false;window.__shotHud=true;
    if(window.BoatPortraitUI&&BoatPortraitUI.setAttitude)BoatPortraitUI.setAttitude(phys.att.roll/0.36)}
